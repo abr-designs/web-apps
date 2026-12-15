@@ -1,0 +1,43 @@
+<!-- Created by Claude (claude-opus-5-5) -->
+<!-- Date: 2026-12-11 -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1F4A42">
+  <title>Shape Extractor</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="logo/logo.css">
+</head>
+<body>
+  <img class="app-logo" src="logo/senor_claude.png" alt="">
+
+  <header>
+    <h1>Shape Extractor</h1>
+    <p id="status" role="status"></p>
+    <label class="btn">Choose image<input id="file" class="visually-hidden" type="file" accept="image/png,image/jpeg"></label>
+    <button id="add" class="btn" type="button" hidden>Add box</button>
+    <button id="process" class="btn btn--accent" type="button" hidden></button>
+  </header>
+
+  <main>
+    <section class="pane" aria-label="Image">
+      <label id="drop" class="drop" for="file">
+        <strong>Drop a PNG or JPG here</strong>
+        <span>or click to choose one from your computer</span>
+      </label>
+      <div id="stage" class="stage" hidden><img id="image" alt="Your image" draggable="false"></div>
+    </section>
+    <section class="pane" aria-label="SVG results">
+      <div class="results__bar">
+        <h2 id="count">SVGs</h2>
+        <button id="download-all" class="btn btn--highlight" type="button" hidden>Download all</button>
+      </div>
+      <p id="empty" class="hint">Your SVGs will appear here.</p>
+      <ul id="cards" class="cards"></ul>
+    </section>
+  </main>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
