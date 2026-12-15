@@ -1,0 +1,154 @@
+/* Created by Claude (claude-opus-5-5) */
+/* Date: 2026-12-11 */
+
+:root {
+  --bg: #1f4a42;
+  --surface: #f4f1e4;
+  --border: #c9cfb9;
+  --text: #12302a;
+  --accent: #e4572e;
+  --accent-text: #1b0d07;
+  --highlight: #f2c14e;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--surface);
+  font: 16px/1.4 system-ui, sans-serif;
+}
+
+h1, h2, p { margin: 0; }
+h1 { font-size: 20px; }
+h2 { font-size: 16px; }
+:focus-visible { outline: 3px solid var(--highlight); outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 20px;
+  background: var(--surface);
+  color: var(--text);
+}
+#status { flex: 1; font-size: 14px; }
+
+.btn {
+  padding: 8px 14px;
+  border: 1px solid var(--text);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: 600 14px/1.2 system-ui, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.btn:hover { background: var(--border); }
+.btn:focus-within { outline: 3px solid var(--highlight); }
+.btn--accent, .btn--highlight { border-color: transparent; color: var(--accent-text); }
+.btn--accent { background: var(--accent); }
+.btn--accent:hover { background: #f26f48; }
+.btn--highlight { background: var(--highlight); }
+.btn--highlight:hover { background: #f8d278; }
+
+main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  padding: 20px;
+}
+/* The padding keeps handles at the image's edge inside the scroll area. */
+.pane { min-height: 0; overflow: auto; padding: 8px; display: flex; flex-direction: column; }
+
+.drop {
+  flex: 1;
+  min-height: 220px;
+  display: grid;
+  place-content: center;
+  gap: 4px;
+  padding: 20px;
+  border: 2px dashed var(--border);
+  border-radius: 10px;
+  text-align: center;
+  cursor: pointer;
+}
+.drop strong { font-size: 20px; }
+.dragging .drop { border-color: var(--highlight); color: var(--highlight); }
+.dragging .stage { outline: 4px dashed var(--highlight); }
+
+.stage { position: relative; margin: 0 auto; cursor: crosshair; user-select: none; }
+.stage img { display: block; max-width: 100%; max-height: calc(100vh - 125px); }
+
+.box {
+  position: absolute;
+  border: 2px solid var(--accent);
+  cursor: move;
+  touch-action: none;
+}
+.box:hover, .box:focus { background: rgb(242 193 78 / 0.18); }
+.box:focus { z-index: 2; outline: 2px solid var(--text); outline-offset: 0; }
+.handle {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--accent);
+  background: #fff;
+  transform: translate(-50%, -50%);
+  touch-action: none;
+}
+.handle::after { content: ""; position: absolute; inset: -6px; }
+.handle[data-corner="nw"], .handle[data-corner="se"] { cursor: nwse-resize; }
+.handle[data-corner="ne"], .handle[data-corner="sw"] { cursor: nesw-resize; }
+.handle[data-corner^="n"] { top: -1px; }
+.handle[data-corner^="s"] { top: calc(100% + 1px); }
+.handle[data-corner$="w"] { left: -1px; }
+.handle[data-corner$="e"] { left: calc(100% + 1px); }
+.box__remove {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% -50%;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--surface);
+  font: 700 16px/1 system-ui, sans-serif;
+  cursor: pointer;
+}
+.box:hover .box__remove, .box:focus-within .box__remove { display: block; }
+
+.results__bar { display: flex; align-items: center; justify-content: space-between; min-height: 36px; margin-bottom: 12px; }
+.hint { color: var(--border); }
+/* The bottom padding lets the last cards scroll clear of the logo. */
+.cards { margin: 0; padding: 0 0 130px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.card { display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 14px; }
+.card img {
+  width: 100%;
+  height: 120px;
+  object-fit: contain;
+  padding: 8px;
+  border-radius: 4px;
+  background: repeating-conic-gradient(#e3e3d4 0 25%, #f4f1e4 0 50%) 0 0 / 16px 16px;
+}
+
+@media (max-width: 760px) {
+  body { height: auto; min-height: 100vh; }
+  main { grid-template-columns: minmax(0, 1fr); }
+  .pane { overflow: visible; }
+  #status { flex-basis: 100%; order: 1; }
+}

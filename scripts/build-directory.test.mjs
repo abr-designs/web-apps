@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { collectEntries, normalizeTags, buildIndex, assembleSite, resolveOutDir, changedSlugs, buildDevIndex, collectDev, gitRunner } from './build-directory.mjs';
+import { collectEntries, normalizeTags, buildIndex, assembleSite, resolveOutDir, changedSlugs, numstatPaths, buildDevIndex, collectDev, gitRunner } from './build-directory.mjs';
 
 function makeTree(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'wa-'));
@@ -142,6 +142,25 @@ test('changedSlugs keeps added and modified apps, drops delete-only and root fil
   ].join('\n');
   assert.deepEqual(changedSlugs(out), { app: ['edit', 'new', 'renamed'], game: [] });
 });
+
+// [Claude 2026-12-15 start]
+test('changedSlugs skips logo copies and paths outside the substantive set', () => {
+  const out = ['A\tapps/other/logo/logo.css', 'M\tapps/other/index.html', 'A\tapps/new/index.html', 'A\tapps/new/logo/logo.css'].join('\n');
+  assert.deepEqual(changedSlugs(out), { app: ['new', 'other'], game: [] });
+  assert.deepEqual(changedSlugs(out, numstatPaths('2\t0\tapps/new/index.html\n15\t0\tapps/new/logo/logo.css')), { app: ['new'], game: [] });
+});
+
+test('collectDev ignores an app whose only change is the logo', () => {
+  const repo = gitRepo();
+  const sha = repo.branch('pr9', {
+    'apps/base/index.html': '<link rel="stylesheet" href="logo/logo.css">\n<img class="app-logo" src="logo/senor_claude.png" alt="">\n',
+    'apps/base/logo/logo.css': '.app-logo {}',
+    'apps/new/index.html': '', 'apps/new/app.json': okJson,
+  });
+  const { entries } = collectDev([prOf(9, sha)], repo.run, makeTree({}));
+  assert.deepEqual(entries.map((e) => e.slug), ['new']);
+});
+// [Claude 2026-12-15 end]
 
 test('changedSlugs on empty output', () => {
   assert.deepEqual(changedSlugs(''), { app: [], game: [] });

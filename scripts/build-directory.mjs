@@ -130,11 +130,26 @@ export function buildIndex(entries, getUpdated) {
     });
 }
 
+// [Claude 2026-12-15 start]
+// The logo/ folder is a synced copy, and these lines are the two logo tags every page carries; neither makes an app "in development".
+const LOGO_COPY = /^(apps|games)\/[^/]+\/logo\//;
+export const LOGO_LINES = 'class="app-logo"|href="logo/logo\\.css"|--logo-floor';
+
+/**
+ * Paths in `git diff --numstat` output: the files with at least one change that `-I` did not ignore.
+ * @created Claude (claude-opus-5-5) 2026-12-15
+ */
+export function numstatPaths(numstat) {
+  return new Set(numstat.split('\n').map((line) => line.split('\t')[2]).filter(Boolean));
+}
+// [Claude 2026-12-15 end]
+
 /**
  * App and game slugs with at least one added or modified file in `git diff --name-status` output.
+ * Files in an app's logo/ copy never count; when `substantive` is given, only the paths in it count.
  * @created Claude (claude-opus-5-5) 2026-10-05
  */
-export function changedSlugs(nameStatus) {
+export function changedSlugs(nameStatus, substantive = null) {
   const slugs = { app: new Set(), game: new Set() };
   const kindOf = { apps: 'app', games: 'game' };
   for (const line of nameStatus.split('\n')) {
@@ -142,6 +157,7 @@ export function changedSlugs(nameStatus) {
     if (!status || paths.length === 0) continue;
     const kept = status === 'D' ? [] : /^[RC]/.test(status) ? paths.slice(1) : paths;
     for (const p of kept) {
+      if (LOGO_COPY.test(p) || (substantive && !substantive.has(p))) continue; // [Claude 2026-12-15]
       const match = p.match(/^(apps|games)\/([^/]+)\//);
       if (match) slugs[kindOf[match[1]]].add(match[2]);
     }
@@ -193,7 +209,11 @@ export function collectDev(prs, run, workDir) {
     let slugs;
     try {
       run(['fetch', '--no-tags', 'origin', `pull/${n}/head`]);
-      slugs = changedSlugs(run(['diff', '--name-status', `HEAD...${pr.headRefOid}`, '--', 'apps/', 'games/']));
+      // [Claude 2026-12-15 start]
+      const range = `HEAD...${pr.headRefOid}`;
+      const substantive = numstatPaths(run(['diff', '--numstat', '--no-renames', `-I${LOGO_LINES}`, range, '--', 'apps/', 'games/']));
+      slugs = changedSlugs(run(['diff', '--name-status', range, '--', 'apps/', 'games/']), substantive);
+      // [Claude 2026-12-15 end]
       for (const kind of Object.keys(KINDS)) {
         for (const slug of slugs[kind]) {
           const files = run(['ls-tree', '-r', '--name-only', pr.headRefOid, '--', `${KINDS[kind].dir}/${slug}/`]).split('\n').filter(Boolean);
