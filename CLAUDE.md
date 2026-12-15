@@ -28,3 +28,16 @@ Every page of every app displays the shared logo, fixed to the bottom-right corn
 - Run `node scripts/sync-logo.mjs` after creating an app or game, or editing anything in `assets/logo/`. It copies the master folder into every `apps/<slug>/logo/` and `games/<slug>/logo/`, because the Pages build deploys only each app's or game's own folder.
 - An app with a fixed bottom bar sets `--logo-floor` on `:root` to the bar's height (include `env(safe-area-inset-bottom, 0px)` when the bar pads for it), so the logo rests on the bar's top edge and the bar acts as the bottom of the window.
 - Change the logo's look only in `assets/logo/`, then sync. CI runs `node scripts/sync-logo.mjs --check` and fails when an app's or game's copy is out of date or a page is missing the two lines.
+
+## Merging PRs
+
+A PR's green check only proves it passed main's rules as they stood at its last CI run; GitHub does not rerun it when main changes. Old app PRs that predate a rule (such as the logo check) have merged green, broken CI on main, and then pushed every later PR into syncing the logo for an app it never touched, which listed that app under every PR in the In Development tab.
+
+Before merging any PR, especially one whose last CI run is older than main's latest change to `scripts/` or `.github/`:
+
+1. Merge or rebase current `main` into the PR branch.
+2. Run `node scripts/sync-logo.mjs`, add the two logo lines to any page it reports, and commit only that PR's own app or game.
+3. Run `node --test scripts/*.test.mjs`, `node scripts/build-directory.mjs` and `node scripts/sync-logo.mjs --check`, push, and wait for green CI.
+4. Merge only then. After merging, confirm the Pages run on `main` passed.
+
+When a PR's sync touches another app's files, that app is broken on main: fix it in its own PR first.
