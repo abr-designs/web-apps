@@ -7,7 +7,7 @@
 // Which paint a step shows: the user's swap for that step, then their swap for every step, then the set's original
 // converted to the chosen brand, then the original itself.
 
-import { convert, pasteLine, deltaE, rgbToLab, hexToRgb } from "./paint-match.js";
+import { convert, pasteLine, deltaE, rgbToLab, hexToRgb, resolveName } from "./paint-match.js";
 import { loadPaintRack } from "./paint-rack-link.js";
 import { createNotesStore, MAX_BYTES, WARN_RATIO, ORIGINALS } from "./notes-store.js";
 
@@ -98,13 +98,34 @@ function swatchCard(paints, id, area, big) {
 }
 const stepPaints = st => st.paints.map(k => resolvePaint(st.id, k).paint);
 
-function chip(p) {
-  const badge = inCatalog(p) ? (rack.owned.has(p.id) ? '<span class="badge">Owned</span>' : '<span class="badge need">To buy</span>') : "";
-  const cd = p.code || (p.brand ? `${p.brand} ${p.range}` : "");
-  return `<span class="chip"><span class="dot${p.metal ? " metal" : ""}" style="background-color:#${hexOf(p.hex)}"></span><span><span class="nm">${esc(p.name)}</span> <span class="cd">${esc(cd)}</span> ${badge}</span></span>`;
+// Brand badges as Paint Rack draws them, from its PAINT_BRANDS config (set by paints.js): the brand's logo, or its
+// short name on the brand colour. Logo paths are relative to Paint Rack's folder.
+const brokenLogos = new Set();
+/** @created Claude (claude-opus-5-5), 2026-12-16 */
+function brandBadge(brand) {
+  if (!brand || !rack) return "";
+  const cfg = (window.PAINT_BRANDS || {})[brand] || {};
+  const logo = cfg.logo ? "../warhammer-paint/" + cfg.logo : "";
+  if (logo && !brokenLogos.has(logo)) return `<img class="brand-badge" src="${esc(logo)}" alt="${esc(brand)}" title="${esc(brand)}" data-brand="${esc(brand)}">`;
+  const words = brand.trim().split(/\s+/);
+  const short = cfg.short || (words.length > 1 ? words.map(w => w[0]).join("").slice(0, 3) : brand.slice(0, 3)).toUpperCase();
+  let hash = 0; for (const c of brand) hash = (hash * 31 + c.charCodeAt(0)) % 360;
+  const color = /^#[0-9a-f]{3,8}$/i.test(cfg.color || "") ? cfg.color : `hsl(${hash} 45% 35%)`;
+  return `<span class="brand-badge" style="--bb:${color}" title="${esc(brand)}">${esc(short)}</span>`;
+}
+
+const ICON_SWAP = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
+/** Paint chip; `swapped` ("step" or "set") marks a paint the user chose, with a highlight and a "Your swap" tag. */
+function chip(p, swapped) {
+  const cd = p.code || p.range || "";
+  const tip = swapped === "step" ? "You swapped this paint for this step" : "You swapped this paint in every step";
+  const tag = swapped ? `<span class="swap-tag" title="${tip}">${ICON_SWAP}Your swap</span>` : "";
+  return `<span class="chip${swapped ? " swapped" : ""}"><span class="dot${p.metal ? " metal" : ""}" style="background-color:#${hexOf(p.hex)}"></span>${brandBadge(p.brand)}<span><span class="nm">${esc(p.name)}</span> <span class="cd">${esc(cd)}</span>${tag}</span></span>`;
 }
 
 /** "Replaces ..." and conversion warnings for one resolved paint. */
+const mine = r => (r.source === "step" || r.source === "set" ? r.source : null);
+
 function wasLine(r) {
   const parts = [];
   if (r.source !== "original") parts.push(`Replaces ${esc(r.original.name)}${r.source === "converted" && r.deltaE != null ? ` (ΔE ${r.deltaE})` : ""}${r.source === "step" ? ", your swap for this step" : r.source === "set" ? ", your swap" : ""}`);
@@ -122,7 +143,7 @@ function paintBlock(st, editable) {
     if (w.text) lines.push(`<div class="was">${w.text}</div>`);
     if (w.flag) lines.push(`<div class="was flag">${w.flag}</div>`);
     const swap = editable && byId ? `<button class="btn small" data-swap="${st.id}|${esc(k)}" aria-label="Swap ${esc(r.paint.name)}">Swap</button>` : "";
-    return `<span class="pp">${chip(r.paint)}<span class="amt" data-amt-show="${st.id}|${esc(k)}">${esc(amountOf(st, k))}</span>${swap}</span>`;
+    return `<span class="pp">${chip(r.paint, mine(r))}<span class="amt" data-amt-show="${st.id}|${esc(k)}">${esc(amountOf(st, k))}</span>${swap}</span>`;
   }).join('<span class="op">+</span>');
   const mix = st.mix ? '<span class="op">equal parts</span>' : "";
   return `<div class="paints"><div class="chain">${body}${mix}</div>${lines.join("")}</div>`;
@@ -187,7 +208,7 @@ function collectPaints() {
   for (const st of STEPS()) for (const k of st.paints) {
     const r = resolvePaint(st.id, k);
     const id = r.paint.id || "key:" + k;
-    if (!map.has(id)) map.set(id, { ...r, keys: [], steps: [], owned: inCatalog(r.paint) && rack.owned.has(r.paint.id) });
+    if (!map.has(id)) map.set(id, { ...r, keys: [], steps: [] });
     const e = map.get(id);
     if (!e.keys.includes(k)) e.keys.push(k);
     if (!e.steps.includes(st.id)) e.steps.push(st.id);
@@ -202,8 +223,8 @@ function toPasteList(list) { return list.filter(e => inCatalog(e.paint)).map(e =
 function toCsv(list) {
   // A leading = + - @ would run as a formula in a spreadsheet, so it gets a quote mark first.
   const q = v => { if (/^[=+\-@]/.test(v)) v = "'" + v; return /[",\r\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
-  const rows = list.map(e => [e.paint.name, e.paint.brand, e.paint.range, e.paint.code, "#" + e.paint.hex, rack && inCatalog(e.paint) ? (e.owned ? "yes" : "no") : "", e.steps.join(" ")].map(v => q(String(v || ""))).join(","));
-  return ["name,brand,range,code,hex,owned,steps", ...rows].join("\n") + "\n";
+  const rows = list.map(e => [e.paint.name, e.paint.brand, e.paint.range, e.paint.code, "#" + e.paint.hex, e.steps.join(" ")].map(v => q(String(v || ""))).join(","));
+  return ["name,brand,range,code,hex,steps", ...rows].join("\n") + "\n";
 }
 
 /** @created Claude (claude-opus-5-5), 2026-12-16 */
@@ -219,16 +240,16 @@ function download(name, text, type) {
 function renderPaintList() {
   const list = collectPaints();
   const groups = rack
-    ? [["To buy", "Not in your Paint Rack yet.", e => inCatalog(e.paint) && !e.owned], ["Owned", "Already in your Paint Rack.", e => e.owned], ["Not in Paint Rack's catalogue", "Pick these up from any brand.", e => !inCatalog(e.paint)]]
-    : [["Paints", "The guide's paints as written. Open Paint Rack once in this browser to convert them and see what you own.", () => true]];
+    ? [["Paints", "", () => true]]
+    : [["Paints", "The guide's paints as written. Open Paint Rack once in this browser to convert them to another brand.", () => true]];
   const html = groups.map(([title, blurb, test]) => {
     const rows = list.filter(test).map(e => {
       const w = wasLine(e);
       const swap = byId ? `<button class="btn small" data-swap="*|${esc(e.keys.join(","))}" aria-label="Swap ${esc(e.paint.name)}">Swap</button>` : "<span></span>";
       const was = `<span class="was">${w.text || "As written"}${w.flag ? `<span class="was flag" style="display:block">${w.flag}</span>` : ""}</span>`;
-      return `<div class="rack-row">${chip(e.paint)}${was}<span class="used">${e.steps.join(", ")}</span>${swap}</div>`;
+      return `<div class="rack-row${mine(e) ? " is-swapped" : ""}">${chip(e.paint, mine(e))}${was}<span class="used">${e.steps.join(", ")}</span>${swap}</div>`;
     }).join("");
-    return rows ? `<section class="rack-group"><h3>${esc(title)}</h3><p class="legend">${esc(blurb)}</p>${rows}</section>` : "";
+    return rows ? `<section class="rack-group"><h3>${esc(title)}</h3>${blurb ? `<p class="legend">${esc(blurb)}</p>` : ""}${rows}</section>` : "";
   }).join("");
   const skipped = list.filter(e => !inCatalog(e.paint)).length;
   $("#main").innerHTML = `<div class="panel">
@@ -244,6 +265,16 @@ function renderPaintList() {
       </div>
       <p class="legend">The copied list pastes into Paint Rack's "Paste a list".${skipped && rack ? ` ${skipped} paint${skipped === 1 ? " isn't" : "s aren't"} in Paint Rack's catalogue, so the copy and TXT leave ${skipped === 1 ? "it" : "them"} out.` : ""}</p>
     </section>
+    ${byId ? `<section class="import"><h3>Use your own paints</h3>
+      <p class="legend">Download the template: it has one line per paint, in the guide's order. Replace a line with your paint's name or code, then paste or open the file here. A line left as is, blank, or "-" keeps that paint. Each replacement applies to every step that uses the paint.</p>
+      <div class="export">
+        <button class="btn" data-import="template">Download template</button>
+        <label class="btn">Open file<input type="file" accept=".txt,text/plain" class="sr-only" id="importFile"></label>
+      </div>
+      <textarea id="importText" rows="6" placeholder="Paste your list here" aria-label="Your paint list, one per line"></textarea>
+      <div id="importPreview"></div>
+      <div class="export"><button class="btn primary" data-import="apply" disabled>Apply swaps</button><span class="legend" id="importMsg" role="status"></span></div>
+    </section>` : ""}
     <div class="stepnav"><span></span>${PHASES.length ? `<button class="btn" data-go="${PHASES[0].id}">Start phase 1</button>` : ""}</div>
   </div>`;
 }
@@ -327,6 +358,62 @@ function go(view, push) {
 }
 const rerender = () => go(currentView, false);
 
+// ---------- Importing the user's own paint list ----------
+
+// The guide's paint keys in set.json order: line N of an imported list maps to PAINT_KEYS[N - 1].
+const paintKeys = () => Object.keys(PAINTS);
+/**
+ * Template line for one guide paint: the paint the guide shows now (your set-wide swap, else the brand conversion), written
+ * so the matcher reads it back to the same paint. Leaving a line as is keeps it; writing the guide's own paint swaps back.
+ */
+const templateLine = k => { const p = resolvePaint("", k).paint; return p.id && byId?.has(p.id) ? pasteLine(p) : p.name; };
+
+/** @created Claude (claude-opus-5-5), 2026-12-16 */
+function toTemplate() {
+  return [`# ${SET.title}: the guide's paints as shown now${currentBrand() !== ORIGINALS ? ` (converted to ${currentBrand()})` : ""}, one per line, in order.`, "# Replace a line with your paint's name or code. Leave it as is, blank, or \"-\" to keep it. Lines starting with # are ignored."]
+    .concat(paintKeys().map(templateLine)).join("\n") + "\n";
+}
+
+/**
+ * Reads a pasted list against the guide's paints by position. Lines starting with # don't count; a blank, "-" or
+ * unchanged template line keeps that paint. Returns one row per changed or unreadable line, plus lines past the end.
+ * @created Claude (claude-opus-5-5), 2026-12-16
+ */
+function parseImport(text) {
+  const keys = paintKeys(), brand = currentBrand();
+  const lines = text.split(/\r?\n/).filter(l => !l.trim().startsWith("#"));
+  while (lines.length && !lines[lines.length - 1].trim()) lines.pop();
+  const rows = [];
+  lines.forEach((raw, i) => {
+    const line = raw.trim();
+    if (i >= keys.length) { if (line) rows.push({ n: i + 1, line, extra: true }); return; }
+    const k = keys[i];
+    if (!line || line === "-" || norm(line) === norm(templateLine(k))) return;
+    const hit = resolveName(line, rack.catalog, brand !== ORIGINALS ? brand : null);
+    rows.push({ n: i + 1, key: k, line, paint: hit?.paint || null, guess: !!hit?.guess });
+  });
+  return rows;
+}
+
+let importRows = [];
+function renderImportPreview() {
+  importRows = parseImport($("#importText").value);
+  const ok = importRows.filter(r => r.paint);
+  $("#importPreview").innerHTML = importRows.length ? `<div class="import-rows">${importRows.map(r => r.extra
+    ? `<div class="import-row"><span class="n">${r.n}</span><span class="was flag">"${esc(r.line)}": the guide has only ${paintKeys().length} paints, so this line is skipped</span></div>`
+    : `<div class="import-row"><span class="n">${r.n}</span><span class="was">${esc(originalOf(r.key).name)} →</span>${r.paint ? chip(r.paint) + (r.guess ? '<span class="was flag">Best guess, check it</span>' : "") : `<span class="was flag">"${esc(r.line)}" isn't in Paint Rack's catalogue, skipped</span>`}</div>`).join("")}</div>` : "";
+  $('[data-import="apply"]').disabled = !ok.length;
+  $("#importMsg").textContent = importRows.length ? `${ok.length} swap${ok.length === 1 ? "" : "s"} ready` : "";
+}
+
+function applyImport() {
+  const ok = importRows.filter(r => r.paint);
+  const r = save(n => { for (const row of ok) n.swaps[row.key] = row.paint.id; });
+  if (!r.ok) { $("#importMsg").textContent = "Notes are full for this guide. Trim a note, then apply again."; return; }
+  rerender();
+  $("#importMsg").textContent = `Applied ${ok.length} swap${ok.length === 1 ? "" : "s"}. Undo one with its Swap button and Reset.`;
+}
+
 // ---------- Saving the user's changes ----------
 
 function save(fn) {
@@ -380,7 +467,7 @@ function openSwapDialog(stepId, keys) {
   $("#swapTitle").textContent = `Swap ${r.paint.name}`;
   $("#swapScope").hidden = !swap.stepId;
   dlg.querySelector('input[name="scope"][value="step"]').checked = true;
-  $("#swapMsg").textContent = "Owned paints come first, then the closest colours to the guide's paint.";
+  $("#swapMsg").textContent = "Closest colours to the guide's paint come first.";
   $("#swapQ").value = "";
   renderSwapList();
   dlg.showModal();
@@ -396,12 +483,12 @@ function renderSwapList() {
   const q = norm($("#swapQ").value);
   const ranked = rack.catalog
     .filter(p => !q || textOf(p).includes(q))
-    .map(p => ({ p, owned: rack.owned.has(p.id), d: deltaE(swap.lab, p.lab) }))
-    .sort((a, b) => b.owned - a.owned || a.d - b.d)
+    .map(p => ({ p, d: deltaE(swap.lab, p.lab) }))
+    .sort((a, b) => a.d - b.d)
     .slice(0, 80);
-  $("#swapList").innerHTML = ranked.length ? ranked.map(({ p, owned, d }) => `<button type="button" class="swap-row" role="option" data-pick="${esc(p.id)}" aria-selected="${p.id === swap.sel}">
-      <span class="dot${p.metal ? " metal" : ""}" style="background-color:#${hexOf(p.hex)}"></span>
-      <span><span class="nm">${esc(p.name)}</span> <span class="cd">${esc(p.code || "")} ${esc(p.brand)} ${esc(p.range)}</span> ${owned ? '<span class="badge">Owned</span>' : ""}</span>
+  $("#swapList").innerHTML = ranked.length ? ranked.map(({ p, d }) => `<button type="button" class="swap-row" role="option" data-pick="${esc(p.id)}" aria-selected="${p.id === swap.sel}">
+      <span class="dot${p.metal ? " metal" : ""}" style="background-color:#${hexOf(p.hex)}"></span>${brandBadge(p.brand)}
+      <span><span class="nm">${esc(p.name)}</span> <span class="cd">${esc(p.code || "")} ${esc(p.range)}</span></span>
       <span class="de">ΔE ${d.toFixed(1)}</span></button>`).join("")
     : '<p class="legend" style="padding:10px">No paints match.</p>';
 }
@@ -548,12 +635,29 @@ function wireEvents() {
       } else if (ex.dataset.export === "txt") download(base + ".txt", toPasteList(list) + "\n", "text/plain");
       else download(base + ".csv", toCsv(list), "text/csv");
     }
+    const im = e.target.closest("[data-import]");
+    if (im?.dataset.import === "template") download(`${slug}-paint-template.txt`, toTemplate(), "text/plain");
+    else if (im?.dataset.import === "apply") applyImport();
+  });
+  $("#main").addEventListener("input", e => { if (e.target.id === "importText") renderImportPreview(); });
+  $("#main").addEventListener("change", async e => {
+    if (e.target.id !== "importFile" || !e.target.files[0]) return;
+    $("#importText").value = await e.target.files[0].text();
+    e.target.value = "";
+    renderImportPreview();
   });
   $("#swapQ").addEventListener("input", () => { clearTimeout(swapTimer); swapTimer = setTimeout(renderSwapList, 80); });
   $("#swapCancel").addEventListener("click", () => dlg.close());
   // Enter in the search box would submit the form and close the dialog; it only filters.
   dlg.querySelector("form").addEventListener("submit", e => e.preventDefault());
   window.addEventListener("pagehide", flushNotes);
+  // A logo that fails to load swaps to the text badge and is not retried.
+  document.addEventListener("error", e => {
+    const img = e.target;
+    if (!(img instanceof HTMLImageElement) || !img.classList.contains("brand-badge")) return;
+    brokenLogos.add(img.getAttribute("src"));
+    img.outerHTML = brandBadge(img.dataset.brand);
+  }, true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flushNotes(); });
   $("#swapOk").addEventListener("click", () => applySwap(false));
   $("#swapReset").addEventListener("click", () => applySwap(true));

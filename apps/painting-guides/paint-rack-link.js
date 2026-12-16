@@ -26,25 +26,24 @@ function readState() {
   try {
     const s = JSON.parse(localStorage.getItem(PAINT_RACK_KEY) || "null");
     return {
-      owned: Array.isArray(s?.owned) ? s.owned.filter(x => typeof x === "string") : [],
       custom: Array.isArray(s?.custom) ? s.custom : [],
       hidden: Array.isArray(s?.hiddenBrands) ? s.hiddenBrands : []
     };
   } catch {
-    return { owned: [], custom: [], hidden: [] };
+    return { custom: [], hidden: [] };
   }
 }
 
 /**
- * Loads Paint Rack's catalogue (plus the user's custom paints) and owned list. `brands` leaves out brands the user
+ * Loads Paint Rack's catalogue (plus the user's custom paints). Which paints the user owns stays in Paint Rack. `brands` leaves out brands the user
  * hid in Paint Rack. Resolves null when the catalogue can't
  * load, for example in a PR preview without Paint Rack beside it; the viewer then shows the set's original paints.
  * @created Claude (claude-opus-5-5), 2026-12-16
  */
 export function loadPaintRack() {
   return loading || (loading = injectCatalog().then(() => {
-    const { owned, custom, hidden } = readState();
+    const { custom, hidden } = readState();
     const catalog = parseCatalog(window.PAINT_COLLECTIONS, custom);
-    return { catalog, owned: new Set(owned), brands: [...new Set(catalog.filter(p => !p.custom && !hidden.includes(p.brand)).map(p => p.brand))] };
+    return { catalog, brands: [...new Set(catalog.filter(p => !p.custom && !hidden.includes(p.brand)).map(p => p.brand))] };
   }).catch(() => null));
 }

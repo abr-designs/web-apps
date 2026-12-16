@@ -147,7 +147,9 @@ export function buildIndex(setsDir, catalog) {
 
 export const serialize = index => JSON.stringify(index, null, 2) + "\n";
 
-if (process.argv[1] && realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1])) {
+// Run as a script only; importing this file (tests, other tools) must not run the CLI.
+const isMain = () => { try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; } };
+if (isMain()) {
   const check = process.argv.includes("--check");
   const { index, problems } = buildIndex(SETS_DIR, loadCatalog());
   for (const p of problems) console[p.level === "error" ? "error" : "warn"](`${p.level}: ${p.set}: ${p.msg}`);

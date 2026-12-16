@@ -10,7 +10,7 @@
 | Updated | 2026-12-16 |
 | Proficiency | 3/10 |
 | Engine | Plain HTML / JavaScript / CSS (static, GitHub Pages) |
-| Revisions | 2 (latest: U-002) |
+| Revisions | 4 (latest: U-004) |
 | Summary | A web app at `apps/painting-guides/` that lists painting instruction sets on a front-page directory and opens each in a viewer with live Paint Rack brand conversion, per-step notes saved in cookies, and paint list export; sets are folders made by the reworked `painting-guide` skill. |
 
 ## Revision Log
@@ -19,12 +19,14 @@
 |---|---|---|---|
 | U-001 | 2026-12-16 | Update | Resolved the open questions: Paint Rack switches to `paint-match.js` in a later PR, Krieg images are pulled from the old Artifact's shared assets, and the old Artifact stays as is. |
 | U-002 | 2026-12-16 | Update | Design gate settled: Studio palette for light, Grimdark for dark, with a light/dark toggle; directory uses layout A (top bar, cover card grid); the viewer keeps the skill template's layout. |
+| U-003 | 2026-12-16 | Update | The viewer no longer shows paint ownership: no Owned or To buy badges, one list with no ownership or catalogue groups, no owned CSV column, and the swap dialog sorts by colour only. Which paints the user owns stays in Paint Rack. |
+| U-004 | 2026-12-16 | Update | Paint list gains "Use your own paints": a template download with one line per guide paint in `set.json` order, and an import (paste or .txt) where line N swaps paint N set-wide through `notes.swaps`. Blank, "-" or unchanged lines keep the paint; `#` lines are comments; unreadable lines are skipped and shown. Paint chips also show Paint Rack's brand badges (logo or short name, from `PAINT_BRANDS`). |
 
 ---
 
 ## Overview
 
-The `painting-guide` skill currently turns a video transcript into a single claude.ai Artifact per guide, each carrying its own copy of the page code and palette. This plan moves guides into the web-apps site as one app, Painting Guides. Each guide becomes an instruction set: a folder under `apps/painting-guides/sets/<slug>/` holding `set.json` (phases, steps, paints, timecodes) and an `Images/` sub-folder. The front page reads `sets/index.json` and shows a card per set; clicking one opens the viewer, which renders the paint list, phases, steps and the Paint mode slideshow. All colours, fonts and button and text styles live in one `theme.css`, so restyling it restyles every set. Because every app on `abr-designs.github.io` shares one origin, the viewer loads Paint Rack's catalogue (`../warhammer-paint/paints.js`) and reads Paint Rack's saved data (`paint-rack-state-v1`) directly, to convert paints to a chosen brand live and tag each paint owned or to buy. The user can add a note, change paint amounts and swap paints on any step, saved in one path-scoped cookie per set, and can copy or download the set's paint list for Paint Rack's "Paste a list". New sets are made in a Claude session by the reworked skill (transcript in, set folder out), with a local image prep page that resizes photos into the set's `Images/` folder. Krieg Combat Engineers is ported as the first set.
+The `painting-guide` skill currently turns a video transcript into a single claude.ai Artifact per guide, each carrying its own copy of the page code and palette. This plan moves guides into the web-apps site as one app, Painting Guides. Each guide becomes an instruction set: a folder under `apps/painting-guides/sets/<slug>/` holding `set.json` (phases, steps, paints, timecodes) and an `Images/` sub-folder. The front page reads `sets/index.json` and shows a card per set; clicking one opens the viewer, which renders the paint list, phases, steps and the Paint mode slideshow. All colours, fonts and button and text styles live in one `theme.css`, so restyling it restyles every set. Because every app on `abr-designs.github.io` shares one origin, the viewer loads Paint Rack's catalogue (`../warhammer-paint/paints.js`) and reads Paint Rack's saved data (`paint-rack-state-v1`) directly, to convert paints to a chosen brand live (U-003: ownership is left to Paint Rack). The user can add a note, change paint amounts and swap paints on any step, saved in one path-scoped cookie per set, and can copy or download the set's paint list for Paint Rack's "Paste a list". New sets are made in a Claude session by the reworked skill (transcript in, set folder out), with a local image prep page that resizes photos into the set's `Images/` folder. Krieg Combat Engineers is ported as the first set.
 
 ## Architecture
 
@@ -115,7 +117,7 @@ sequenceDiagram
   U->>V: click card (set.html?set=krieg-combat-engineers)
   V->>S: fetch sets/slug/set.json
   V->>PR: loadPaintRack()
-  PR-->>V: catalog + owned, or null
+  PR-->>V: catalog, or null
   V->>N: get()
   N-->>V: brand, swaps, step notes
   V->>V: resolve every paint, render paint list
@@ -145,11 +147,11 @@ Precedence: step swap, then set-wide swap, then brand conversion, then the origi
 
 ### Editing a step
 
-The user edits a step's note, an amount, or swaps a paint. The swap dialog lists catalogue paints (owned first) and asks "this step" or "every step". `NotesStore.update()` rewrites the set's cookie and returns its size. The size meter turns amber at 80% of the limit; an edit that would pass the limit is not saved and the user is told to trim notes.
+The user edits a step's note, an amount, or swaps a paint. The swap dialog lists catalogue paints (closest colour first) and asks "this step" or "every step". `NotesStore.update()` rewrites the set's cookie and returns its size. The size meter turns amber at 80% of the limit; an edit that would pass the limit is not saved and the user is told to trim notes.
 
 ### Exporting the paint list
 
-`collectPaints()` resolves every paint on every step (after swaps and conversion), dedupes by catalogue id, and sorts by first use. The user copies it in Paint Rack's "Paste a list" format, or downloads TXT or CSV (name, brand, range, code, hex, owned, steps).
+`collectPaints()` resolves every paint on every step (after swaps and conversion), dedupes by catalogue id, and sorts by first use. The user copies it in Paint Rack's "Paste a list" format, or downloads TXT or CSV (name, brand, range, code, hex, steps).
 
 ### Making a new set
 
@@ -248,11 +250,11 @@ export function pasteLine(paint) {}
 ### paint-rack-link.js
 
 Responsibility: the only code that knows Paint Rack's file layout and storage key.
-Owns: the loaded catalogue and owned set for the page's lifetime.
+Owns: the loaded catalogue for the page's lifetime.
 Pattern: Adapter, so a change in Paint Rack is fixed here alone.
 
 Methods:
-- `loadPaintRack() -> Promise<{ catalog, owned, brands } | null>`, injects `../warhammer-paint/paints.js`, reads `localStorage["paint-rack-state-v1"]` in try/catch, resolves `null` when the catalogue fails to load (for example a PR preview without Paint Rack beside it).
+- `loadPaintRack() -> Promise<{ catalog, brands } | null>`, injects `../warhammer-paint/paints.js`, reads `localStorage["paint-rack-state-v1"]` in try/catch, resolves `null` when the catalogue fails to load (for example a PR preview without Paint Rack beside it).
 
 Stub:
 ```js
