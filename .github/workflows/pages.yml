@@ -39,6 +39,12 @@ jobs:
       - name: Check app and game logos
         run: node scripts/sync-logo.mjs --check
 
+      - name: Test Painting Guides tools
+        run: node --test apps/painting-guides/tools/*.test.mjs
+
+      - name: Validate Painting Guides sets
+        run: node apps/painting-guides/tools/build-sets.mjs --check
+
   build:
     needs: test
     # Fork PRs cannot deploy, so their runs stop after the tests.
