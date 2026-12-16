@@ -10,7 +10,7 @@
 | Updated | 2026-12-16 |
 | Proficiency | 3/10 |
 | Engine | Plain HTML / JavaScript / CSS (static, GitHub Pages) |
-| Revisions | 1 (latest: U-001) |
+| Revisions | 2 (latest: U-002) |
 | Summary | A web app at `apps/painting-guides/` that lists painting instruction sets on a front-page directory and opens each in a viewer with live Paint Rack brand conversion, per-step notes saved in cookies, and paint list export; sets are folders made by the reworked `painting-guide` skill. |
 
 ## Revision Log
@@ -18,6 +18,7 @@
 | ID | Date | Type | Change |
 |---|---|---|---|
 | U-001 | 2026-12-16 | Update | Resolved the open questions: Paint Rack switches to `paint-match.js` in a later PR, Krieg images are pulled from the old Artifact's shared assets, and the old Artifact stays as is. |
+| U-002 | 2026-12-16 | Update | Design gate settled: Studio palette for light, Grimdark for dark, with a light/dark toggle; directory uses layout A (top bar, cover card grid); the viewer keeps the skill template's layout. |
 
 ---
 
@@ -358,6 +359,8 @@ Execution: Implement the steps in `#` order in one session, started on opus.
 
 ## Implementation Notes
 
+- Design (U-002): light tokens are Studio (bg `#F3F5F6`, surface `#FFFFFF`, text `#1E2428`, muted `#66717A`, accent `#1F7A72`, accent-soft `#DDF0EE`, line `#DCE2E6`, warn `#A9670E`, darkened from the mockup's `#C77D16` so "to buy" text passes 4.5:1 on white); dark tokens are Grimdark (bg `#16181B`, surface `#22262B`, text `#ECE6DA`, muted `#9A9488`, accent `#C9A24A`, accent-soft `#3A3222`, line `#343A41`, warn `#D9822B`). A toggle on every page sets `data-theme` and saves it in `localStorage`; with no saved choice the page follows `prefers-color-scheme`. The directory is a top bar (title, toggle) over a grid of cover cards. The viewer ports the skill's `template.html` layout as it stands, restyled through `theme.css` tokens.
+
 - New app rules from `CLAUDE.md` apply: palette and layout gates (step 1), the two logo lines on every page including `set.html` and `tools/image-prep.html`, and `sync-logo.mjs` after creating the app.
 - The skill's Artifact template inlined its logo CSS because Artifacts can't load stylesheets; in this app pages link `logo/logo.css` as every other app does.
 - Viewer URLs use a query (`set.html?set=<slug>`) so the hash stays free for the current view (`#paints`, `#step2`), as in the skill's template.
@@ -365,3 +368,6 @@ Execution: Implement the steps in `#` order in one session, started on opus.
 - Paint keys, phase and step ids are positional (`2.3`) as in the skill: image names and saved notes follow position, so the skill appends new phases and steps rather than inserting.
 - `set.json` keeps each paint's name and hex beside its catalogue id so the viewer always has something to draw.
 - Cookie budget: `MAX_BYTES` counts the encoded value only; keep keys short in the serialised form if real use approaches the limit.
+- Notes cookie: `Path` is the page's own folder (derived from `location.pathname`) so local servers and Pages both work; the name counts toward the 3800-byte cap, and a write the browser drops reports not saved. "Done" ticks live in `localStorage` (`painting-guides-done-<slug>`) to keep the cookie for notes and swaps.
+- Krieg port: the Artifact's `ref-step1` photo is step 1.1's image and the cover is a copy of step 5.8; step 6.5 has no photo. `.webp` files are plain git blobs (`.gitattributes` does not route them through LFS).
+- Review pass: paint keys are limited to `[a-z0-9-]` by `build-sets.mjs`; the viewer also checks colours and links at render time, saves pending notes on `pagehide`, and the brand picker leaves out brands hidden in Paint Rack.

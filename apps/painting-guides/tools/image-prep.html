@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<!-- Created by Claude (claude-opus-5-5) -->
+<!-- Date: 2026-12-16 -->
+<!-- Local tool, not deployed (the Pages build strips tools/). Pick a set's folder, then drop a photo on the cover or any step: it is resized to 1600px on its longest side, encoded as WebP and written to Images/<id>.webp. Never edits set.json. Needs Chrome or Edge (folder access) and a local server, for example: npx http-server apps -p 8088 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Image prep · Painting Guides</title>
+  <script src="../theme.js"></script>
+  <link rel="stylesheet" href="../theme.css">
+  <link rel="stylesheet" href="../logo/logo.css">
+  <style>
+    .wrap { max-width: 980px; margin: 0 auto; padding: 24px 16px 160px; display: flex; flex-direction: column; gap: 16px; }
+    .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+    .status { font-size: 14px; color: var(--muted); }
+    .status.err { color: var(--warn); }
+    .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .slot { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+    .slot.over { border-color: var(--accent); background: var(--accent-soft); }
+    .slot .thumb { aspect-ratio: 4 / 3; background: var(--bg); border: 1px dashed var(--line); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; color: var(--muted); text-align: center; padding: 6px; }
+    .slot .thumb img { width: 100%; height: 100%; object-fit: contain; }
+    .slot .id { font: 700 18px/1 var(--font-display); color: var(--accent); }
+    .slot .ttl { font-size: 13px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+    .slot label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .slot .msg { font-size: 12px; color: var(--muted); min-height: 1em; }
+  </style>
+</head>
+<body>
+  <img class="app-logo" src="../logo/senor_claude.png" alt="">
+  <header class="topbar">
+    <a class="brand" href="../">Painting Guides · Image prep</a>
+    <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-toggle><span>Dark</span><span class="track"></span></button>
+  </header>
+  <main class="wrap">
+    <p class="muted" style="margin:0">Pick a set's folder (<span class="mono">apps/painting-guides/sets/&lt;slug&gt;</span>), then drop a photo on the cover or a step, or click Choose. Photos are resized to 1600px and saved as WebP in the set's <span class="mono">Images</span> folder. Run <span class="mono">node apps/painting-guides/tools/build-sets.mjs</span> afterwards to refresh the index.</p>
+    <div class="bar">
+      <button class="btn primary" id="pick">Pick set folder</button>
+      <span class="status" id="status" role="status"></span>
+    </div>
+    <div class="slots" id="slots"></div>
+  </main>
+  <script>
+    const MAX_SIDE = 1600, QUALITY = 0.85;
+    const $ = s => document.querySelector(s);
+    const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    let dir = null, imagesDir = null;
+    const urls = {};
+
+    function status(text, err) { $("#status").textContent = text; $("#status").classList.toggle("err", !!err); }
+
+    /** Asks for a set folder and lists its cover and steps from set.json. @created Claude (claude-opus-5-5), 2026-12-16 */
+    async function pickSetFolder() {
+      if (!window.showDirectoryPicker) { status("This browser can't open folders. Use Chrome or Edge.", true); return; }
+      let handle;
+      try { handle = await window.showDirectoryPicker({ mode: "readwrite" }); } catch { return; }
+      let set;
+      try { set = JSON.parse(await (await (await handle.getFileHandle("set.json")).getFile()).text()); }
+      catch { status(`"${handle.name}" has no readable set.json. Pick the set's own folder.`, true); return; }
+      dir = handle;
+      imagesDir = await dir.getDirectoryHandle("Images", { create: true });
+      const slots = [{ id: "cover", title: "Cover: the finished model" }];
+      (set.phases || []).forEach((ph, i) => (ph.steps || []).forEach((st, j) => slots.push({ id: `${i + 1}.${j + 1}`, title: st.title })));
+      status(`${set.title}: ${slots.length - 1} steps`);
+      $("#slots").innerHTML = slots.map(s => `<div class="card slot" data-slot="${s.id}">
+        <div class="thumb" id="t-${s.id}">No photo</div>
+        <span class="id">${s.id === "cover" ? "Cover" : s.id}</span><span class="ttl">${esc(s.title)}</span>
+        <label class="btn small">Choose<input type="file" accept="image/*" class="sr-only" data-file="${s.id}"></label>
+        <span class="msg" id="m-${s.id}"></span></div>`).join("");
+      for (const s of slots) showExisting(s.id);
+    }
+
+    async function showExisting(id) {
+      try {
+        const f = await (await imagesDir.getFileHandle(id + ".webp")).getFile();
+        showThumb(id, f);
+      } catch {}
+    }
+
+    function showThumb(id, blob) {
+      if (urls[id]) URL.revokeObjectURL(urls[id]);
+      urls[id] = URL.createObjectURL(blob);
+      document.getElementById("t-" + id).innerHTML = `<img src="${urls[id]}" alt="">`;
+    }
+
+    /** Resizes to MAX_SIDE on the longest side and encodes WebP. @created Claude (claude-opus-5-5), 2026-12-16 */
+    async function prepImage(file) {
+      const bmp = await createImageBitmap(file);
+      const k = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
+      const c = document.createElement("canvas");
+      c.width = Math.round(bmp.width * k);
+      c.height = Math.round(bmp.height * k);
+      c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+      bmp.close();
+      const out = await new Promise(res => c.toBlob(res, "image/webp", QUALITY));
+      if (!out || out.type !== "image/webp") throw new Error("This browser can't encode WebP.");
+      return out;
+    }
+
+    /** Writes Images/<id>.webp in the picked set folder. @created Claude (claude-opus-5-5), 2026-12-16 */
+    async function writeImage(images, id, blob) {
+      const w = await (await images.getFileHandle(id + ".webp", { create: true })).createWritable();
+      await w.write(blob);
+      await w.close();
+    }
+
+    async function handle(id, file) {
+      const msg = document.getElementById("m-" + id);
+      if (!file || !file.type.startsWith("image/")) { msg.textContent = "That isn't an image."; return; }
+      msg.textContent = "Saving…";
+      try {
+        const blob = await prepImage(file);
+        await writeImage(imagesDir, id, blob);
+        showThumb(id, blob);
+        msg.textContent = `Saved ${Math.round(blob.size / 1024)} KB`;
+      } catch (e) {
+        msg.textContent = /HEIC|decode|source/i.test(String(e)) ? "Couldn't read that image. Convert HEIC photos first." : String(e.message || e);
+      }
+    }
+
+    $("#pick").addEventListener("click", pickSetFolder);
+    $("#slots").addEventListener("change", e => { const id = e.target.dataset.file; if (id) handle(id, e.target.files[0]); e.target.value = ""; });
+    // dragleave also fires when the pointer moves onto a child; only clear the highlight when it leaves the slot.
+    $("#slots").addEventListener("dragover", e => { const s = e.target.closest("[data-slot]"); if (!s) return; e.preventDefault(); s.classList.add("over"); });
+    $("#slots").addEventListener("dragleave", e => { const s = e.target.closest("[data-slot]"); if (s && !s.contains(e.relatedTarget)) s.classList.remove("over"); });
+    $("#slots").addEventListener("drop", e => {
+      const s = e.target.closest("[data-slot]");
+      if (!s) return;
+      e.preventDefault();
+      s.classList.remove("over");
+      handle(s.dataset.slot, e.dataTransfer.files[0]);
+    });
+  </script>
+</body>
+</html>
