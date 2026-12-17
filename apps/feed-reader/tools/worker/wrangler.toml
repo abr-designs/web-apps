@@ -8,7 +8,7 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "feed-reader"
-database_id = "REPLACE_AFTER_d1_create"
+database_id = "a97fc6c0-fa01-4bf9-ac38-90f32d165f07"
 
 [triggers]
 crons = ["0 * * * *"]
