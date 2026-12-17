@@ -1,0 +1,46 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-17
+
+// Client for the Feed Reader Worker API.
+
+/** Wrong or missing passphrase. @created Claude (claude-opus-5-5), 2026-12-17 */
+export class AuthError extends Error {
+  constructor() {
+    super('The passphrase was not accepted.');
+  }
+}
+
+/** Any other non-2xx response, carrying the Worker's error message. @created Claude (claude-opus-5-5), 2026-12-17 */
+export class ApiError extends Error {
+  constructor(message, status) {
+    super(message);
+    this.status = status;
+  }
+}
+
+/** @created Claude (claude-opus-5-5), 2026-12-17 */
+export function createApi({ baseUrl, passphrase, fetchFn = (...args) => fetch(...args) }) {
+  const root = baseUrl.replace(/\/+$/, '');
+
+  async function request(method, path, body, contentType = 'application/json') {
+    const headers = { Authorization: `Bearer ${passphrase}` };
+    if (body !== undefined) headers['Content-Type'] = contentType;
+    const response = await fetchFn(`${root}${path}`, { method, headers, body });
+    if (response.status === 401) throw new AuthError();
+    let data = null;
+    try {
+      data = await response.json();
+    } catch {
+      data = null;
+    }
+    if (!response.ok) throw new ApiError(data?.error ?? `Request failed (${response.status})`, response.status);
+    return data;
+  }
+
+  return {
+    get: (path) => request('GET', path),
+    post: (path, body = {}) => request('POST', path, JSON.stringify(body)),
+    postText: (path, text) => request('POST', path, text, 'text/xml'),
+    del: (path) => request('DELETE', path),
+  };
+}

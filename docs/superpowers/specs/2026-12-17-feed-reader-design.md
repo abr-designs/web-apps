@@ -75,7 +75,18 @@ From the user's Feeder export: IGN PC (FetchRSS), Game Developer, VGC News, r/Un
 
 ## Design direction
 
-Per the repo's CLAUDE.md: palette options first (at least 3), then layout options in the chosen palette (at least 3, logo bottom-right), each picked by the user before building.
+Palettes: P1 Arcade night for dark mode, P3 Cool slate for light mode, switched by a header toggle that starts from the OS preference and is remembered per device in localStorage.
+
+| Role | P1 dark | P3 light |
+|------|---------|----------|
+| Background | `#14161B` | `#EEF1F5` |
+| Surface | `#1E2129` | `#FFFFFF` |
+| Text | `#E8E6E3` | `#1B2330` |
+| Muted | `#9AA0AA` | `#5E6A7D` |
+| Accent | `#7CC4FA` | `#5B5BD6` |
+| Saved | `#F5B841` | `#2E8B57` |
+
+Layout: C, digest-first list. Header with sources drawer button, title, refresh, theme toggle and settings. Tabs Unread, Saved, Read, Digests. The Unread tab opens with the latest digest panel and a Summarize button above compact rows (thumbnail, title, source and age) that expand in place to show the summary, media, and actions. Sources live in a slide-out drawer. Logo bottom-right.
 
 ## Left to the builder
 
