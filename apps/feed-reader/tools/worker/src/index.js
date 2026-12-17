@@ -7,6 +7,7 @@ import { HttpError, corsHeaders, isAuthorized, json } from './http.js';
 import * as store from './store.js';
 import { refreshAll } from './fetcher.js';
 import { parseOpml } from './opml.js';
+import { createDigest } from './digest.js';
 
 function readIds(body) {
   if (!Array.isArray(body.ids) || !body.ids.every(Number.isInteger)) throw new HttpError(400, 'ids must be an array of integers');
@@ -48,6 +49,8 @@ const ROUTES = [
     for (const feed of fresh) await store.addFeed(env.DB, feed);
     return { added: fresh.length };
   }],
+  ['GET', /^\/digests$/, async ({ env }) => ({ digests: await store.listDigests(env.DB) })],
+  ['POST', /^\/digest$/, async ({ env, fetchFn, now }) => createDigest(env, fetchFn, now)],
   ['POST', /^\/refresh$/, async ({ env, fetchFn, now }) => refreshAll(env, fetchFn, now)],
   ['DELETE', /^\/feeds\/(\d+)$/, async ({ env, params }) => {
     await store.removeFeed(env.DB, Number(params[0]));
