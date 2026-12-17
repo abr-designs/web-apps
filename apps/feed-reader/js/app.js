@@ -8,7 +8,7 @@ import { sanitizeHtml } from './sanitize.js';
 import { renderMarkdown } from './markdown.js';
 import { readCache, writeCache } from './cache.js';
 
-const KEYS = { url: 'feedReader.workerUrl', pass: 'feedReader.passphrase', theme: 'feedReader.theme' };
+const KEYS = { url: 'feedReader.workerUrl', pass: 'feedReader.passphrase', theme: 'feedReader.theme', pending: 'feedReader.pendingDigest' };
 const READ_FLUSH_MS = 2000;
 const $ = (id) => document.getElementById(id);
 
@@ -18,6 +18,7 @@ const state = {
   items: [],
   feeds: [],
   digests: [],
+  claudeApi: false,
   expanded: new Set(),
   readLocally: new Set(),
   pendingRead: new Set(),
@@ -252,10 +253,13 @@ function updateUnreadCount() {
   const unread = state.items.filter((i) => !state.readLocally.has(i.id)).length;
   $('count-unread').textContent = unread ? `· ${unread}` : '';
   $('btn-summarize').textContent = unread ? `Summarize unread (${unread})` : 'Summarize unread';
+  $('btn-copy-prompt').textContent = unread ? `Copy for Claude (${unread})` : 'Copy for Claude';
 }
 
 function renderDigestPanel() {
   $('digest-panel').hidden = state.tab !== 'unread';
+  $('btn-summarize').hidden = !state.claudeApi;
+  syncPasteBox();
   const latest = state.digests[0];
   $('digest-meta').textContent = latest ? `Last written ${timeAgo(latest.created)} ago, ${latest.itemIds.length} items` : 'No digest yet';
   $('btn-digest-toggle').hidden = !latest;
@@ -328,8 +332,9 @@ async function loadTab() {
 }
 
 async function loadAll() {
-  const [feeds, digests] = await Promise.all([call(() => api.get('/feeds')), call(() => api.get('/digests'))]);
+  const [feeds, digests, config] = await Promise.all([call(() => api.get('/feeds')), call(() => api.get('/digests')), call(() => api.get('/config'))]);
   if (feeds) state.feeds = feeds.feeds;
+  if (config) state.claudeApi = config.claudeApi;
   if (digests) state.digests = digests.digests;
   await loadTab();
 }
@@ -355,11 +360,83 @@ $('btn-summarize').addEventListener('click', async () => {
   const digest = await call(() => api.post('/digest'));
   button.disabled = false;
   if (!digest) return updateUnreadCount();
+  await showDigest(digest);
+});
+
+function pendingDigest() {
+  try {
+    return JSON.parse(localStorage.getItem(KEYS.pending));
+  } catch {
+    return null;
+  }
+}
+
+function syncPasteBox() {
+  const pending = pendingDigest();
+  $('paste-box').hidden = !pending;
+  if (pending) $('paste-count').textContent = `${pending.itemIds.length} copied`;
+}
+
+async function showDigest(digest) {
   state.digests.unshift(digest);
   renderDigestPanel();
   $('digest-body').hidden = false;
   $('btn-digest-toggle').textContent = 'Hide digest';
   await openDigest(digest);
+}
+
+$('btn-copy-prompt').addEventListener('click', async () => {
+  flushReads();
+  const request = call(() => api.get('/digest/prompt'));
+  let copied = false;
+  try {
+    // Start the clipboard write inside the click so browsers still count it as the user's action.
+    const blob = request.then((data) => {
+      if (!data) throw new Error('no prompt');
+      return new Blob([data.prompt], { type: 'text/plain' });
+    });
+    await navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+    copied = true;
+  } catch {
+    copied = false;
+  }
+  const data = await request;
+  if (!data) return;
+  localStorage.setItem(KEYS.pending, JSON.stringify({ itemIds: data.itemIds }));
+  syncPasteBox();
+  $('manual-copy').hidden = copied;
+  if (copied) {
+    showToast(`Copied ${data.itemIds.length} items. Paste into Claude, then paste its digest back here.`);
+  } else {
+    $('prompt-text').value = data.prompt;
+    $('prompt-text').focus();
+    $('prompt-text').select();
+  }
+});
+
+function clearManualCopy() {
+  $('manual-copy').hidden = true;
+  $('prompt-text').value = '';
+}
+
+$('btn-cancel-paste').addEventListener('click', () => {
+  localStorage.removeItem(KEYS.pending);
+  clearManualCopy();
+  $('paste-digest').value = '';
+  syncPasteBox();
+});
+
+$('paste-box').addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const pending = pendingDigest();
+  const markdown = $('paste-digest').value.trim();
+  if (!pending || !markdown) return;
+  const digest = await call(() => api.post('/digests', { markdown, itemIds: pending.itemIds }));
+  if (!digest) return;
+  localStorage.removeItem(KEYS.pending);
+  $('paste-digest').value = '';
+  clearManualCopy();
+  await showDigest(digest);
 });
 
 $('btn-digest-toggle').addEventListener('click', async () => {

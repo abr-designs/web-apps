@@ -42,8 +42,23 @@
           <div class="digest-title">Catch-up digest</div>
           <div id="digest-meta" class="muted small">No digest yet</div>
         </div>
-        <button id="btn-summarize" class="btn-accent">Summarize unread</button>
+        <div class="digest-actions">
+          <button id="btn-copy-prompt" class="btn-accent" title="Copy your unread items and the digest instructions, then paste them into Claude">Copy for Claude</button>
+          <button id="btn-summarize" class="btn-accent" hidden>Summarize unread</button>
+        </div>
       </div>
+      <form id="paste-box" class="paste-box" hidden>
+        <div id="manual-copy" hidden>
+          <label for="prompt-text" class="muted small">Copying was blocked. Select all of this text, copy it, and paste it into Claude.</label>
+          <textarea id="prompt-text" rows="4" readonly></textarea>
+        </div>
+        <label for="paste-digest" class="muted small">Paste Claude's digest here. Saving marks the <span id="paste-count">copied</span> items read.</label>
+        <textarea id="paste-digest" rows="6" required></textarea>
+        <div class="paste-actions">
+          <button type="button" id="btn-cancel-paste">Cancel</button>
+          <button type="submit" class="btn-accent">Save digest</button>
+        </div>
+      </form>
       <button id="btn-digest-toggle" class="link-btn" hidden>Read digest</button>
       <div id="digest-body" class="digest-body prose" hidden></div>
     </section>

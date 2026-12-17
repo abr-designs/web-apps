@@ -30,13 +30,42 @@ Items:
 ${list}`;
 }
 
+const MAX_MARKDOWN_CHARS = 100_000;
+
+async function unreadForDigest(env) {
+  const items = await store.listItems(env.DB, { state: 'unread', limit: MAX_ITEMS });
+  if (items.length === 0) throw new HttpError(400, 'nothing unread');
+  return items;
+}
+
+/**
+ * Returns the digest prompt and the item ids it covers, for Claude to answer outside the Worker.
+ * @created Claude (claude-opus-5-5), 2026-12-17
+ */
+export async function digestPrompt(env) {
+  const items = await unreadForDigest(env);
+  return { prompt: buildDigestPrompt(items), itemIds: items.map((item) => item.id) };
+}
+
+/**
+ * Stores a digest written elsewhere (claude.ai or Claude Code).
+ * @created Claude (claude-opus-5-5), 2026-12-17
+ */
+export async function saveExternalDigest(env, body, now) {
+  const markdown = typeof body.markdown === 'string' ? body.markdown.trim() : '';
+  if (!markdown || markdown.length > MAX_MARKDOWN_CHARS) throw new HttpError(400, 'markdown must be 1 to 100000 characters');
+  if (!Array.isArray(body.itemIds) || !body.itemIds.every(Number.isInteger)) throw new HttpError(400, 'itemIds must be an array of integers');
+  const id = await store.addDigest(env.DB, body.itemIds, markdown, now);
+  return { id, created: now.toISOString(), itemIds: body.itemIds, markdown };
+}
+
 /**
  * Sends the newest unread items to Claude and stores the resulting digest.
  * @created Claude (claude-opus-5-5), 2026-12-17
  */
 export async function createDigest(env, fetchFn, now) {
-  const items = await store.listItems(env.DB, { state: 'unread', limit: MAX_ITEMS });
-  if (items.length === 0) throw new HttpError(400, 'nothing unread');
+  if (!env.ANTHROPIC_API_KEY) throw new HttpError(503, 'The Claude API key is not set on the Worker.');
+  const items = await unreadForDigest(env);
 
   const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, fetch: fetchFn });
   let response;

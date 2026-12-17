@@ -7,7 +7,7 @@ import { HttpError, corsHeaders, isAuthorized, json } from './http.js';
 import * as store from './store.js';
 import { refreshAll } from './fetcher.js';
 import { parseOpml } from './opml.js';
-import { createDigest } from './digest.js';
+import { createDigest, digestPrompt, saveExternalDigest } from './digest.js';
 
 function readIds(body) {
   if (!Array.isArray(body.ids) || !body.ids.every(Number.isInteger)) throw new HttpError(400, 'ids must be an array of integers');
@@ -50,6 +50,9 @@ const ROUTES = [
     return { added: fresh.length };
   }],
   ['GET', /^\/digests$/, async ({ env }) => ({ digests: await store.listDigests(env.DB) })],
+  ['GET', /^\/config$/, async ({ env }) => ({ claudeApi: Boolean(env.ANTHROPIC_API_KEY) })],
+  ['GET', /^\/digest\/prompt$/, async ({ env }) => digestPrompt(env)],
+  ['POST', /^\/digests$/, async ({ env, body, now }) => [201, await saveExternalDigest(env, body, now)]],
   ['POST', /^\/digest$/, async ({ env, fetchFn, now }) => createDigest(env, fetchFn, now)],
   ['POST', /^\/refresh$/, async ({ env, fetchFn, now }) => refreshAll(env, fetchFn, now)],
   ['DELETE', /^\/feeds\/(\d+)$/, async ({ env, params }) => {

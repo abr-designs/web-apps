@@ -53,6 +53,16 @@ A purely client-side page is not possible: of the 8 feeds, only Game Developer s
 - **Auth:** every API call carries a bearer passphrase compared with a Worker secret. CORS allows only the Pages origin, the PR preview origin, and localhost.
 - **Claude:** the API key is a Worker secret. `POST /digest` sends the unread items (title, source, summary text, link) to Claude and stores the result. Model: the latest Sonnet at build time, checked against the claude-api reference.
 
+## Digests without API credits (amendment, 2026-12-17)
+
+The user is on a Claude Pro plan, which includes no API credits, so digests can be written by Claude through the plan while the API path stays for later.
+
+- `GET /config` reports `{claudeApi: boolean}`; the page shows the API Summarize button only when the Worker has `ANTHROPIC_API_KEY`. `POST /digest` without a key returns 503 with a clear message.
+- `GET /digest/prompt` returns `{prompt, itemIds}` for the newest 200 unread items, the same prompt the API path sends.
+- `POST /digests` with `{markdown, itemIds}` stores a digest written elsewhere.
+- Page: Copy for Claude copies the prompt; a paste box saves Claude's answer as a digest and marks its items read. The pending item ids survive a reload, so the user can switch to the Claude app on a phone.
+- Claude Code: a `/feed-digest` project skill runs `apps/feed-reader/tools/digest/feed-digest.mjs` to fetch the prompt, has the session write the digest, and saves it back. Worker URL and passphrase come from a git-ignored `.env` beside the script.
+
 ## Data (D1)
 
 - `feeds`: id, title, url, site_url, enabled, last_fetched, last_error.
