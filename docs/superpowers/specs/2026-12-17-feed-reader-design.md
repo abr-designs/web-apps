@@ -1,6 +1,9 @@
-# Feed Reader Design
+---
+created_by: Claude (claude-opus-5-5)
+date: 2026-12-17
+---
 
-Created by Claude (claude-opus-5-5), 2026-12-17
+# Feed Reader Design
 
 ## Intent
 
