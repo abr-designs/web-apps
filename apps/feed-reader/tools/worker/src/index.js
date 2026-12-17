@@ -5,6 +5,8 @@
 
 import { HttpError, corsHeaders, isAuthorized, json } from './http.js';
 import * as store from './store.js';
+import { refreshAll } from './fetcher.js';
+import { parseOpml } from './opml.js';
 
 function readIds(body) {
   if (!Array.isArray(body.ids) || !body.ids.every(Number.isInteger)) throw new HttpError(400, 'ids must be an array of integers');
@@ -35,9 +37,18 @@ const ROUTES = [
   ['GET', /^\/feeds$/, async ({ env }) => ({ feeds: await store.listFeeds(env.DB) })],
   ['POST', /^\/feeds$/, async ({ env, body }) => {
     if (typeof body.url !== 'string' || !/^https?:\/\//.test(body.url)) throw new HttpError(400, 'url must be an http(s) URL');
+    const known = await store.listFeeds(env.DB);
+    if (known.some((f) => f.url === body.url)) throw new HttpError(409, 'feed already added');
     const id = await store.addFeed(env.DB, { title: body.title || body.url, url: body.url, siteUrl: body.siteUrl ?? '' });
     return [201, { id }];
   }],
+  ['POST', /^\/feeds\/import$/, async ({ env, body }) => {
+    const known = new Set((await store.listFeeds(env.DB)).map((f) => f.url));
+    const fresh = parseOpml(body.text ?? '').filter((f) => !known.has(f.url));
+    for (const feed of fresh) await store.addFeed(env.DB, feed);
+    return { added: fresh.length };
+  }],
+  ['POST', /^\/refresh$/, async ({ env, fetchFn, now }) => refreshAll(env, fetchFn, now)],
   ['DELETE', /^\/feeds\/(\d+)$/, async ({ env, params }) => {
     await store.removeFeed(env.DB, Number(params[0]));
     return { ok: true };
@@ -80,6 +91,9 @@ export function createWorker({ fetchFn = (...args) => fetch(...args), now = () =
         }
       }
       return json(request, 404, { error: 'not found' });
+    },
+    async scheduled(event, env, ctx) {
+      ctx.waitUntil(refreshAll(env, fetchFn, now()));
     },
   };
 }

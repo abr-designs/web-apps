@@ -9,3 +9,6 @@ compatibility_date = "2026-12-01"
 binding = "DB"
 database_name = "feed-reader"
 database_id = "REPLACE_AFTER_d1_create"
+
+[triggers]
+crons = ["0 * * * *"]
