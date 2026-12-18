@@ -24,9 +24,9 @@ date: 2026-12-17
 - The Claude API key exists only as Worker secret `ANTHROPIC_API_KEY`. The passphrase exists only as Worker secret `PASSPHRASE` and in each device's localStorage key `feedReader.passphrase`.
 - CORS allow-list: `https://abr-designs.github.io`, `http://localhost:8080`, `http://127.0.0.1:8080`. Every other origin gets no CORS headers.
 - Cron: `0 * * * *`. One invocation stays under 50 subrequests (Workers free plan): feeds first, then at most 20 80 Level article pages, oldest unscraped first.
-- Claude call: `POST https://api.anthropic.com/v1/messages`, headers `x-api-key`, `anthropic-version: 2023-06-01`, model `claude-sonnet-5-5`, `max_tokens: 4096`.
+- Claude call (as built): the `@anthropic-ai/sdk` client, model `claude-opus-5-5`, `max_tokens: 16000`, beta `server-side-fallback-2026-07-01` with `fallbacks: 'default'`.
 - Prune: unread, unsaved items older than 60 days. Saved items are never pruned.
-- Seed feeds: IGN PC `https://fetchrss.com/feed/1w4GygFueDII1w4H3M4CWC6U.rss`, Game Developer `https://www.gamedeveloper.com/rss.xml`, VGC `https://www.videogameschronicle.com/category/news/feed/`, r/Unity3D `https://www.reddit.com/r/Unity3D/top/.rss?t=week`, r/gamedev `https://www.reddit.com/r/gamedev/top/.rss?t=week`, GDC `https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ`, itch.io posts `https://fetchrss.com/feed/1w4GygFueDII1w51MB68hApX.rss`, Catlike Coding `https://catlikecoding.com/unity/tutorials/feed.atom`, 80 Level `https://80.lv/feed`.
+- Seed feeds: IGN PC `https://fetchrss.com/feed/1w4GygFueDII1w4H3M4CWC6U.rss`, Game Developer `https://www.gamedeveloper.com/rss.xml`, VGC through Google News `https://news.google.com/rss/search?q=site:videogameschronicle.com&hl=en-US&gl=US&ceid=US:en` (VGC's own feed and Reddit refuse Cloudflare requests; Reddit was dropped), GDC `https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ`, itch.io posts `https://fetchrss.com/feed/1w4GygFueDII1w51MB68hApX.rss`, Catlike Coding `https://catlikecoding.com/unity/tutorials/feed.atom`, 80 Level `https://80.lv/feed`.
 
 ## Review Focus
 
@@ -62,12 +62,12 @@ date: 2026-12-17
 
 **Interfaces:**
 - Consumes: `canonicalUrl` (Task 1).
-- Produces: `upsertItems(db, feedId, items) -> {inserted: number}`, `listItems(db, {state: 'unread'|'read'|'saved', feedId?, limit=200}) -> Item[]`, `markRead(db, ids: number[]) -> void`, `undoLastRead(db) -> number[]`, `saveItem(db, id, note?)`, `unsaveItem(db, id)`, `prune(db, now: Date)`, `listFeeds/addFeed/removeFeed/setFeedStatus(db, ...)`, `addDigest(db, itemIds, markdown) -> id`, `listDigests(db)`, `itemsNeedingMedia(db, limit) -> Item[]`, `setMedia(db, id, media: string[])`.
+- Produces: `upsertItems(db, feedId, items) -> {inserted: number}`, `listItems(db, {state: 'unread'|'read'|'saved', feedId?, limit=200}) -> Item[]`, `markRead(db, ids: number[], now) -> batch: number`, `undoRead(db, batch) -> number[]`, `saveItem(db, id, note?)`, `unsaveItem(db, id)`, `prune(db, now: Date)`, `listFeeds/addFeed/removeFeed/setFeedStatus(db, ...)`, `addDigest(db, itemIds, markdown) -> id`, `listDigests(db)`, `itemsNeedingMedia(db, limit) -> Item[]`, `setMedia(db, id, media: string[])`.
 - Schema per spec Data section, plus `items.canon_url UNIQUE`, `items.read_batch` (integer, for undo), `items.media_scraped` (0/1).
 
-- [ ] **Step 1: Write failing tests**: re-upserting an item whose URL differs only by `www.`/`utm_*`/date keeps one row and its `read_at`; `undoLastRead` clears only the most recent batch; `prune` at now+61 days deletes an unread unsaved item and keeps a saved one and a read one younger than 60 days; `listItems({state:'saved'})` returns saved items whose feed was removed.
+- [ ] **Step 1: Write failing tests**: re-upserting an item whose URL differs only by `www.`/`utm_*`/date keeps one row and its `read_at`; `undoRead` clears only the batch it names, and 250 ids mark and undo within D1's 100-parameter limit; `prune` at now+61 days deletes an unread unsaved item and keeps a saved one and a read one younger than 60 days; `listItems({state:'saved'})` returns saved items whose feed was removed.
 - [ ] **Step 2: Run tests.** Expected: FAIL.
-- [ ] **Step 3: Implement** with `INSERT ... ON CONFLICT(canon_url) DO UPDATE` that never touches `read_at`, `saved_at`, `note`. Removing a feed deletes its unsaved items and sets `feed_id` NULL on saved ones.
+- [ ] **Step 3: Implement** with `INSERT ... ON CONFLICT(canon_url) DO NOTHING` (as built: the first stored copy wins, so `read_at`, `saved_at` and `note` are never touched). Removing a feed deletes its unread unsaved items and sets `feed_id` NULL on read and saved ones.
 - [ ] **Step 4: Run tests.** Expected: PASS.
 - [ ] **Step 5: Commit.**
 
@@ -81,7 +81,7 @@ date: 2026-12-17
 - Consumes: store (Task 2).
 - Produces: routes from the spec API section. JSON bodies; errors as `{"error": string}`.
 
-- [ ] **Step 1: Write failing tests** calling `worker.fetch(new Request(...), env)` with the shim DB: no or wrong `Authorization: Bearer` gives 401 on every route; `OPTIONS` from an allowed origin gives 204 with `Access-Control-Allow-Origin` echoed; a disallowed origin gets no CORS header; `POST /items/read {ids}` then `GET /items?state=unread` excludes them; `POST /items/read {undo:true}` restores them.
+- [ ] **Step 1: Write failing tests** calling `worker.fetch(new Request(...), env)` with the shim DB: no or wrong `Authorization: Bearer` gives 401 on every route; `OPTIONS` from an allowed origin gives 204 with `Access-Control-Allow-Origin` echoed; a disallowed origin gets no CORS header; `POST /items/read {ids}` then `GET /items?state=unread` excludes them; `POST /items/read {undo: <batch>}` restores them.
 - [ ] **Step 2: Run tests.** Expected: FAIL.
 - [ ] **Step 3: Implement** a table-driven router; constant-time passphrase compare.
 - [ ] **Step 4: Run tests.** Expected: PASS.
@@ -94,7 +94,7 @@ date: 2026-12-17
 - Test: `tests/fetcher.test.js`, `tests/eightylevel.test.js` (fixture: saved 80 Level article HTML), `tests/opml.test.js` (fixture: the user's Feeder OPML)
 
 **Interfaces:**
-- Produces: `refreshAll(env, fetchFn = fetch) -> {feeds: number, inserted: number, errors: string[]}`, `extractMedia(html) -> {images: string[], videos: string[], youtube: string[]}`, `parseOpml(xml) -> Array<{title, url, siteUrl}>` (skips entries with empty `xmlUrl`). `/refresh` and `scheduled` both call `refreshAll`; first run seeds feeds from `seed.js` when `feeds` is empty.
+- Produces: `refreshAll(env, fetchFn = fetch) -> {feeds: number, inserted: number, errors: string[]}`, `extractMedia(html) -> {images: string[], videos: string[], youtube: string[]}`, `parseOpml(xml) -> Array<{title, url, siteUrl}>` (skips entries with empty `xmlUrl`). `/refresh` and `scheduled` both call `refreshAll`; the default feeds from `seed.js` are added only to a brand-new database (no feeds, items, or digests).
 
 - [ ] **Step 1: Write failing tests**: with a stub `fetchFn` where one feed throws and one returns 403, `refreshAll` still inserts the others and records `last_error` on both; `extractMedia` on the fixture returns the `cdn.80.lv/api/upload/content/` full-size images (not the `contain_620x348` variants), any `.gif/.mp4/.webm`, and YouTube ID `-qJq9C5V9iM`; `parseOpml` on the Feeder file returns 10 entries (the empty Game Dev entry skipped); fetch requests send a browser-like `User-Agent`.
 - [ ] **Step 2: Run tests.** Expected: FAIL.
@@ -127,11 +127,12 @@ Needs the user: a Cloudflare account and `npx wrangler login` run by them.
 - [ ] **Step 4:** `npx wrangler deploy`, then `POST /refresh` with the passphrase. Expected: 9 feeds, items inserted, `errors` lists any blocked feed.
 - [ ] **Step 5:** If Reddit errors, switch those two feeds to `https://www.reddit.com/r/<sub>/top.json?t=week` with JSON parsing in `fetcher.js` (add a test), redeploy, re-probe. If still blocked, leave them erroring and report to the user.
 - [ ] **Step 6: Commit** `wrangler.toml` (D1 id is not secret).
+- Outcome (2026-12-18): Reddit answered 403, 429 or 404 from Cloudflare, the JSON endpoint and FetchRSS also failed, and no Reddit app could be created, so both Reddit feeds were dropped. VGC's own feed also refused Cloudflare and now comes through Google News. Seed count is 7.
 
 ### Task 7: Visual direction, then the page
 
 **Files:**
-- Create: `apps/feed-reader/index.html`, `style.css`, `app.json` (`{"name":"Feed Reader","description":"Catch up on game-dev news without seeing anything twice.","icon":"book","color":"blue"}`), `js/api.js`, `js/app.js`, `js/list.js`, `js/reader.js`, `js/digest.js`, `js/settings.js`, `js/sanitize.js`, `js/markdown.js`
+- Create: `apps/feed-reader/index.html`, `style.css`, `app.json` (as built: `{"name":"Feed Reader","description":"Catch up on game-dev news in one place, with AI digests and nothing shown twice.","icon":"book","color":"blue"}`), and as built `js/api.js`, `js/app.js`, `js/cache.js`, `js/theme.js`, `js/sanitize.js`, `js/markdown.js` (list, reader, digest and settings code live in `app.js`)
 - Test: `apps/feed-reader/tests/sanitize.test.js`, `tests/api.test.js`
 
 **Interfaces:**

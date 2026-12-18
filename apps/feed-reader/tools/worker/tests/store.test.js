@@ -61,14 +61,53 @@ test('unread items are newest first and filter by feed', async () => {
   assert.deepEqual((await store.listItems(db, { state: 'unread', feedId: other })).map((i) => i.url), ['https://vgc/c']);
 });
 
-test('undoLastRead restores only the most recent batch', async () => {
+test('undoRead restores only the batch it names', async () => {
   const { db, feedId } = await setup();
   await store.upsertItems(db, feedId, [item({ url: 'https://80.lv/a' }), item({ url: 'https://80.lv/b' }), item({ url: 'https://80.lv/c' })], NOW);
   const [a, b, c] = (await store.listItems(db, { state: 'unread' })).map((i) => i.id);
-  await store.markRead(db, [a], NOW);
-  await store.markRead(db, [b, c], NOW);
-  assert.deepEqual((await store.undoLastRead(db)).sort(), [b, c].sort());
-  assert.deepEqual((await store.listItems(db, { state: 'unread' })).map((i) => i.id).sort(), [b, c].sort());
+  const first = await store.markRead(db, [a], NOW);
+  const second = await store.markRead(db, [b, c], NOW);
+  assert.notEqual(first, second);
+  assert.deepEqual(await store.undoRead(db, first), [a]);
+  assert.deepEqual((await store.listItems(db, { state: 'unread' })).map((i) => i.id), [a]);
+});
+
+test('markRead and undoRead handle more ids than D1 binds in one statement', async () => {
+  const { db, feedId } = await setup();
+  const many = Array.from({ length: 250 }, (_, i) => item({ url: `https://80.lv/many/${i}` }));
+  await store.upsertItems(db, feedId, many, NOW);
+  const ids = (await store.listItems(db, { state: 'unread', limit: 300 })).map((i) => i.id);
+  const batch = await store.markRead(db, ids, NOW);
+  assert.equal((await store.listItems(db, { state: 'unread', limit: 300 })).length, 0);
+  assert.equal((await store.undoRead(db, batch)).length, 250);
+  assert.equal((await store.listItems(db, { state: 'unread', limit: 300 })).length, 250);
+});
+
+test('removing a feed keeps read items read when it is added back', async () => {
+  const { db, feedId } = await setup();
+  await store.upsertItems(db, feedId, [item({ url: 'https://80.lv/a' }), item({ url: 'https://80.lv/b' })], NOW);
+  const a = (await store.listItems(db, { state: 'unread' })).find((i) => i.url === 'https://80.lv/a');
+  await store.markRead(db, [a.id], NOW);
+  await store.removeFeed(db, feedId);
+  const again = await store.addFeed(db, { title: '80 Level', url: 'https://80.lv/feed' });
+  await store.upsertItems(db, again, [item({ url: 'https://80.lv/a' }), item({ url: 'https://80.lv/b' })], NOW);
+  assert.deepEqual((await store.listItems(db, { state: 'unread' })).map((i) => i.url), ['https://80.lv/b']);
+  assert.deepEqual((await store.listItems(db, { state: 'read' })).map((i) => i.url), ['https://80.lv/a']);
+});
+
+test('addFeed ignores a URL that is already stored', async () => {
+  const { db } = await setup();
+  assert.equal(await store.addFeed(db, { title: 'Again', url: 'https://80.lv/feed' }), null);
+  assert.equal((await store.listFeeds(db)).length, 1);
+});
+
+test('an item with only a guid is stored and keyed by it', async () => {
+  const { db, feedId } = await setup();
+  await store.upsertItems(db, feedId, [item({ url: '', guid: 'tag:80.lv,2026:42', title: 'No link' })], NOW);
+  await store.upsertItems(db, feedId, [item({ url: '', guid: 'tag:80.lv,2026:42', title: 'No link' })], NOW);
+  const items = await store.listItems(db, { state: 'unread' });
+  assert.equal(items.length, 1);
+  assert.equal(items[0].url, '');
 });
 
 test('saving keeps a note and survives removal of the feed', async () => {

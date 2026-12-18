@@ -15,7 +15,7 @@ Feeder, the reader it replaces, showed almost no media for 80 Level articles, wh
 
 - One feed of items from all sources, newest first, filterable by source.
 - An item is read once it is opened or scrolled past. Read items never reappear on any device, even if a feed re-publishes them with a new date.
-- Undo for the last mark-read, and a Read tab to find read items again.
+- Undo for a mark-read, from the toast that reports it, and a Read tab to find read items again.
 - Save an item. A saved item keeps its title, text, media URLs, and link after the feed drops it. It has an optional note and can be exported as Markdown.
 - 80 Level items show every image, GIF, and embedded video from the article page.
 - A Summarize button writes a digest of all unread items, grouped by theme, with links to each item. Opening the digest marks its items read. Past digests are kept.
@@ -51,7 +51,7 @@ A purely client-side page is not possible: of the 8 feeds, only Game Developer s
 - **Worker:** `apps/feed-reader/tools/worker/`, deployed with Wrangler. `tools/` is kept out of the Pages build. Storage is Cloudflare D1.
 - **Cron:** hourly. It fetches each feed, parses RSS 2.0 and Atom, and upserts items. For new 80 Level items it fetches the article page, reads the embedded `__NEXT_DATA__` JSON, and stores the image, GIF, and video URLs plus YouTube embed IDs.
 - **Auth:** every API call carries a bearer passphrase compared with a Worker secret. CORS allows only the Pages origin, the PR preview origin, and localhost.
-- **Claude:** the API key is a Worker secret. `POST /digest` sends the unread items (title, source, summary text, link) to Claude and stores the result. Model: the latest Sonnet at build time, checked against the claude-api reference.
+- **Claude:** the API key is a Worker secret. `POST /digest` sends the unread items (title, source, summary text, link) to Claude and stores the result. Model: `claude-opus-5-5` through the Anthropic SDK, `max_tokens` 16000, with server-side refusal fallback (`fallbacks: 'default'`). This path stays for later use; on the Claude Pro plan the digest is written through Copy for Claude or the `/feed-digest` skill.
 
 ## Digests without API credits (amendment, 2026-12-17)
 
@@ -65,23 +65,27 @@ The user is on a Claude Pro plan, which includes no API credits, so digests can 
 
 ## Data (D1)
 
-- `feeds`: id, title, url, site_url, enabled, last_fetched, last_error.
-- `items`: id, feed_id, guid, url, title, author, published, summary_html, media_json, read_at, saved_at, note. Dedup key: canonical URL (scheme, `www.`, trailing slash, and `utm_*` stripped), falling back to guid. A re-published item matches its existing row and keeps its `read_at`.
+- `feeds`: id, title, url (unique), site_url, enabled (kept in the schema, unused: every feed is fetched), last_fetched, last_error.
+- `items`: id, feed_id, guid, url, title, author, published, summary_html, media_json, read_at, saved_at, note. Dedup key: canonical URL (scheme, `www.`, trailing slash, and `utm_*` stripped), falling back to guid when an item has no http(s) link. A re-published item matches its existing row and keeps its `read_at`; the first stored copy wins (`ON CONFLICT DO NOTHING`).
 - `digests`: id, created, item_ids, markdown.
-- Unread, unsaved items older than 60 days are pruned. Saved items are never pruned.
+- Unread, unsaved items older than 60 days are pruned, and feed items already older than 60 days are never stored. Saved items are never pruned.
+- Removing a feed deletes its unread unsaved items. Read and saved items stay with no feed, so adding the feed back does not show them again.
+- Item links are kept only when they are absolute http(s) URLs. Google News titles lose the trailing " - Source" it appends.
+- The default feeds are added only to a brand-new database (no feeds, items, or digests).
 
 ## API
 
-`GET /items?state=unread|read|saved&feed=`, `POST /items/read` (ids, or `undo`), `POST /items/:id/save` (with note), `DELETE /items/:id/save`, `GET|POST|DELETE /feeds`, `POST /feeds/import` (OPML), `POST /refresh` (manual fetch now), `GET /digests`, `POST /digest`.
+`GET /items?state=unread|read|saved&feed=`, `POST /items/read` (up to 1000 ids, returning a `batch` id; or `undo` with that batch id), `POST /items/:id/save` (with note), `DELETE /items/:id/save`, `GET|POST|DELETE /feeds`, `POST /feeds/import` (OPML), `POST /refresh` (manual fetch now), `GET /digests`, `POST /digest`.
 
 ## Initial feeds
 
-From the user's Feeder export: IGN PC (FetchRSS), Game Developer, VGC News, r/Unity3D top weekly, r/gamedev top weekly, GDC YouTube, itch.io posts (FetchRSS), Catlike Coding, 80 Level `/feed`. Dropped: the empty "Game Dev" folder entry and `80.lv/articles/gamedev,tech` (a web page, covered by `/feed`).
+From the user's Feeder export: IGN PC (FetchRSS), Game Developer, VGC News (through a Google News `site:videogameschronicle.com` search feed), GDC YouTube, itch.io posts (FetchRSS), Catlike Coding, 80 Level `/feed`. Dropped: r/Unity3D and r/gamedev (Reddit refuses Cloudflare requests and no Reddit app could be created), the empty "Game Dev" folder entry, and `80.lv/articles/gamedev,tech` (a web page, covered by `/feed`).
 
 ## Risks
 
-- Reddit may block requests from Cloudflare IPs. The first check is a test fetch from a deployed Worker. If blocked, the fallback is Reddit's JSON endpoint with a descriptive User-Agent; if that fails too, those two feeds are reported as erroring in the app and handled in a follow-up.
-- 80 Level page structure can change. Scraping failures fall back to the feed's cover thumbnail and are logged on the feed row.
+- Reddit and VGC refuse requests from Cloudflare IPs (confirmed with a probe Worker). Reddit was dropped and VGC moved to Google News.
+- 80 Level page structure can change. Scraping failures fall back to the feed's cover thumbnail, are logged on the feed row, and are retried on the next two runs.
+- Wrong passphrases are rate limited to about 10 a minute per address.
 
 ## Design direction
 

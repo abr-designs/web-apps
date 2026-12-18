@@ -21,6 +21,13 @@ test('requests send the passphrase and JSON body to the Worker URL', async () =>
   assert.equal(calls[0].init.method, 'POST');
   assert.equal(calls[0].init.headers.Authorization, 'Bearer secret');
   assert.equal(calls[0].init.body, '{"ids":[1]}');
+  assert.equal(calls[0].init.keepalive, false);
+});
+
+test('a post can ask the browser to finish it after the page closes', async () => {
+  const { calls, client } = api(() => new Response('{"ok":true}', { status: 200 }));
+  await client.post('/items/read', { ids: [1] }, { keepalive: true });
+  assert.equal(calls[0].init.keepalive, true);
 });
 
 test('a 401 throws AuthError', async () => {

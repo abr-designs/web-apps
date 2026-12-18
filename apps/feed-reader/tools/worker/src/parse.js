@@ -10,7 +10,7 @@ export function decodeEntities(text) {
   return text.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (match, code) => {
     if (code[0] === '#') {
       const value = code[1] === 'x' || code[1] === 'X' ? parseInt(code.slice(2), 16) : parseInt(code.slice(1), 10);
-      return Number.isFinite(value) ? String.fromCodePoint(value) : match;
+      return Number.isFinite(value) && value > 0 && value < 0x110000 ? String.fromCodePoint(value) : match;
     }
     return NAMED_ENTITIES[code.toLowerCase()] ?? match;
   });
@@ -34,13 +34,26 @@ function text(xml, tag) {
   return cdata ? cdata[1].trim() : decodeEntities(inner).trim();
 }
 
+/** Reads the double-quoted attributes of one tag's attribute text into an object. @created Claude (claude-opus-5-5), 2026-12-18 */
+export function parseAttrs(text) {
+  const found = {};
+  for (const [, name, value] of text.matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) found[name] = decodeEntities(value);
+  return found;
+}
+
 function attrs(xml, tag) {
   const pattern = new RegExp(`<${escapeTag(tag)}(\\s[^>]*?)\\/?>`, 'gi');
-  return [...xml.matchAll(pattern)].map((match) => {
-    const found = {};
-    for (const [, name, value] of match[1].matchAll(/([\w:-]+)\s*=\s*"([^"]*)"/g)) found[name] = decodeEntities(value);
-    return found;
-  });
+  return [...xml.matchAll(pattern)].map((match) => parseAttrs(match[1]));
+}
+
+// Item links are rendered as links in the page, so only absolute http(s) URLs are kept.
+function httpUrl(raw) {
+  try {
+    const url = new URL(raw.trim());
+    return url.protocol === 'http:' || url.protocol === 'https:' ? url.href : '';
+  } catch {
+    return '';
+  }
 }
 
 function isoDate(value) {
@@ -68,7 +81,7 @@ function withoutSourceSuffix(title, source) {
 }
 
 function parseRssItem(xml) {
-  const url = text(xml, 'link');
+  const url = httpUrl(text(xml, 'link'));
   return {
     guid: text(xml, 'guid') || url,
     url,
@@ -83,7 +96,7 @@ function parseRssItem(xml) {
 function parseAtomEntry(xml) {
   const links = attrs(xml, 'link');
   const link = links.find((l) => !l.rel || l.rel === 'alternate') ?? links[0] ?? {};
-  const url = link.href ?? '';
+  const url = httpUrl(link.href ?? '');
   const media = mediaUrls(xml);
   if (/<yt:videoId>/.test(xml) && url) media.unshift(url);
   return {

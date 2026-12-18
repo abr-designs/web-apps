@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS items (
   summary_html TEXT,
   media_json TEXT NOT NULL DEFAULT '[]',
   media_scraped INTEGER NOT NULL DEFAULT 0,
+  media_attempts INTEGER NOT NULL DEFAULT 0,
   read_at TEXT,
   read_batch INTEGER,
   saved_at TEXT,

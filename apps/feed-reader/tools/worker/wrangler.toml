@@ -10,5 +10,11 @@ binding = "DB"
 database_name = "feed-reader"
 database_id = "a97fc6c0-fa01-4bf9-ac38-90f32d165f07"
 
+# Wrong passphrases: at most 10 per minute from one address.
+[[ratelimits]]
+name = "AUTH_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
 [triggers]
 crons = ["0 * * * *"]

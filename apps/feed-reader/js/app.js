@@ -3,7 +3,7 @@
 
 // Feed Reader page: lists, read tracking, saving, digests and settings over the Worker API.
 
-import { createApi, AuthError } from './api.js';
+import { createApi, AuthError, ApiError } from './api.js';
 import { sanitizeHtml } from './sanitize.js';
 import { renderMarkdown } from './markdown.js';
 import { readCache, writeCache } from './cache.js';
@@ -111,20 +111,38 @@ function queueRead(id) {
   state.pendingRead.add(id);
   document.querySelector(`[data-id="${id}"]`)?.classList.add('is-read');
   updateUnreadCount();
-  clearTimeout(flushTimer);
-  flushTimer = setTimeout(flushReads, READ_FLUSH_MS);
+  // A fixed window: reads go out at most READ_FLUSH_MS after the first one, even while scrolling continues.
+  if (!flushTimer) {
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      flushReads();
+    }, READ_FLUSH_MS);
+  }
 }
 
-async function flushReads() {
+// The Worker rejected these ids as invalid, so sending them again would fail the same way.
+function isRejected(error) {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429;
+}
+
+async function flushReads({ keepalive = false } = {}) {
   const ids = [...state.pendingRead];
   if (ids.length === 0) return;
   state.pendingRead.clear();
-  const done = await call(() => api.post('/items/read', { ids }));
-  if (done) showToast(`Marked ${ids.length} read`, undoRead);
+  const done = await call(async () => {
+    try {
+      return await api.post('/items/read', { ids }, { keepalive });
+    } catch (error) {
+      // Keep the ids for the next flush unless the Worker rejected them as invalid.
+      if (!isRejected(error)) for (const id of ids) state.pendingRead.add(id);
+      throw error;
+    }
+  });
+  if (done?.batch) showToast(`Marked ${ids.length} read`, () => undoRead(done.batch));
 }
 
-async function undoRead() {
-  const result = await call(() => api.post('/items/read', { undo: true }));
+async function undoRead(batch) {
+  const result = await call(() => api.post('/items/read', { undo: batch }));
   if (!result) return;
   for (const id of result.ids) state.readLocally.delete(id);
   await loadTab();
@@ -136,15 +154,17 @@ function watchRows() {
   observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const id = Number(entry.target.dataset.id);
-      if (entry.isIntersecting) state.seen.add(id);
-      else if (state.seen.has(id) && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 60)) queueRead(id);
+      // Seen means fully on screen, or filling most of the screen for a row taller than it.
+      const fillsView = entry.rootBounds && entry.intersectionRect.height >= entry.rootBounds.height * 0.8;
+      if (entry.intersectionRatio >= 0.99 || fillsView) state.seen.add(id);
+      else if (!entry.isIntersecting && state.seen.has(id) && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 60)) queueRead(id);
     }
-  }, { rootMargin: '-60px 0px 0px 0px' });
+  }, { rootMargin: '-60px 0px 0px 0px', threshold: [0, 0.8, 0.99] });
   for (const row of $('list').children) observer.observe(row);
 }
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') flushReads();
+  if (document.visibilityState === 'hidden') flushReads({ keepalive: true });
 });
 
 // ---------- rendering ----------
@@ -192,7 +212,7 @@ function renderBody(item) {
     render();
   });
   const actions = el('div', { class: 'item-actions' },
-    el('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open original ↗' }),
+    /^https?:\/\//.test(item.url) ? el('a', { href: item.url, target: '_blank', rel: 'noopener noreferrer', text: 'Open original ↗' }) : null,
     note,
     saveButton);
   if (item.savedAt) {
@@ -313,17 +333,20 @@ function render() {
 
 // ---------- data ----------
 
+// A response that arrives after the user switched tabs is dropped, so one tab never shows another tab's items.
 async function loadTab() {
-  if (state.tab === 'digests') {
+  const tab = state.tab;
+  if (tab === 'digests') {
     const data = await call(() => api.get('/digests'));
+    if (state.tab !== tab) return;
     if (data) state.digests = data.digests;
   } else {
-    const data = await call(() => api.get(`/items?state=${state.tab}`));
-    if (!data) return;
+    const data = await call(() => api.get(`/items?state=${tab}`));
+    if (!data || state.tab !== tab) return;
     state.items = data.items;
     state.expanded.clear();
     state.seen.clear();
-    if (state.tab === 'unread') {
+    if (tab === 'unread') {
       state.readLocally.clear();
       writeCache('unread', data.items);
     }
@@ -331,18 +354,25 @@ async function loadTab() {
   render();
 }
 
+/** Reloads feeds, digests, config and the current tab; false when any request failed. @created Claude (claude-opus-5-5), 2026-12-18 */
 async function loadAll() {
   const [feeds, digests, config] = await Promise.all([call(() => api.get('/feeds')), call(() => api.get('/digests')), call(() => api.get('/config'))]);
   if (feeds) state.feeds = feeds.feeds;
   if (config) state.claudeApi = config.claudeApi;
   if (digests) state.digests = digests.digests;
   await loadTab();
+  return Boolean(feeds && digests && config);
+}
+
+async function afterFeedChange() {
+  if (await loadAll()) renderFeedAdmin();
 }
 
 // ---------- digest ----------
 
 async function openDigest(digest) {
-  const unreadIds = digest.itemIds.filter((id) => state.items.some((i) => i.id === id) && !state.readLocally.has(id));
+  // Every item the digest covers is sent; the Worker skips ones already read.
+  const unreadIds = digest.itemIds.filter((id) => !state.readLocally.has(id));
   if (unreadIds.length === 0) return;
   for (const id of unreadIds) {
     state.readLocally.add(id);
@@ -386,8 +416,8 @@ async function showDigest(digest) {
 }
 
 $('btn-copy-prompt').addEventListener('click', async () => {
-  flushReads();
-  const request = call(() => api.get('/digest/prompt'));
+  // Pending reads are stored first, so the prompt leaves out items just scrolled past.
+  const request = flushReads().then(() => call(() => api.get('/digest/prompt')));
   let copied = false;
   try {
     // Start the clipboard write inside the click so browsers still count it as the user's action.
@@ -451,7 +481,9 @@ $('btn-digest-toggle').addEventListener('click', async () => {
 $('btn-export').addEventListener('click', () => {
   const lines = ['# Saved articles', ''];
   for (const item of state.items) {
-    lines.push(`- [${item.title.replace(/[[\]]/g, '')}](${item.url}) (${item.feedTitle ?? 'Unknown source'}, ${item.published.slice(0, 10)})`);
+    const title = item.title.replace(/[[\]]/g, '');
+    const link = /^https?:\/\//.test(item.url) ? `[${title}](${item.url.replace(/[()\s]/g, encodeURIComponent)})` : title;
+    lines.push(`- ${link} (${item.feedTitle ?? 'Unknown source'}, ${item.published.slice(0, 10)})`);
     if (item.note) lines.push(`  > ${item.note.replace(/\n/g, ' ')}`);
   }
   const blob = new Blob([`${lines.join('\n')}\n`], { type: 'text/markdown' });
@@ -501,10 +533,9 @@ function renderFeedAdmin() {
         type: 'button',
         text: 'Remove',
         onclick: async () => {
-          if (!confirm(`Remove ${feed.title}? Its unsaved items are deleted; saved ones stay.`)) return;
+          if (!confirm(`Remove ${feed.title}? Its unread items are deleted; read and saved ones stay.`)) return;
           if (!(await call(() => api.del(`/feeds/${feed.id}`)))) return;
-          await loadAll();
-          renderFeedAdmin();
+          await afterFeedChange();
         },
       })));
   }
@@ -540,9 +571,9 @@ $('add-feed').addEventListener('submit', async (event) => {
   const url = $('add-feed-url').value.trim();
   if (!(await call(() => api.post('/feeds', { url, title: new URL(url).hostname })))) return;
   $('add-feed-url').value = '';
-  await call(() => api.post('/refresh'));
-  await loadAll();
-  renderFeedAdmin();
+  const refreshed = await call(() => api.post('/refresh'));
+  if (refreshed) showToast(`Feed added, ${refreshed.inserted} new items`);
+  await afterFeedChange();
 });
 
 $('opml-file').addEventListener('change', async (event) => {
@@ -552,8 +583,7 @@ $('opml-file').addEventListener('change', async (event) => {
   event.target.value = '';
   if (!result) return;
   showToast(`Imported ${result.added} feed(s)`);
-  await loadAll();
-  renderFeedAdmin();
+  await afterFeedChange();
 });
 
 // ---------- start ----------

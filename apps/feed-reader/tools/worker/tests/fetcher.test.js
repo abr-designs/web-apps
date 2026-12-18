@@ -97,7 +97,41 @@ test('refreshAll scrapes 80 Level media for new items, at most 20 pages per run'
   assert.ok(item.media.includes('https://www.youtube.com/watch?v=-qJq9C5V9iM'));
   const failed = (await store.listItems(db, { state: 'unread' })).find((i) => i.url !== venba);
   assert.equal(failed.media.length, 1, 'a failed scrape keeps the feed cover');
+  assert.equal((await store.itemsNeedingMedia(db, 50)).length, 9, 'failed scrapes are retried');
+  assert.match((await store.listFeeds(db))[0].lastError, /^80 Level media: HTTP 404/);
+});
+
+test('refreshAll stops retrying an 80 Level page after three failed scrapes', async () => {
+  const db = createTestDb();
+  await store.addFeed(db, { title: '80 Level', url: 'https://80.lv/feed' });
+  const { fetchFn, calls } = stubFetch({ 'https://80.lv/feed': () => new Response(fixture('80lv.rss')) });
+  for (let run = 0; run < 3; run++) await refreshAll({ DB: db }, fetchFn, NOW);
+  assert.equal(calls.filter((c) => c.url.startsWith('https://80.lv/articles/')).length, 30);
   assert.equal((await store.itemsNeedingMedia(db, 50)).length, 0);
+  await refreshAll({ DB: db }, fetchFn, NOW);
+  assert.equal(calls.filter((c) => c.url.startsWith('https://80.lv/articles/')).length, 30);
+  assert.ok((await store.listItems(db, { state: 'unread' })).every((i) => i.media.length === 1), 'every item keeps its cover');
+});
+
+test('refreshAll does not bring the default feeds back once the database is in use', async () => {
+  const db = createTestDb();
+  const feedId = await store.addFeed(db, { title: 'Mine', url: 'https://mine/feed' });
+  await store.upsertItems(db, feedId, [{ url: 'https://mine/a', title: 'a', published: NOW.toISOString(), media: [] }], NOW);
+  const [item] = await store.listItems(db, { state: 'unread' });
+  await store.markRead(db, [item.id], NOW);
+  await store.removeFeed(db, feedId);
+  const { fetchFn } = stubFetch({});
+  const result = await refreshAll({ DB: db }, fetchFn, NOW);
+  assert.equal(result.feeds, 0);
+  assert.equal((await store.listFeeds(db)).length, 0);
+});
+
+test('refreshAll rejects a feed larger than 5 MB', async () => {
+  const db = createTestDb();
+  await store.addFeed(db, { title: 'Huge', url: 'https://huge/feed' });
+  const { fetchFn } = stubFetch({ 'https://huge/feed': () => new Response(`<rss><channel>${'x'.repeat(5_000_001)}</channel></rss>`) });
+  const result = await refreshAll({ DB: db }, fetchFn, NOW);
+  assert.deepEqual(result.errors, ['Huge: feed larger than 5 MB']);
 });
 
 test('refreshAll seeds the default feeds when there are none', async () => {

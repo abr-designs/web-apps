@@ -60,12 +60,33 @@ test('marking read hides items and undo restores them', async () => {
   assert.equal(unread.items.length, 2);
   const ids = unread.items.map((i) => i.id);
 
-  assert.equal((await call('POST', '/items/read', { body: { ids } })).status, 200);
+  const marked = await call('POST', '/items/read', { body: { ids } });
+  assert.equal(marked.status, 200);
+  const { batch } = await marked.json();
+  assert.ok(Number.isInteger(batch));
   assert.equal((await (await call('GET', '/items?state=unread')).json()).items.length, 0);
 
-  const undo = await (await call('POST', '/items/read', { body: { undo: true } })).json();
+  const undo = await (await call('POST', '/items/read', { body: { undo: batch } })).json();
   assert.deepEqual(undo.ids.sort(), ids.sort());
   assert.equal((await (await call('GET', '/items?state=unread')).json()).items.length, 2);
+  assert.equal((await call('POST', '/items/read', { body: { undo: true } })).status, 400);
+});
+
+test('mark-read rejects more than 1000 ids', async () => {
+  const { call } = await setup();
+  const response = await call('POST', '/items/read', { body: { ids: Array.from({ length: 1001 }, (_, i) => i + 1) } });
+  assert.equal(response.status, 400);
+});
+
+test('wrong passphrases are rate limited per address', async () => {
+  const { env, call } = await setup();
+  const keys = [];
+  env.AUTH_LIMITER = { limit: async ({ key }) => { keys.push(key); return { success: keys.length < 3 }; } };
+  assert.equal((await call('GET', '/items', { auth: 'guess 1' })).status, 401);
+  assert.equal((await call('GET', '/items', { auth: 'guess 2' })).status, 401);
+  assert.equal((await call('GET', '/items', { auth: 'guess 3' })).status, 429);
+  assert.equal((await call('GET', '/items')).status, 200, 'the right passphrase is never counted');
+  assert.equal(keys.length, 3);
 });
 
 test('save with a note, list saved, then unsave', async () => {

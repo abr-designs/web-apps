@@ -64,6 +64,22 @@ test('drops the trailing source name that Google News adds to titles', () => {
   assert.equal(sourceless.title, 'Patch notes - Video Games Chronicle');
 });
 
+test('leaves an out-of-range numeric entity as written', () => {
+  const [item] = parseFeed('<rss><channel><item><title>Big &#99999999; and &#xFFFFFFFF;</title><link>https://x.com/a</link></item></channel></rss>');
+  assert.equal(item.title, 'Big &#99999999; and &#xFFFFFFFF;');
+});
+
+test('keeps only absolute http(s) item links', () => {
+  const xml = `<rss><channel>
+    <item><title>Script</title><link>javascript:alert(1)</link><guid>g1</guid></item>
+    <item><title>Relative</title><link>/news/2</link><guid>g2</guid></item>
+    <item><title>Fine</title><link> https://x.com/3 </link></item>
+  </channel></rss>`;
+  assert.deepEqual(parseFeed(xml).map((i) => i.url), ['', '', 'https://x.com/3']);
+  const atom = '<feed xmlns="http://www.w3.org/2005/Atom"><entry><id>e1</id><title>A</title><link href="data:text/html,hi"/></entry></feed>';
+  assert.equal(parseFeed(atom)[0].url, '');
+});
+
 test('rejects documents that are not feeds', () => {
   assert.throws(() => parseFeed('<html><body>Blocked</body></html>'), { message: 'not a feed' });
 });

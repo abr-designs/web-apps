@@ -22,10 +22,11 @@ export class ApiError extends Error {
 export function createApi({ baseUrl, passphrase, fetchFn = (...args) => fetch(...args) }) {
   const root = baseUrl.replace(/\/+$/, '');
 
-  async function request(method, path, body, contentType = 'application/json') {
+  // keepalive lets a request finish after the page is hidden or closed.
+  async function request(method, path, body, contentType = 'application/json', { keepalive = false } = {}) {
     const headers = { Authorization: `Bearer ${passphrase}` };
     if (body !== undefined) headers['Content-Type'] = contentType;
-    const response = await fetchFn(`${root}${path}`, { method, headers, body });
+    const response = await fetchFn(`${root}${path}`, { method, headers, body, keepalive });
     if (response.status === 401) throw new AuthError();
     let data = null;
     try {
@@ -39,7 +40,7 @@ export function createApi({ baseUrl, passphrase, fetchFn = (...args) => fetch(..
 
   return {
     get: (path) => request('GET', path),
-    post: (path, body = {}) => request('POST', path, JSON.stringify(body)),
+    post: (path, body = {}, options) => request('POST', path, JSON.stringify(body), 'application/json', options),
     postText: (path, text) => request('POST', path, text, 'text/xml'),
     del: (path) => request('DELETE', path),
   };

@@ -33,14 +33,29 @@ function toItem(row) {
   };
 }
 
-function toFeed(row) {
-  return { id: row.id, title: row.title, url: row.url, siteUrl: row.site_url, enabled: row.enabled === 1, lastFetched: row.last_fetched, lastError: row.last_error };
+// D1 accepts at most 100 bound parameters per statement; id lists are split to stay under it.
+const MAX_IDS_PER_STATEMENT = 98;
+
+function chunks(values, size) {
+  const out = [];
+  for (let i = 0; i < values.length; i += size) out.push(values.slice(i, i + size));
+  return out;
 }
 
-/** @created Claude (claude-opus-5-5), 2026-12-17 */
+function toFeed(row) {
+  return { id: row.id, title: row.title, url: row.url, siteUrl: row.site_url, lastFetched: row.last_fetched, lastError: row.last_error };
+}
+
+/** Adds a feed and returns its id, or null when the URL is already stored. @created Claude (claude-opus-5-5), 2026-12-17 */
 export async function addFeed(db, { title, url, siteUrl = '' }) {
-  const result = await db.prepare('INSERT INTO feeds (title, url, site_url) VALUES (?, ?, ?)').bind(title, url, siteUrl).run();
-  return result.meta.last_row_id;
+  const result = await db.prepare('INSERT INTO feeds (title, url, site_url) VALUES (?, ?, ?) ON CONFLICT(url) DO NOTHING').bind(title, url, siteUrl).run();
+  return result.meta.changes > 0 ? result.meta.last_row_id : null;
+}
+
+/** True when the database holds no feeds, items or digests, which is the only time the default feeds are added. @created Claude (claude-opus-5-5), 2026-12-18 */
+export async function isFresh(db) {
+  const row = await db.prepare('SELECT (SELECT COUNT(*) FROM feeds) + (SELECT COUNT(*) FROM items) + (SELECT COUNT(*) FROM digests) AS total').first();
+  return row.total === 0;
 }
 
 /** @created Claude (claude-opus-5-5), 2026-12-17 */
@@ -49,10 +64,10 @@ export async function listFeeds(db) {
   return results.map(toFeed);
 }
 
-/** Deletes a feed and its unsaved items; saved items stay with no feed. @created Claude (claude-opus-5-5), 2026-12-17 */
+/** Deletes a feed and its unread unsaved items; read and saved items stay with no feed, so re-adding the feed keeps them read. @created Claude (claude-opus-5-5), 2026-12-17 */
 export async function removeFeed(db, id) {
   await db.batch([
-    db.prepare('DELETE FROM items WHERE feed_id = ? AND saved_at IS NULL').bind(id),
+    db.prepare('DELETE FROM items WHERE feed_id = ? AND saved_at IS NULL AND read_at IS NULL').bind(id),
     db.prepare('UPDATE items SET feed_id = NULL WHERE feed_id = ?').bind(id),
     db.prepare('DELETE FROM feeds WHERE id = ?').bind(id),
   ]);
@@ -71,7 +86,7 @@ export async function setFeedStatus(db, id, { error, fetchedAt }) {
 export async function upsertItems(db, feedId, items, now) {
   const cutoff = new Date(now.getTime() - RETENTION_MS).toISOString();
   const statements = items
-    .filter((item) => item.url)
+    .filter((item) => item.url || item.guid)
     .map((item) => ({ ...item, published: item.published ?? now.toISOString() }))
     .filter((item) => item.published >= cutoff)
     .map((item) =>
@@ -80,7 +95,7 @@ export async function upsertItems(db, feedId, items, now) {
           `INSERT INTO items (feed_id, guid, url, canon_url, title, author, published, summary_html, media_json)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(canon_url) DO NOTHING`,
         )
-        .bind(feedId, item.guid ?? null, item.url, canonicalUrl(item.url), item.title || item.url, item.author || null, item.published, item.summaryHtml || null, JSON.stringify(item.media ?? [])),
+        .bind(feedId, item.guid ?? null, item.url ?? '', canonicalUrl(item.url || item.guid), item.title || item.url || item.guid, item.author || null, item.published, item.summaryHtml || null, JSON.stringify(item.media ?? [])),
     );
   if (statements.length === 0) return { inserted: 0 };
   const results = await db.batch(statements);
@@ -98,22 +113,28 @@ export async function listItems(db, { state, feedId, limit = 200 }) {
   return results.map(toItem);
 }
 
-/** Marks unread items read as one batch, so undo can restore exactly this call. @created Claude (claude-opus-5-5), 2026-12-17 */
-export async function markRead(db, ids, now) {
-  if (ids.length === 0) return;
-  const { batch } = await db.prepare('SELECT COALESCE(MAX(read_batch), 0) + 1 AS batch FROM items').first();
-  const placeholders = ids.map(() => '?').join(',');
-  await db.prepare(`UPDATE items SET read_at = ?, read_batch = ? WHERE read_at IS NULL AND id IN (${placeholders})`).bind(now.toISOString(), batch, ...ids).run();
+// A batch id is the second it was made plus 20 random bits, so batches from two devices never share an id.
+function newBatchId(now) {
+  return Math.floor(now.getTime() / 1000) * 1_048_576 + crypto.getRandomValues(new Uint32Array(1))[0] % 1_048_576;
 }
 
-/** @created Claude (claude-opus-5-5), 2026-12-17 */
-export async function undoLastRead(db) {
-  const { results } = await db.prepare('SELECT id FROM items WHERE read_batch = (SELECT MAX(read_batch) FROM items)').all();
-  const ids = results.map((r) => r.id);
-  if (ids.length > 0) {
-    await db.prepare(`UPDATE items SET read_at = NULL, read_batch = NULL WHERE id IN (${ids.map(() => '?').join(',')})`).bind(...ids).run();
-  }
-  return ids;
+/** Marks unread items read as one batch and returns its id, so undo can restore exactly this call. @created Claude (claude-opus-5-5), 2026-12-17 */
+export async function markRead(db, ids, now) {
+  if (ids.length === 0) return null;
+  const batch = newBatchId(now);
+  const readAt = now.toISOString();
+  await db.batch(
+    chunks(ids, MAX_IDS_PER_STATEMENT).map((chunk) =>
+      db.prepare(`UPDATE items SET read_at = ?, read_batch = ? WHERE read_at IS NULL AND id IN (${chunk.map(() => '?').join(',')})`).bind(readAt, batch, ...chunk),
+    ),
+  );
+  return batch;
+}
+
+/** Restores the items of one mark-read batch to unread and returns their ids. @created Claude (claude-opus-5-5), 2026-12-18 */
+export async function undoRead(db, batch) {
+  const { results } = await db.prepare('UPDATE items SET read_at = NULL, read_batch = NULL WHERE read_batch = ? RETURNING id').bind(batch).all();
+  return results.map((r) => r.id).sort((a, b) => a - b);
 }
 
 /** @created Claude (claude-opus-5-5), 2026-12-17 */
@@ -145,6 +166,14 @@ export async function itemsNeedingMedia(db, limit) {
 /** @created Claude (claude-opus-5-5), 2026-12-17 */
 export async function setMedia(db, id, media) {
   await db.prepare('UPDATE items SET media_json = ?, media_scraped = 1 WHERE id = ?').bind(JSON.stringify(media), id).run();
+}
+
+/** Counts a failed media scrape and stops retrying the item, keeping its feed cover, after maxAttempts. @created Claude (claude-opus-5-5), 2026-12-18 */
+export async function recordMediaFailure(db, id, maxAttempts) {
+  await db
+    .prepare('UPDATE items SET media_attempts = media_attempts + 1, media_scraped = CASE WHEN media_attempts + 1 >= ? THEN 1 ELSE 0 END WHERE id = ?')
+    .bind(maxAttempts, id)
+    .run();
 }
 
 /** @created Claude (claude-opus-5-5), 2026-12-17 */

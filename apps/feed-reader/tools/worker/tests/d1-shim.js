@@ -14,6 +14,8 @@ class Statement {
   }
 
   bind(...args) {
+    // D1 rejects statements with more than 100 bound parameters.
+    if (args.length > 100) throw new Error('D1_ERROR: too many SQL variables');
     return new Statement(this.db, this.sql, args);
   }
 

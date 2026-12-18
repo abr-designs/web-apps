@@ -9,9 +9,19 @@ import { refreshAll } from './fetcher.js';
 import { parseOpml } from './opml.js';
 import { createDigest, digestPrompt, saveExternalDigest } from './digest.js';
 
+const MAX_READ_IDS = 1000;
+
 function readIds(body) {
   if (!Array.isArray(body.ids) || !body.ids.every(Number.isInteger)) throw new HttpError(400, 'ids must be an array of integers');
+  if (body.ids.length > MAX_READ_IDS) throw new HttpError(400, `at most ${MAX_READ_IDS} ids per call`);
   return body.ids;
+}
+
+// Counts wrong passphrases per address when the AUTH_LIMITER rate-limit binding is configured.
+async function tooManyFailures(request, env) {
+  if (!env.AUTH_LIMITER) return false;
+  const { success } = await env.AUTH_LIMITER.limit({ key: request.headers.get('CF-Connecting-IP') ?? 'unknown' });
+  return !success;
 }
 
 const ROUTES = [
@@ -22,10 +32,12 @@ const ROUTES = [
     return { items: await store.listItems(env.DB, { state, feedId }) };
   }],
   ['POST', /^\/items\/read$/, async ({ env, body, now }) => {
-    if (body.undo === true) return { ids: await store.undoLastRead(env.DB) };
+    if (body.undo !== undefined) {
+      if (!Number.isInteger(body.undo)) throw new HttpError(400, 'undo must be the batch id a mark-read returned');
+      return { ids: await store.undoRead(env.DB, body.undo) };
+    }
     const ids = readIds(body);
-    await store.markRead(env.DB, ids, now);
-    return { ids };
+    return { ids, batch: await store.markRead(env.DB, ids, now) };
   }],
   ['POST', /^\/items\/(\d+)\/save$/, async ({ env, body, params, now }) => {
     await store.saveItem(env.DB, Number(params[0]), typeof body.note === 'string' ? body.note : null, now);
@@ -81,7 +93,10 @@ export function createWorker({ fetchFn = (...args) => fetch(...args), now = () =
   return {
     async fetch(request, env) {
       if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders(request) });
-      if (!isAuthorized(request, env.PASSPHRASE)) return json(request, 401, { error: 'unauthorized' });
+      if (!isAuthorized(request, env.PASSPHRASE)) {
+        if (await tooManyFailures(request, env)) return json(request, 429, { error: 'too many attempts, wait a minute' });
+        return json(request, 401, { error: 'unauthorized' });
+      }
       const url = new URL(request.url);
       for (const [method, pattern, handler] of ROUTES) {
         const match = request.method === method && url.pathname.match(pattern);
