@@ -1,7 +1,7 @@
 // Created by Claude (claude-opus-5-5)
 // Date: 2026-12-17
 
-// Feeds added on the first run, from the user's Feeder export.
+// Feeds added on the first run, based on the user's Feeder export.
 
 export const SEED_FEEDS = [
   { title: 'IGN PC', url: 'https://fetchrss.com/feed/1w4GygFueDII1w4H3M4CWC6U.rss', siteUrl: 'https://www.ign.com/pc' },

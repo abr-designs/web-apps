@@ -61,12 +61,18 @@ function mediaUrls(xml) {
   return [...new Set(urls)];
 }
 
+/** Drops the " - Source" ending that aggregators such as Google News append when an item names its <source>. @created Claude (claude-opus-5-5), 2026-12-18 */
+function withoutSourceSuffix(title, source) {
+  const suffix = ` - ${source}`;
+  return source && title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
+}
+
 function parseRssItem(xml) {
   const url = text(xml, 'link');
   return {
     guid: text(xml, 'guid') || url,
     url,
-    title: text(xml, 'title'),
+    title: withoutSourceSuffix(text(xml, 'title'), text(xml, 'source')),
     author: text(xml, 'dc:creator') || text(xml, 'author'),
     published: isoDate(text(xml, 'pubDate') || text(xml, 'dc:date')),
     summaryHtml: text(xml, 'content:encoded') || text(xml, 'description'),

@@ -112,6 +112,7 @@ test('refreshAll seeds the default feeds when there are none', async () => {
 test('default feeds avoid sources that block Cloudflare', () => {
   assert.ok(!SEED_FEEDS.some((f) => f.url.includes('reddit.com')), 'Reddit blocks Worker fetches');
   const vgc = SEED_FEEDS.find((f) => f.title === 'VGC News');
+  assert.ok(vgc, 'VGC News is seeded');
   assert.ok(vgc.url.startsWith('https://news.google.com/rss/search?q=site:videogameschronicle.com'), 'VGC comes through Google News');
 });
 

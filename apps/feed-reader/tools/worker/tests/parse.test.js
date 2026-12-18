@@ -50,6 +50,20 @@ test('prefers content:encoded over description and decodes entities', () => {
   assert.equal(item.guid, 'https://x.com/a');
 });
 
+test('drops the trailing source name that Google News adds to titles', () => {
+  const xml = `<rss><channel>
+    <item><title>Sequel - part two announced - Video Games Chronicle</title><link>https://news.google.com/rss/articles/a</link>
+      <source url="https://www.videogameschronicle.com">Video Games Chronicle</source></item>
+    <item><title>Remaster - out now</title><link>https://news.google.com/rss/articles/b</link>
+      <source url="https://www.videogameschronicle.com">Video Games Chronicle</source></item>
+    <item><title>Patch notes - Video Games Chronicle</title><link>https://x.com/c</link></item>
+  </channel></rss>`;
+  const [named, unnamed, sourceless] = parseFeed(xml);
+  assert.equal(named.title, 'Sequel - part two announced');
+  assert.equal(unnamed.title, 'Remaster - out now');
+  assert.equal(sourceless.title, 'Patch notes - Video Games Chronicle');
+});
+
 test('rejects documents that are not feeds', () => {
   assert.throws(() => parseFeed('<html><body>Blocked</body></html>'), { message: 'not a feed' });
 });
