@@ -105,8 +105,14 @@ test('refreshAll seeds the default feeds when there are none', async () => {
   const { fetchFn } = stubFetch({});
   const result = await refreshAll({ DB: db }, fetchFn, NOW);
   assert.equal(result.feeds, SEED_FEEDS.length);
-  assert.equal(SEED_FEEDS.length, 9);
-  assert.equal((await store.listFeeds(db)).length, 9);
+  assert.equal(SEED_FEEDS.length, 7);
+  assert.equal((await store.listFeeds(db)).length, 7);
+});
+
+test('default feeds avoid sources that block Cloudflare', () => {
+  assert.ok(!SEED_FEEDS.some((f) => f.url.includes('reddit.com')), 'Reddit blocks Worker fetches');
+  const vgc = SEED_FEEDS.find((f) => f.title === 'VGC News');
+  assert.ok(vgc.url.startsWith('https://news.google.com/rss/search?q=site:videogameschronicle.com'), 'VGC comes through Google News');
 });
 
 test('POST /feeds/import adds new OPML feeds and skips known ones; POST /refresh runs a fetch', async () => {
