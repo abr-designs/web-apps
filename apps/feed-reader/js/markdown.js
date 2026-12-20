@@ -5,7 +5,8 @@
 
 import { escapeHtml } from './sanitize.js';
 
-function inline(text) {
+/** Renders bold and http(s) links, escaping everything else. @created Claude (claude-opus-5-5), 2026-12-17 */
+export function inline(text) {
   return escapeHtml(text)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[([^\]]+)\]\(((?:[^()\s]|\([^()\s]*\))+)\)/g, (match, label, url) =>

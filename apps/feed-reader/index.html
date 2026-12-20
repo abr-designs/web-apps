@@ -29,6 +29,12 @@
   </aside>
 
   <main class="page">
+    <div id="reader" class="reader" hidden>
+      <button id="btn-close-edition" type="button">&larr; Back</button>
+      <article id="edition" class="edition"></article>
+    </div>
+
+    <div id="lists">
     <nav class="tabs" role="tablist">
       <button role="tab" data-tab="unread" aria-selected="true">Unread <span id="count-unread" class="count"></span></button>
       <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
@@ -60,7 +66,6 @@
         </div>
       </form>
       <button id="btn-digest-toggle" class="link-btn" hidden>Read digest</button>
-      <div id="digest-body" class="digest-body prose" hidden></div>
     </section>
 
     <div id="filter-note" class="filter-note" hidden></div>
@@ -69,6 +74,7 @@
     </div>
     <ul id="list" class="item-list"></ul>
     <p id="empty" class="empty" hidden></p>
+    </div>
   </main>
 
   <div id="toast" class="toast" role="status" hidden>

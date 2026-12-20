@@ -63,6 +63,36 @@ The user is on a Claude Pro plan, which includes no API credits, so digests can 
 - Page: Copy for Claude copies the prompt; a paste box saves Claude's answer as a digest and marks its items read. The pending item ids survive a reload, so the user can switch to the Claude app on a phone.
 - Claude Code: a `/feed-digest` project skill runs `apps/feed-reader/tools/digest/feed-digest.mjs` to fetch the prompt, has the session write the digest, and saves it back. Worker URL and passphrase come from a git-ignored `.env` beside the script.
 
+## Front page digests (amendment, 2026-12-20)
+
+Status: approved 2026-12-20.
+
+**Why:** a digest of plain bullets reads as a wall of text. The user wants a newspaper or newsletter feel, with inline images and better sections.
+
+**Goal:** a digest opens as a newspaper front page that is pleasant to read on PC and phone. **Anti-goals:** a wall of text, invented or mismatched pictures, empty image boxes. **Non-goals:** AI-generated images, email delivery, rewriting old digests, fetching pictures from article pages for feeds that carry none.
+
+**Layout (picked: A, Front page):** masthead with title, date and story count; a short intro; one lead story with a large image; sections in two columns; an In brief strip. Columns collapse to one on a phone. Headlines and body use system serif fonts. The existing dark and light palettes stay.
+
+**Where it opens:** Read digest on the Unread tab opens the front page in place of the item list, at a wider page width, with a Back button. The Digests tab becomes a list of past editions (date, lead headline, lead image) that each open the same view. Opening a new digest still marks its items read.
+
+**Approaches considered:**
+
+1. Markdown with images added on save (picked). Claude writes headlines and paragraphs, and the Worker inserts each story's image line by matching the story's links to the stored items. One text field holds the whole edition, it keeps working after items are deleted, and the database is unchanged.
+2. Images looked up on each read. The stored text stays smaller, but every page load queries the items of up to 50 digests, and a deleted item loses its picture.
+3. JSON from Claude. Precise fields, but a digest pasted from the Claude app breaks on one bad character, and old digests need a second format.
+
+**Digest format:** an intro paragraph, then `## Lead story`, the existing five sections (Industry news, Unity and tech, Art and demos, Releases, Other), and `## In brief`. Each story is a `###` headline and one paragraph of two to four sentences ending in its source links. In brief holds one-line bullets for minor stories. Empty sections are left out. Each story appears once.
+
+**Images:** the prompt tells Claude which items have an image, and Claude never writes image addresses. On save the Worker removes any image lines in the text, then adds the first https image (or YouTube thumbnail) among the items a story links to. All three routes (paste, Claude Code, API) share this step. A major story without an image stays in its section as text. An image that fails to load is removed from the page.
+
+**Storage:** only image links are stored; browsers load the pictures from the publishers. On 2026-12-20 the database was 0.38 MB of the 500 MB free-plan limit, growing by an estimated 20 MB a year with a daily digest, so digests have no clean-up rule. If a publisher deletes a picture, that story shows as text.
+
+**Old digests:** they open in the same view with the masthead, and their bullets render as they do today.
+
+**Left to the builder:** type sizes, spacing, masthead title, and tests for the prompt, image matching, rendering and escaping.
+
+**Release:** the Worker needs a redeploy for the new prompt and images; the page change reaches GitHub Pages after the merge.
+
 ## Data (D1)
 
 - `feeds`: id, title, url (unique), site_url, enabled (kept in the schema, unused: every feed is fetched), last_fetched, last_error.

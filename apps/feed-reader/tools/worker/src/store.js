@@ -113,22 +113,32 @@ export async function listItems(db, { state, feedId, limit = 200 }) {
   return results.map(toItem);
 }
 
+/** @created Claude (claude-opus-5-5), 2026-12-20 */
+export async function itemsByIds(db, ids) {
+  const found = [];
+  for (const chunk of chunks(ids, MAX_IDS_PER_STATEMENT)) {
+    const { results } = await db.prepare(`SELECT ${ITEM_COLUMNS} FROM items LEFT JOIN feeds ON feeds.id = items.feed_id WHERE items.id IN (${chunk.map(() => '?').join(',')})`).bind(...chunk).all();
+    found.push(...results.map(toItem));
+  }
+  return found;
+}
+
 // A batch id is the second it was made plus 20 random bits, so batches from two devices never share an id.
 function newBatchId(now) {
   return Math.floor(now.getTime() / 1000) * 1_048_576 + crypto.getRandomValues(new Uint32Array(1))[0] % 1_048_576;
 }
 
-/** Marks unread items read as one batch and returns its id, so undo can restore exactly this call. @created Claude (claude-opus-5-5), 2026-12-17 */
+/** Marks unread items read as one batch and returns its id, so undo can restore exactly this call. Returns null when every item was already read. @created Claude (claude-opus-5-5), 2026-12-17 */
 export async function markRead(db, ids, now) {
   if (ids.length === 0) return null;
   const batch = newBatchId(now);
   const readAt = now.toISOString();
-  await db.batch(
+  const results = await db.batch(
     chunks(ids, MAX_IDS_PER_STATEMENT).map((chunk) =>
       db.prepare(`UPDATE items SET read_at = ?, read_batch = ? WHERE read_at IS NULL AND id IN (${chunk.map(() => '?').join(',')})`).bind(readAt, batch, ...chunk),
     ),
   );
-  return batch;
+  return results.some((r) => r.meta.changes > 0) ? batch : null;
 }
 
 /** Restores the items of one mark-read batch to unread and returns their ids. @created Claude (claude-opus-5-5), 2026-12-18 */

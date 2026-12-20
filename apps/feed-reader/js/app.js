@@ -5,7 +5,7 @@
 
 import { createApi, AuthError, ApiError } from './api.js';
 import { sanitizeHtml } from './sanitize.js';
-import { renderMarkdown } from './markdown.js';
+import { editionSummary, renderEdition } from './edition.js';
 import { readCache, writeCache } from './cache.js';
 
 const KEYS = { url: 'feedReader.workerUrl', pass: 'feedReader.passphrase', theme: 'feedReader.theme', pending: 'feedReader.pendingDigest' };
@@ -18,6 +18,7 @@ const state = {
   items: [],
   feeds: [],
   digests: [],
+  edition: null,
   claudeApi: false,
   expanded: new Set(),
   readLocally: new Set(),
@@ -255,13 +256,14 @@ function renderItem(item) {
   return row;
 }
 
-function renderDigestCard(digest) {
-  const body = el('div', { class: 'prose' });
-  body.innerHTML = renderMarkdown(digest.markdown);
+function renderDigestRow(digest) {
+  const { headline, image } = editionSummary(digest.markdown);
   return el('li', { class: 'item' },
-    el('div', { class: 'item-body' },
-      el('div', { class: 'item-meta', text: `${new Date(digest.created).toLocaleString()} · ${digest.itemIds.length} items` }),
-      body));
+    el('button', { class: 'item-head', type: 'button', onclick: () => openEdition(digest) },
+      image ? el('img', { class: 'thumb', src: image, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : el('span', { class: 'thumb' }),
+      el('span', { class: 'item-text' },
+        el('span', { class: 'item-title', text: headline }),
+        el('span', { class: 'item-meta', text: `${new Date(digest.created).toLocaleString()} · ${digest.itemIds.length} items` }))));
 }
 
 function visibleItems() {
@@ -283,7 +285,6 @@ function renderDigestPanel() {
   const latest = state.digests[0];
   $('digest-meta').textContent = latest ? `Last written ${timeAgo(latest.created)} ago, ${latest.itemIds.length} items` : 'No digest yet';
   $('btn-digest-toggle').hidden = !latest;
-  if (latest) $('digest-body').innerHTML = renderMarkdown(latest.markdown);
 }
 
 function renderSources() {
@@ -305,7 +306,21 @@ function renderSources() {
   for (const feed of state.feeds) list.append(entry(feed.id, feed.title, feed.lastError));
 }
 
+function renderReader() {
+  const reading = state.edition !== null;
+  document.body.classList.toggle('reading', reading);
+  $('reader').hidden = !reading;
+  $('lists').hidden = reading;
+  $('btn-drawer').hidden = reading;
+}
+
 function render() {
+  renderReader();
+  if (state.edition) {
+    // Rows hidden behind the edition must not count as scrolled past.
+    observer?.disconnect();
+    return;
+  }
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   renderDigestPanel();
   renderSources();
@@ -319,7 +334,7 @@ function render() {
   const list = $('list');
   list.replaceChildren();
   if (state.tab === 'digests') {
-    for (const digest of state.digests) list.append(renderDigestCard(digest));
+    for (const digest of state.digests) list.append(renderDigestRow(digest));
     $('empty').hidden = state.digests.length > 0;
     $('empty').textContent = 'Your digests will appear here. Write one from the Unread tab.';
     return;
@@ -370,7 +385,35 @@ async function afterFeedChange() {
 
 // ---------- digest ----------
 
-async function openDigest(digest) {
+let listScroll = 0;
+
+/** Shows a digest as a front page and marks the items it covers read. @created Claude (claude-opus-5-5), 2026-12-20 */
+async function openEdition(digest) {
+  listScroll = window.scrollY;
+  state.edition = digest;
+  $('edition').innerHTML = renderEdition(digest);
+  toggleDrawer(false);
+  render();
+  window.scrollTo(0, 0);
+  $('btn-close-edition').focus({ preventScroll: true });
+  // A history entry lets the browser's back button close the edition.
+  history.pushState({ edition: true }, '');
+  await markDigestRead(digest);
+}
+
+$('btn-close-edition').addEventListener('click', () => history.back());
+
+window.addEventListener('popstate', () => {
+  if (!state.edition) return;
+  state.edition = null;
+  render();
+  window.scrollTo(0, listScroll);
+});
+
+// Error events do not bubble, so this listens in the capture phase.
+$('edition').addEventListener('error', (event) => event.target.closest('figure')?.remove(), true);
+
+async function markDigestRead(digest) {
   // Every item the digest covers is sent; the Worker skips ones already read.
   const unreadIds = digest.itemIds.filter((id) => !state.readLocally.has(id));
   if (unreadIds.length === 0) return;
@@ -379,7 +422,6 @@ async function openDigest(digest) {
     state.pendingRead.add(id);
   }
   await flushReads();
-  render();
 }
 
 $('btn-summarize').addEventListener('click', async () => {
@@ -409,10 +451,7 @@ function syncPasteBox() {
 
 async function showDigest(digest) {
   state.digests.unshift(digest);
-  renderDigestPanel();
-  $('digest-body').hidden = false;
-  $('btn-digest-toggle').textContent = 'Hide digest';
-  await openDigest(digest);
+  await openEdition(digest);
 }
 
 $('btn-copy-prompt').addEventListener('click', async () => {
@@ -469,12 +508,7 @@ $('paste-box').addEventListener('submit', async (event) => {
   await showDigest(digest);
 });
 
-$('btn-digest-toggle').addEventListener('click', async () => {
-  const body = $('digest-body');
-  body.hidden = !body.hidden;
-  $('btn-digest-toggle').textContent = body.hidden ? 'Read digest' : 'Hide digest';
-  if (!body.hidden && state.digests[0]) await openDigest(state.digests[0]);
-});
+$('btn-digest-toggle').addEventListener('click', () => openEdition(state.digests[0]));
 
 // ---------- saved export ----------
 

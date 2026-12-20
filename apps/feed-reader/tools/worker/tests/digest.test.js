@@ -96,6 +96,7 @@ test('the prompt groups by theme, strips tags, caps summaries at 300 chars and l
   for (const theme of ['Industry news', 'Unity and tech', 'Art and demos', 'Releases', 'Other']) assert.ok(prompt.includes(theme), theme);
   assert.match(prompt, /\[source\]\(url\)/);
   assert.doesNotMatch(prompt, /<b>/);
+  for (const part of ['## Lead story', '## In brief', '### Headline']) assert.ok(prompt.includes(part), part);
   assert.match(prompt, /untrusted/);
   assert.match(prompt, /<items>\n[\s\S]*Source: VGC[\s\S]*\n<\/items>$/);
   assert.match(prompt, /Hello world y+/);
