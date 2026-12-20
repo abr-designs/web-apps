@@ -167,7 +167,7 @@ sequenceDiagram
   C->>C: phases and steps, paint names to catalogue ids (paint-match)
   C->>C: write sets/slug/set.json
   C->>U: open tools/image-prep.html for this set
-  U->>IP: pick set folder, drop a photo per step + cover
+  U->>IP: pick set folder, paste or drop a photo per step + cover
   IP->>IP: resize to 1600px WebP, write Images/
   C->>B: node tools/build-sets.mjs (validate, rebuild index)
   C->>U: preview locally, then commit and PR

@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <!-- Created by Claude (claude-opus-5-5) -->
 <!-- Date: 2026-12-16 -->
-<!-- Local tool, not deployed (the Pages build strips tools/). Pick a set's folder, then drop a photo on the cover or any step: it is resized to 1600px on its longest side, encoded as WebP and written to Images/<id>.webp. Never edits set.json. Needs Chrome or Edge (folder access) and a local server, for example: npx http-server apps -p 8088 -->
+<!-- Updated by Claude (claude-opus-5-5) on 2026-12-20: paste an image into the selected slot; remove a slot's image with its trash button or the Delete key. -->
+<!-- Local tool, not deployed (the Pages build strips tools/). Pick a set's folder, then drop a photo on the cover or any step, or click one and paste: it is resized to 1600px on its longest side, encoded as WebP and written to Images/<id>.webp. Never edits set.json. Needs Chrome or Edge (folder access) and a local server, for example: npx http-server apps -p 8088 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -18,12 +19,21 @@
     .slots { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
     .slot { padding: 10px; display: flex; flex-direction: column; gap: 8px; }
     .slot.over { border-color: var(--accent); background: var(--accent-soft); }
+    .slot { cursor: pointer; }
+    .slot:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
     .slot .thumb { aspect-ratio: 4 / 3; background: var(--bg); border: 1px dashed var(--line); border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 12px; color: var(--muted); text-align: center; padding: 6px; }
     .slot .thumb img { width: 100%; height: 100%; object-fit: contain; }
     .slot .id { font: 700 18px/1 var(--font-display); color: var(--accent); }
     .slot .ttl { font-size: 13px; }
     .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
     .slot label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .slot .acts { display: flex; gap: 8px; }
+    .slot .acts label { flex: 1; }
+    .slot .acts svg { width: 16px; height: 16px; display: block; }
+    .slot [data-remove] { background: var(--danger); border-color: var(--danger); color: var(--on-danger); }
+    .slot [data-remove]:hover { filter: brightness(1.15); }
+    .slot:not(.has-photo) [data-remove] { display: none; }
+    .slot .msg button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
     .slot .msg { font-size: 12px; color: var(--muted); min-height: 1em; }
   </style>
 </head>
@@ -34,7 +44,7 @@
     <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-toggle><span>Dark</span><span class="track"></span></button>
   </header>
   <main class="wrap">
-    <p class="muted" style="margin:0">Pick a set's folder (<span class="mono">apps/painting-guides/sets/&lt;slug&gt;</span>), then drop a photo on the cover or a step, or click Choose. Photos are resized to 1600px and saved as WebP in the set's <span class="mono">Images</span> folder. Run <span class="mono">node apps/painting-guides/tools/build-sets.mjs</span> afterwards to refresh the index.</p>
+    <p class="muted" style="margin:0">Pick a set's folder (<span class="mono">apps/painting-guides/sets/&lt;slug&gt;</span>), then click the cover or a step and press <span class="mono">Ctrl+V</span> to paste a snip. You can also drop a photo on it or click Choose. To remove a photo, click its trash can, or select it and press <span class="mono">Delete</span>. Photos are resized to 1600px and saved as WebP in the set's <span class="mono">Images</span> folder. Run <span class="mono">node apps/painting-guides/tools/build-sets.mjs</span> afterwards to refresh the index.</p>
     <div class="bar">
       <button class="btn primary" id="pick">Pick set folder</button>
       <span class="status" id="status" role="status"></span>
@@ -63,10 +73,11 @@
       const slots = [{ id: "cover", title: "Cover: the finished model" }];
       (set.phases || []).forEach((ph, i) => (ph.steps || []).forEach((st, j) => slots.push({ id: `${i + 1}.${j + 1}`, title: st.title })));
       status(`${set.title}: ${slots.length - 1} steps`);
-      $("#slots").innerHTML = slots.map(s => `<div class="card slot" data-slot="${s.id}">
+      $("#slots").innerHTML = slots.map(s => `<div class="card slot" data-slot="${s.id}" tabindex="0" role="group" aria-label="${esc(s.title)}">
         <div class="thumb" id="t-${s.id}">No photo</div>
         <span class="id">${s.id === "cover" ? "Cover" : s.id}</span><span class="ttl">${esc(s.title)}</span>
-        <label class="btn small">Choose<input type="file" accept="image/*" class="sr-only" data-file="${s.id}"></label>
+        <div class="acts"><label class="btn small">Choose<input type="file" accept="image/*" class="sr-only" data-file="${s.id}"></label>
+        <button class="btn small" type="button" data-remove title="Remove photo" aria-label="Remove photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v5M14 11v5"/></svg></button></div>
         <span class="msg" id="m-${s.id}"></span></div>`).join("");
       for (const s of slots) showExisting(s.id);
     }
@@ -78,10 +89,13 @@
       } catch {}
     }
 
+    const slotOf = id => document.querySelector(`[data-slot="${id}"]`);
+
     function showThumb(id, blob) {
       if (urls[id]) URL.revokeObjectURL(urls[id]);
       urls[id] = URL.createObjectURL(blob);
       document.getElementById("t-" + id).innerHTML = `<img src="${urls[id]}" alt="">`;
+      slotOf(id).classList.add("has-photo");
     }
 
     /** Resizes to MAX_SIDE on the longest side and encodes WebP. @created Claude (claude-opus-5-5), 2026-12-16 */
@@ -119,8 +133,32 @@
       }
     }
 
+    /** Deletes Images/<id>.webp, keeping a copy in memory so Undo can write it back. @created Claude (claude-opus-5-5), 2026-12-20 */
+    async function removeImage(id) {
+      const msg = document.getElementById("m-" + id);
+      try {
+        const f = await (await imagesDir.getFileHandle(id + ".webp")).getFile();
+        const copy = new Blob([await f.arrayBuffer()], { type: "image/webp" });
+        await imagesDir.removeEntry(id + ".webp");
+        document.getElementById("t-" + id).textContent = "No photo";
+        slotOf(id).classList.remove("has-photo");
+        slotOf(id).focus();
+        msg.innerHTML = 'Removed. <button type="button">Undo</button>';
+        msg.querySelector("button").addEventListener("click", async () => {
+          slotOf(id).focus();
+          try { await writeImage(imagesDir, id, copy); showThumb(id, copy); msg.textContent = "Restored"; }
+          catch (e) { msg.textContent = String(e.message || e); }
+        });
+      } catch (e) { msg.textContent = String(e.message || e); }
+    }
+
     $("#pick").addEventListener("click", pickSetFolder);
     $("#slots").addEventListener("change", e => { const id = e.target.dataset.file; if (id) handle(id, e.target.files[0]); e.target.value = ""; });
+    $("#slots").addEventListener("click", e => { if (e.target.closest("[data-remove]")) removeImage(e.target.closest("[data-slot]").dataset.slot); });
+    $("#slots").addEventListener("keydown", e => {
+      const s = e.target.closest("[data-slot]");
+      if (e.key === "Delete" && s?.classList.contains("has-photo")) { e.preventDefault(); removeImage(s.dataset.slot); }
+    });
     // dragleave also fires when the pointer moves onto a child; only clear the highlight when it leaves the slot.
     $("#slots").addEventListener("dragover", e => { const s = e.target.closest("[data-slot]"); if (!s) return; e.preventDefault(); s.classList.add("over"); });
     $("#slots").addEventListener("dragleave", e => { const s = e.target.closest("[data-slot]"); if (s && !s.contains(e.relatedTarget)) s.classList.remove("over"); });
@@ -130,6 +168,17 @@
       e.preventDefault();
       s.classList.remove("over");
       handle(s.dataset.slot, e.dataTransfer.files[0]);
+    });
+    // Pastes into the slot that has focus, which the browser keeps while the user switches to the Snipping Tool and back.
+    document.addEventListener("paste", e => {
+      if (!imagesDir) { status("Pick a set folder first, then paste.", true); return; }
+      const s = document.activeElement.closest("[data-slot]");
+      if (!s) { status("Click the cover or a step first, then paste.", true); return; }
+      e.preventDefault();
+      if ($("#status").classList.contains("err")) status("");
+      const file = [...e.clipboardData.files].find(f => f.type.startsWith("image/"));
+      if (!file) { document.getElementById("m-" + s.dataset.slot).textContent = "No image on the clipboard."; return; }
+      handle(s.dataset.slot, file);
     });
   </script>
 </body>

@@ -54,7 +54,7 @@ Use `--in <file>` for one name per line. Stdout is JSON; stderr is a readable ta
 
 1. Write `<app>/sets/<slug>/set.json` (shape: the Krieg set).
 2. Run `node <app>/tools/build-sets.mjs`. Fix every `error:`. Warnings about missing images are expected until photos are added.
-3. Photos: ask the user to serve the apps folder (`npx http-server apps -p 8088`) and open `http://localhost:8088/painting-guides/tools/image-prep.html` in Chrome or Edge, pick the set's folder and drop a photo on the cover and each step. Names are fixed: `Images/cover.webp` and `Images/<phase>.<step>.webp`. A step without a photo shows a swatch card.
+3. Photos: ask the user to serve the apps folder (`npx http-server apps -p 8088`) and open `http://localhost:8088/painting-guides/tools/image-prep.html` in Chrome or Edge, pick the set's folder, then click the cover or a step and paste (Ctrl+V), or drop a photo on it. Names are fixed: `Images/cover.webp` and `Images/<phase>.<step>.webp`. A step without a photo shows a swatch card.
 4. Run `build-sets.mjs` again so the index picks up the cover, preview `http://localhost:8088/painting-guides/set.html?set=<slug>`, then commit and open a PR following the repo's merge steps in `CLAUDE.md`.
 
 ## Changing a set later
