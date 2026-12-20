@@ -1,5 +1,26 @@
 [
   {
+    "slug": "krieg-artillery-gun",
+    "title": "Krieg Artillery Gun",
+    "model": "Death Korps of Krieg",
+    "cover": "Images/cover.webp",
+    "phases": 5,
+    "steps": 22,
+    "credit": "Paint By Blunders",
+    "swatches": [
+      "417074",
+      "85878A",
+      "5E2D18",
+      "3C4043",
+      "B98B40",
+      "3FA34D",
+      "B3201F",
+      "36434F",
+      "4A4234",
+      "A4501F"
+    ]
+  },
+  {
     "slug": "krieg-combat-engineers",
     "title": "Krieg Combat Engineers",
     "model": "Death Korps of Krieg",

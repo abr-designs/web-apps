@@ -1,0 +1,374 @@
+{
+  "title": "Krieg Artillery Gun",
+  "model": "Death Korps of Krieg",
+  "source": {
+    "credit": "Paint By Blunders",
+    "title": "How To Paint: Death Korps Of Krieg Artillery Team",
+    "url": "https://www.youtube.com/watch?v=jv-yVwMwHBQ",
+    "length": "20:50",
+    "timecodes": true
+  },
+  "suggestedBrand": "Vallejo",
+  "paints": {
+    "thunderhawk": {
+      "id": "citadel-layer-thunderhawk-blue",
+      "name": "Thunderhawk Blue",
+      "hex": "417074",
+      "metal": false,
+      "pick": "citadel-layer-thunderhawk-blue"
+    },
+    "steel": {
+      "id": null,
+      "name": "Metal Color Steel",
+      "hex": "85878A",
+      "metal": true,
+      "brand": "Vallejo"
+    },
+    "mournfang": {
+      "id": "citadel-base-mournfang-brown",
+      "name": "Mournfang Brown",
+      "hex": "5E2D18",
+      "metal": false
+    },
+    "germangrey": {
+      "id": "vallejo-model-color-70-995-german-grey",
+      "name": "German Grey",
+      "hex": "3C4043",
+      "metal": false
+    },
+    "retributor": {
+      "id": "citadel-base-retributor-armour",
+      "name": "Retributor Armour",
+      "hex": "B98B40",
+      "metal": true,
+      "pick": "citadel-base-retributor-armour"
+    },
+    "screengreen": {
+      "id": null,
+      "name": "Any bright green",
+      "hex": "3FA34D",
+      "metal": false
+    },
+    "detailred": {
+      "id": null,
+      "name": "Any bright red",
+      "hex": "B3201F",
+      "metal": false
+    },
+    "paynes": {
+      "id": null,
+      "name": "Payne's Grey oil paint",
+      "hex": "36434F",
+      "metal": false
+    },
+    "grime": {
+      "id": null,
+      "name": "Streaking Grime (enamel)",
+      "hex": "4A4234",
+      "metal": false,
+      "brand": "AK"
+    },
+    "rust": {
+      "id": null,
+      "name": "Dirty Down Rust",
+      "hex": "A4501F",
+      "metal": false,
+      "brand": "Dirty Down"
+    },
+    "fenrisian": {
+      "id": "citadel-layer-fenrisian-grey",
+      "name": "Fenrisian Grey",
+      "hex": "6D94B3",
+      "metal": false,
+      "pick": "citadel-layer-fenrisian-grey"
+    },
+    "darkearth": {
+      "id": null,
+      "name": "Dark Earth texture paint",
+      "hex": "5A4632",
+      "metal": false,
+      "brand": "AK"
+    },
+    "pigment": {
+      "id": null,
+      "name": "Pigment powder (earth tone)",
+      "hex": "8A6F4E",
+      "metal": false
+    },
+    "fixer": {
+      "id": null,
+      "name": "Pigment fixer",
+      "hex": "E6E3DA",
+      "metal": false
+    }
+  },
+  "phases": [
+    {
+      "short": "Base colours",
+      "title": "Base colours",
+      "start": 514,
+      "end": 683,
+      "summary": "Cover the whole gun in blue, then pick out the metal, wood, wheels, gold and small details.",
+      "steps": [
+        {
+          "title": "Base the whole gun",
+          "area": "Entire gun",
+          "techniques": ["base-coat", "thinning"],
+          "paints": ["thunderhawk"],
+          "amounts": { "thunderhawk": "1:1 with airbrush medium" },
+          "t": 514,
+          "tips": [
+            "The video sprays this with an airbrush, using Army Painter Airbrush Medium.",
+            "By brush, build it up in several thin coats instead.",
+            "Any primer works, because the blue hides it completely."
+          ]
+        },
+        {
+          "title": "Base the bare metal",
+          "area": "Handrails, exposed pipes, feet and small fittings",
+          "techniques": ["base-coat"],
+          "paints": ["steel"],
+          "t": 591,
+          "tips": [
+            "This is a runny airbrush paint that separates on the palette, so stir it often.",
+            "Look for small metal parts all over the gun. They break up the large blue areas."
+          ]
+        },
+        {
+          "title": "Base the wooden platforms",
+          "area": "Platforms and footsteps",
+          "techniques": ["base-coat"],
+          "paints": ["mournfang"],
+          "t": 613
+        },
+        {
+          "title": "Base the wheels",
+          "area": "Wheels",
+          "techniques": ["base-coat"],
+          "paints": ["germangrey"],
+          "t": 613
+        },
+        {
+          "title": "Base the gold",
+          "area": "Gold details",
+          "techniques": ["base-coat"],
+          "paints": ["retributor"],
+          "t": 633
+        },
+        {
+          "title": "Paint the screen",
+          "area": "Small display screen",
+          "techniques": ["base-coat"],
+          "paints": ["screengreen"],
+          "t": 645,
+          "note": "The video doesn't name this green. Any bright green you own works."
+        },
+        {
+          "title": "Paint the phone and sensors",
+          "area": "Phone, and the two sensors on the front of the gun",
+          "techniques": ["base-coat"],
+          "paints": ["detailred"],
+          "t": 657,
+          "note": "The video doesn't name this red, and the colour is up to you."
+        }
+      ]
+    },
+    {
+      "short": "Transfers",
+      "title": "Transfers",
+      "start": 683,
+      "end": 748,
+      "summary": "Add markings to the side of the gun before any weathering, so the grime sits over them.",
+      "steps": [
+        {
+          "title": "Gloss the transfer area",
+          "area": "Side of the gun where the markings will go",
+          "paints": [],
+          "t": 717,
+          "tips": [
+            "Brush on gloss varnish and let it dry. You need a smooth surface for the transfer to slide on and sit flat."
+          ]
+        },
+        {
+          "title": "Place the transfers",
+          "area": "Side of the gun",
+          "paints": [],
+          "t": 734,
+          "tips": [
+            "Float each transfer into position with a little water and nudge it with the tip of a craft knife.",
+            "Press out trapped air with a makeup sponge so it follows the surface."
+          ]
+        },
+        {
+          "title": "Wear and set the transfers",
+          "area": "Transfer edges",
+          "techniques": ["weathering"],
+          "paints": [],
+          "t": 717,
+          "tips": [
+            "Scratch small nicks into the edges with the craft knife so the markings look battered.",
+            "Finish with Vallejo Decal Softener and Decal Fix."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Oil wash",
+      "title": "Oil wash",
+      "start": 748,
+      "end": 840,
+      "summary": "Shade the whole gun with a blue-grey oil wash, then wipe it back into soft blends and streaks.",
+      "steps": [
+        {
+          "title": "Wash the whole gun",
+          "area": "Entire gun, starting with recesses and details",
+          "techniques": ["shading", "thinning"],
+          "paints": ["paynes"],
+          "amounts": { "paynes": "Thinned to a wash with white spirit" },
+          "t": 748,
+          "tips": [
+            "Use a thinner made for oils and enamels. The video uses Winsor & Newton.",
+            "Push it into the details first, then cover everything."
+          ],
+          "note": "**Safety:** thinner is flammable and gives off fumes. Work with good airflow and away from flames."
+        },
+        {
+          "title": "Wipe back the wash",
+          "area": "Raised and flat surfaces",
+          "techniques": ["shading", "weathering"],
+          "paints": [],
+          "t": 833,
+          "tips": [
+            "Use a makeup sponge dampened with thinner, as the video does on the crew. A brush works too.",
+            "Pull downward to leave faint streaks, and leave the wash in the recesses.",
+            "If you take off too much, add more wash and try again."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Weathering",
+      "title": "Weathering and edges",
+      "start": 840,
+      "end": 1044,
+      "summary": "Add grime streaks and rust, then sharpen the edges and wear down the steps and metal.",
+      "steps": [
+        {
+          "title": "Place the grime",
+          "area": "Around rivets and where dirt would collect or run",
+          "techniques": ["weathering"],
+          "paints": ["grime"],
+          "amounts": { "grime": "Straight from the pot" },
+          "t": 840,
+          "tips": [
+            "Keep it to small, concentrated patches where you want streaks to start.",
+            "Leave it to dry for 30 to 40 minutes. Longer is fine."
+          ]
+        },
+        {
+          "title": "Pull the grime into streaks",
+          "area": "Below each patch of grime",
+          "techniques": ["weathering", "feathering"],
+          "paints": [],
+          "t": 875,
+          "tips": [
+            "Wet a brush with thinner only and drag the grime straight down.",
+            "Around rivets, soften the edge of the patch instead so it looks like settled dirt."
+          ]
+        },
+        {
+          "title": "Add rust",
+          "area": "Wherever you want rust on the gun",
+          "techniques": ["weathering"],
+          "paints": ["rust"],
+          "amounts": { "rust": "Straight from the bottle, shaken hard" },
+          "t": 896,
+          "tips": [
+            "Shake until you hear the steel ball rattle. If it's stuck, loosen it with a cocktail stick or stand the bottle in warm water for 10 minutes.",
+            "Brush it on and the rust effect appears within seconds.",
+            "For more contrast, scribble over it with a slightly wet brush to get darker and brighter oranges."
+          ]
+        },
+        {
+          "title": "Highlight the edges",
+          "area": "Edges of the blue panels",
+          "techniques": ["highlighting"],
+          "paints": ["fenrisian"],
+          "t": 999
+        },
+        {
+          "title": "Dry brush the footsteps",
+          "area": "Footsteps",
+          "techniques": ["dry-brushing", "weathering"],
+          "paints": ["mournfang"],
+          "t": 999,
+          "tips": [
+            "Keep it light."
+          ]
+        },
+        {
+          "title": "Add brown wear to the edges",
+          "area": "Some of the silver edges, and blue edges if you like",
+          "techniques": ["highlighting", "weathering"],
+          "paints": ["mournfang"],
+          "t": 1015,
+          "tips": [
+            "On the blue, a few broken lines look like chipped paint."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Base",
+      "title": "Base and final assembly",
+      "start": 1044,
+      "end": 1197,
+      "summary": "Texture the ground, put the gun back, and tie everything together with a pigment wash.",
+      "steps": [
+        {
+          "title": "Texture the base",
+          "area": "Whole base, with the gun taken off",
+          "paints": ["darkearth"],
+          "t": 1044,
+          "tips": [
+            "Only tack the gun down before this point so it lifts off easily.",
+            "Spread the paste over the whole base, then dab it all over with a damp makeup brush for an even texture."
+          ]
+        },
+        {
+          "title": "Wash the base with pigment",
+          "area": "Dry textured ground",
+          "techniques": ["weathering"],
+          "paints": ["pigment", "fixer"],
+          "amounts": { "pigment": "A little", "fixer": "Plenty, enough to make a wash" },
+          "t": 1093,
+          "tips": [
+            "Wait until the texture is fully dry, then spread the wash over the top."
+          ],
+          "note": "The video doesn't name the pigment colour. Pick an earth tone that suits your ground."
+        },
+        {
+          "title": "Attach the gun and extras",
+          "area": "Gun, crew, accessories and grass tufts",
+          "paints": [],
+          "t": 1103,
+          "tips": [
+            "The video singes the tops of the tufts for a battlefield look."
+          ],
+          "note": "**Safety:** singe tufts before gluing them on, well away from the model, thinner and pigment fixer."
+        },
+        {
+          "title": "Blend it all with pigment",
+          "area": "Where the gun, crew and extras meet the ground",
+          "techniques": ["weathering"],
+          "paints": ["pigment", "fixer"],
+          "amounts": { "pigment": "A little", "fixer": "Plenty, enough to make a wash" },
+          "t": 1157,
+          "tips": [
+            "Dab it around loosely. The colour shows as it dries, and you can still move it during that time."
+          ]
+        }
+      ]
+    }
+  ]
+}
