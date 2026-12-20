@@ -83,7 +83,9 @@
     .amt:empty { display: none; }
     .was { font-size: 12px; color: var(--muted); }
     .was.flag { color: var(--warn); }
-    .rack-row.is-swapped { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+    /* The bar sits in the margin, so marked rows keep the same columns as the rest. */
+    .rack-row.is-swapped, .rack-row.is-other { box-shadow: inset 3px 0 0 var(--accent); margin-left: -12px; padding-left: 12px; }
+    .rack-row.is-other { box-shadow: inset 3px 0 0 var(--muted); background: var(--bg); }
 
     .mine { border-top: 1px dashed var(--line); padding-top: 8px; }
     .mine summary { cursor: pointer; font-size: 13px; color: var(--muted); }
@@ -95,7 +97,7 @@
     .mine-msg.err { color: var(--warn); }
 
     .rack-group { display: flex; flex-direction: column; gap: 4px; }
-    .rack-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+    .rack-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) 96px auto; gap: 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
     .rack-row:last-child { border-bottom: 0; }
     .rack-row .used { font: 400 12px var(--font-mono); color: var(--muted); text-align: right; }
     .export { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

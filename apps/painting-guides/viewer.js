@@ -4,8 +4,8 @@
 // Renders one instruction set (set.html?set=<slug>) and handles the user's changes to it. Ported from the
 // painting-guide skill's template: paint list, phases with steps, and Paint mode. Images are static files found by
 // name (sets/<slug>/Images/<phase>.<step>.webp); a missing image shows the step's swatch card.
-// Which paint a step shows: the user's swap for that step, then their swap for every step, then the set's original
-// converted to the chosen brand, then the original itself.
+// Which paint a step shows: the user's swap for that step, then their swap for every step, then the set's own pick when
+// the suggested brand is chosen, then the set's original converted to the chosen brand, then the original itself.
 
 import { convert, pasteLine, deltaE, rgbToLab, hexToRgb, resolveName } from "./paint-match.js";
 import { loadPaintRack } from "./paint-rack-link.js";
@@ -59,12 +59,12 @@ function currentBrand() {
 /** The set's paint as written: the catalogue entry when Paint Rack is loaded, else the name and hex from set.json. */
 function originalOf(key) {
   const o = PAINTS[key];
-  return (o.id && byId && byId.get(o.id)) || { id: o.id, name: o.name, hex: o.hex, metal: !!o.metal, brand: "", range: "", code: "" };
+  return (o.id && byId && byId.get(o.id)) || { id: o.id, name: o.name, hex: o.hex, metal: !!o.metal, brand: o.brand || "", range: "", code: "" };
 }
 
 /**
  * The paint a step shows for one of its paint keys, with where it came from: "step" or "set" (user swaps),
- * "converted", or "original". Converted results carry deltaE and flag ("weak" or "none").
+ * "pick" (the set's choice for its suggested brand), "converted", or "original". Converted results carry deltaE and flag ("weak" or "none").
  * @created Claude (claude-opus-5-5), 2026-12-16
  */
 function resolvePaint(stepId, key) {
@@ -75,6 +75,8 @@ function resolvePaint(stepId, key) {
     const setSwap = notes.swaps[key];
     if (setSwap && byId.has(setSwap)) return { paint: byId.get(setSwap), source: "set", original };
     const brand = currentBrand();
+    const pick = brand === SET.suggestedBrand && byId.get(PAINTS[key].pick);
+    if (pick) return { paint: pick, source: pick === original ? "original" : "pick", original };
     if (brand !== ORIGINALS && PAINTS[key].id && byId.has(PAINTS[key].id)) {
       const ck = key + "|" + brand;
       if (!convCache.has(ck)) convCache.set(ck, convert(original, brand, rack.catalog));
@@ -105,7 +107,7 @@ const brokenLogos = new Set();
 function brandBadge(brand) {
   if (!brand || !rack) return "";
   const cfg = (window.PAINT_BRANDS || {})[brand] || {};
-  const logo = cfg.logo ? "../warhammer-paint/" + cfg.logo : "";
+  const logo = cfg.logo ? rack.base + cfg.logo : "";
   if (logo && !brokenLogos.has(logo)) return `<img class="brand-badge" src="${esc(logo)}" alt="${esc(brand)}" title="${esc(brand)}" data-brand="${esc(brand)}">`;
   const words = brand.trim().split(/\s+/);
   const short = cfg.short || (words.length > 1 ? words.map(w => w[0]).join("").slice(0, 3) : brand.slice(0, 3)).toUpperCase();
@@ -115,16 +117,22 @@ function brandBadge(brand) {
 }
 
 const ICON_SWAP = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13l-3-3M20 16H7l3 3"/></svg>';
-/** Paint chip; `swapped` ("step" or "set") marks a paint the user chose, with a highlight and a "Your swap" tag. */
-function chip(p, swapped) {
+/**
+ * Paint chip; `swapped` ("step" or "set") marks a paint the user chose, with a highlight and a "Your swap" tag.
+ * `other` is the brand name to tag on a paint from outside the chosen brand ("Citadel swap").
+ */
+function chip(p, swapped, other) {
   const cd = p.code || p.range || "";
   const tip = swapped === "step" ? "You swapped this paint for this step" : "You swapped this paint in every step";
-  const tag = swapped ? `<span class="swap-tag" title="${tip}">${ICON_SWAP}Your swap</span>` : "";
+  const tag = swapped ? `<span class="swap-tag" title="${tip}">${ICON_SWAP}Your swap</span>`
+    : other ? `<span class="swap-tag other" title="This guide uses ${esc(other)} here instead of ${esc(currentBrand())}">${esc(other)} swap</span>` : "";
   return `<span class="chip${swapped ? " swapped" : ""}"><span class="dot${p.metal ? " metal" : ""}" style="background-color:#${hexOf(p.hex)}"></span>${brandBadge(p.brand)}<span><span class="nm">${esc(p.name)}</span> <span class="cd">${esc(cd)}</span>${tag}</span></span>`;
 }
 
 /** "Replaces ..." and conversion warnings for one resolved paint. */
 const mine = r => (r.source === "step" || r.source === "set" ? r.source : null);
+/** Brand of a paint the guide itself takes from outside the chosen brand, else "". */
+const otherBrand = r => (!mine(r) && currentBrand() !== ORIGINALS && r.paint.brand !== currentBrand() ? r.paint.brand : "");
 
 function wasLine(r) {
   const parts = [];
@@ -143,7 +151,7 @@ function paintBlock(st, editable) {
     if (w.text) lines.push(`<div class="was">${w.text}</div>`);
     if (w.flag) lines.push(`<div class="was flag">${w.flag}</div>`);
     const swap = editable && byId ? `<button class="btn small" data-swap="${st.id}|${esc(k)}" aria-label="Swap ${esc(r.paint.name)}">Swap</button>` : "";
-    return `<span class="pp">${chip(r.paint, mine(r))}<span class="amt" data-amt-show="${st.id}|${esc(k)}">${esc(amountOf(st, k))}</span>${swap}</span>`;
+    return `<span class="pp">${chip(r.paint, mine(r), otherBrand(r))}<span class="amt" data-amt-show="${st.id}|${esc(k)}">${esc(amountOf(st, k))}</span>${swap}</span>`;
   }).join('<span class="op">+</span>');
   const mix = st.mix ? '<span class="op">equal parts</span>' : "";
   return `<div class="paints"><div class="chain">${body}${mix}</div>${lines.join("")}</div>`;
@@ -241,20 +249,22 @@ function renderPaintList() {
   const list = collectPaints();
   const groups = rack
     ? [["Paints", "", () => true]]
-    : [["Paints", "The guide's paints as written. Open Paint Rack once in this browser to convert them to another brand.", () => true]];
+    : [["Paints", "The guide's paints as written.", () => true]];
   const html = groups.map(([title, blurb, test]) => {
     const rows = list.filter(test).map(e => {
       const w = wasLine(e);
       const swap = byId ? `<button class="btn small" data-swap="*|${esc(e.keys.join(","))}" aria-label="Swap ${esc(e.paint.name)}">Swap</button>` : "<span></span>";
       const was = `<span class="was">${w.text || "As written"}${w.flag ? `<span class="was flag" style="display:block">${w.flag}</span>` : ""}</span>`;
-      return `<div class="rack-row${mine(e) ? " is-swapped" : ""}">${chip(e.paint, mine(e))}${was}<span class="used">${e.steps.join(", ")}</span>${swap}</div>`;
+      return `<div class="rack-row${mine(e) ? " is-swapped" : otherBrand(e) ? " is-other" : ""}">${chip(e.paint, mine(e), otherBrand(e))}${was}<span class="used">${e.steps.join(", ")}</span>${swap}</div>`;
     }).join("");
     return rows ? `<section class="rack-group"><h3>${esc(title)}</h3>${blurb ? `<p class="legend">${esc(blurb)}</p>` : ""}${rows}</section>` : "";
   }).join("");
+  const others = list.filter(otherBrand);
+  const otherNote = others.length ? ` ${esc([...new Set(others.map(otherBrand))].join(" and "))} swaps are marked (${others.length} of ${list.length}).` : "";
   const skipped = list.filter(e => !inCatalog(e.paint)).length;
   $("#main").innerHTML = `<div class="panel">
     <div><div class="eyebrow">Before you start</div><h2 tabindex="-1">Paint list</h2>
-    <p class="summary">Every paint in this guide${currentBrand() !== ORIGINALS ? `, converted to ${esc(currentBrand())} where it has a match` : ""}. The codes on the right are the steps that use each paint.</p></div>
+    <p class="summary">Every paint in this guide${currentBrand() !== ORIGINALS ? `, in ${esc(currentBrand())}` : ""}.${otherNote} The codes on the right are the steps that use each paint.</p></div>
     ${html}
     <section><h3>Take the list with you</h3>
       <div class="export">

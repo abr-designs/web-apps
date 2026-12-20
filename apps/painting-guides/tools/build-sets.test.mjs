@@ -61,6 +61,21 @@ test("unknown catalogue ids, unknown paint keys and bad amounts are errors", t =
   assert.ok(errors.some(e => e.includes("amounts.nuln")));
 });
 
+test("pick must be a catalogue id and brand belongs to off-catalogue paints", t => {
+  const ok = goodSet();
+  ok.paints.nuln.pick = "citadel-shade-nuln-oil";
+  ok.paints.primer.brand = "Citadel";
+  const bad = goodSet();
+  bad.paints.nuln.pick = "citadel-shade-not-real";
+  bad.paints.nuln.brand = "Citadel";
+  const root = makeSets([["ok", ok], ["bad", bad]]);
+  t.after(() => rmSync(root, { recursive: true }));
+  assert.deepEqual(validateSet(join(root, "ok"), catalog).errors, []);
+  const { errors } = validateSet(join(root, "bad"), catalog);
+  assert.ok(errors.some(e => e.includes("paints.nuln.pick")));
+  assert.ok(errors.some(e => e.includes("paints.nuln.brand")));
+});
+
 test("timecodes without a timed source are errors", t => {
   const g = goodSet();
   g.source.timecodes = false;

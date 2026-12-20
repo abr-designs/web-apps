@@ -14,7 +14,8 @@
       "id": null,
       "name": "Mechanicus Standard Grey spray",
       "hex": "3D4B4D",
-      "metal": false
+      "metal": false,
+      "brand": "Citadel"
     },
     "stegadon": {
       "id": "citadel-base-stegadon-scale-green",
@@ -62,7 +63,8 @@
       "id": "citadel-base-skavenblight-dinge",
       "name": "Skavenblight Dinge",
       "hex": "47413B",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-layer-eshin-grey"
     },
     "dawnstone": {
       "id": "citadel-layer-dawnstone",
@@ -110,67 +112,78 @@
       "id": "citadel-layer-dark-reaper",
       "name": "Dark Reaper",
       "hex": "354D4C",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-layer-dark-reaper"
     },
     "thunderhawk": {
       "id": "citadel-layer-thunderhawk-blue",
       "name": "Thunderhawk Blue",
       "hex": "417074",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-layer-thunderhawk-blue"
     },
     "libgold": {
       "id": "citadel-layer-liberator-gold",
       "name": "Liberator Gold",
       "hex": "D3B587",
-      "metal": true
+      "metal": true,
+      "pick": "citadel-layer-liberator-gold"
     },
     "abaddon": {
       "id": "citadel-base-abaddon-black",
       "name": "Abaddon Black",
       "hex": "231F20",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-base-abaddon-black"
     },
     "fenrisian": {
       "id": "citadel-layer-fenrisian-grey",
       "name": "Fenrisian Grey",
       "hex": "6D94B3",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-layer-fenrisian-grey"
     },
     "retributor": {
       "id": "citadel-base-retributor-armour",
       "name": "Retributor Armour",
       "hex": "B98B40",
-      "metal": true
+      "metal": true,
+      "pick": "citadel-base-retributor-armour"
     },
     "mephiston": {
       "id": "citadel-base-mephiston-red",
       "name": "Mephiston Red",
       "hex": "9A1115",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-base-mephiston-red"
     },
     "reikland": {
       "id": "citadel-shade-reikland-fleshshade",
       "name": "Reikland Fleshshade",
       "hex": "9F5A36",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-shade-reikland-fleshshade"
     },
     "whitescar": {
       "id": "citadel-layer-white-scar",
       "name": "White Scar",
       "hex": "FFFFFF",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-layer-white-scar"
     },
     "stormhost": {
       "id": "citadel-layer-stormhost-silver",
       "name": "Stormhost Silver",
       "hex": "BBC6C9",
-      "metal": true
+      "metal": true,
+      "pick": "citadel-layer-stormhost-silver"
     },
     "nuln": {
       "id": "citadel-shade-nuln-oil",
       "name": "Nuln Oil",
       "hex": "14100E",
-      "metal": false
+      "metal": false,
+      "pick": "citadel-shade-nuln-oil"
     }
   },
   "phases": [

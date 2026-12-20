@@ -7,10 +7,10 @@
 |---|---|
 | Status | Approved |
 | Created | 2026-12-16 |
-| Updated | 2026-12-16 |
+| Updated | 2026-12-20 |
 | Proficiency | 3/10 |
 | Engine | Plain HTML / JavaScript / CSS (static, GitHub Pages) |
-| Revisions | 4 (latest: U-004) |
+| Revisions | 5 (latest: U-005) |
 | Summary | A web app at `apps/painting-guides/` that lists painting instruction sets on a front-page directory and opens each in a viewer with live Paint Rack brand conversion, per-step notes saved in cookies, and paint list export; sets are folders made by the reworked `painting-guide` skill. |
 
 ## Revision Log
@@ -21,6 +21,7 @@
 | U-002 | 2026-12-16 | Update | Design gate settled: Studio palette for light, Grimdark for dark, with a light/dark toggle; directory uses layout A (top bar, cover card grid); the viewer keeps the skill template's layout. |
 | U-003 | 2026-12-16 | Update | The viewer no longer shows paint ownership: no Owned or To buy badges, one list with no ownership or catalogue groups, no owned CSV column, and the swap dialog sorts by colour only. Which paints the user owns stays in Paint Rack. |
 | U-004 | 2026-12-16 | Update | Paint list gains "Use your own paints": a template download with one line per guide paint in `set.json` order, and an import (paste or .txt) where line N swaps paint N set-wide through `notes.swaps`. Blank, "-" or unchanged lines keep the paint; `#` lines are comments; unreadable lines are skipped and shown. Paint chips also show Paint Rack's brand badges (logo or short name, from `PAINT_BRANDS`). |
+| U-005 | 2026-12-20 | Update | `set.json` paints gain `pick` (the set's own choice for its suggested brand, ahead of automatic conversion) and `brand` (off-catalogue paints). Krieg's picks restore the old Artifact's Citadel choices, and the viewer marks paints from outside the chosen brand, for example "Citadel swap". `paint-rack-link.js` falls back to the published Paint Rack (`../../../warhammer-paint/`), so PR previews convert brands and show logos. |
 
 ---
 
@@ -213,7 +214,8 @@ Stub:
   suggestedBrand: "Vallejo",                                  // or null
   paints: {
     nuln:   { id: "citadel-shade-nuln-oil", name: "Nuln Oil", hex: "14100E", metal: false },
-    primer: { id: null, name: "Grey spray primer", hex: "3D4B4D", metal: false }   // off-catalogue
+    dryad:  { id: "citadel-base-dryad-bark", name: "Dryad Bark", hex: "33312D", metal: false, pick: "vallejo-..." },   // optional pick: shown instead of the automatic conversion to suggestedBrand
+    primer: { id: null, brand: "Citadel", name: "Grey spray primer", hex: "3D4B4D", metal: false }   // off-catalogue, brand optional
   },
   phases: [{
     short, title, summary, start, end,
@@ -366,7 +368,7 @@ Execution: Implement the steps in `#` order in one session, started on opus.
 - New app rules from `CLAUDE.md` apply: palette and layout gates (step 1), the two logo lines on every page including `set.html` and `tools/image-prep.html`, and `sync-logo.mjs` after creating the app.
 - The skill's Artifact template inlined its logo CSS because Artifacts can't load stylesheets; in this app pages link `logo/logo.css` as every other app does.
 - Viewer URLs use a query (`set.html?set=<slug>`) so the hash stays free for the current view (`#paints`, `#step2`), as in the skill's template.
-- In a PR preview (`/web-apps/dev/pr-<n>/painting-guides/`), `../warhammer-paint/` may not exist; the viewer must degrade to originals without errors. The cookie `Path` won't match there, so notes don't save in previews; acceptable, and worth a note in the PR.
+- In a PR preview (`/web-apps/dev/pr-<n>/painting-guides/`), `../warhammer-paint/` may not exist, so `paint-rack-link.js` tries the published copy three folders up; if neither loads, the viewer degrades to originals without errors. The cookie `Path` won't match there, so notes don't save in previews; acceptable, and worth a note in the PR.
 - Paint keys, phase and step ids are positional (`2.3`) as in the skill: image names and saved notes follow position, so the skill appends new phases and steps rather than inserting.
 - `set.json` keeps each paint's name and hex beside its catalogue id so the viewer always has something to draw.
 - Cookie budget: `MAX_BYTES` counts the encoded value only; keep keys short in the serialised form if real use approaches the limit.

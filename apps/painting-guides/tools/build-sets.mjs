@@ -73,6 +73,8 @@ export function validateSet(dir, catalog) {
     need(/^[a-z0-9][a-z0-9-]*$/.test(k), `paints.${k}: key must be lowercase letters, digits and dashes`);
     need(str(p.name) && typeof p.hex === "string" && HEX.test(p.hex), `paints.${k}: name and 6-digit upper-case hex without #`);
     need(p.id === null || (typeof p.id === "string" && ids.has(p.id)), `paints.${k}.id: "${p.id}" is not in Paint Rack's catalogue (use null for an off-catalogue paint)`);
+    need(p.pick == null || (g.suggestedBrand != null && p.id !== null && ids.has(p.pick)), `paints.${k}.pick: a catalogue id, on a paint with an id, in a set with a suggestedBrand`);
+    need(p.brand == null || (p.id === null && str(p.brand)), `paints.${k}.brand: text, only on an off-catalogue paint`);
     need(p.metal == null || typeof p.metal === "boolean", `paints.${k}.metal: true or false`);
   }
 
