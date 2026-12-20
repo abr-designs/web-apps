@@ -10,6 +10,7 @@
 import { convert, pasteLine, deltaE, rgbToLab, hexToRgb, resolveName } from "./paint-match.js";
 import { loadPaintRack } from "./paint-rack-link.js";
 import { createNotesStore, MAX_BYTES, WARN_RATIO, ORIGINALS } from "./notes-store.js";
+import { TECHNIQUES } from "./techniques.js";
 
 const $ = sel => document.querySelector(sel);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -155,6 +156,13 @@ function paintBlock(st, editable) {
   }).join('<span class="op">+</span>');
   const mix = st.mix ? '<span class="op">equal parts</span>' : "";
   return `<div class="paints"><div class="chain">${body}${mix}</div>${lines.join("")}</div>`;
+}
+
+/** Row of technique chips for one step, or "" when it names none. @created Claude (claude-opus-5-5), 2026-12-20 */
+function techniqueRow(st) {
+  const known = (st.techniques || []).filter(k => Object.hasOwn(TECHNIQUES, k));
+  if (!known.length) return "";
+  return `<ul class="techs" aria-label="Techniques">${known.map(k => `<li class="tech" title="${esc(TECHNIQUES[k].about)}">${esc(TECHNIQUES[k].label)}</li>`).join("")}</ul>`;
 }
 
 const vurl = t => { const [base, frag] = VIDEO.split("#"); return `${base}${base.includes("?") ? "&" : "?"}t=${t}s${frag ? "#" + frag : ""}`; };
@@ -316,6 +324,7 @@ function renderPhase(i) {
       <div class="sub-fig" id="thumb-${st.id}"></div>
       <div class="sub-body">
         <div class="sub-top"><span class="sub-id">${st.id}</span><h4 class="sub-title">${esc(st.title)}</h4>${vlink(st.t)}</div>
+        ${techniqueRow(st)}
         ${paintBlock(st, true)}
         <div class="sub-meta"><b>Where:</b> ${esc(st.area)}</div>
         ${st.tips && st.tips.length ? `<ul class="sub-tips">${st.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}
@@ -565,6 +574,7 @@ function renderPM() {
   const general = ph.tips && ph.tips.length ? `<details${first ? " open" : ""}><summary>Phase tips</summary><ul>${ph.tips.map(t => `<li><b>${esc(t.n)}.</b> ${esc(t.p)}</li>`).join("")}</ul></details>` : "";
   $("#pmInfo").innerHTML = `
     <div class="pm-head"><span class="pm-id">${st.id}</span><h2 class="pm-title">${esc(st.title)}</h2></div>
+    ${techniqueRow(st)}
     <section><h3>Paints</h3>${st.paints.length ? paintBlock(st, false) : '<p class="pm-where">No paint in this step</p>'}</section>
     <section><h3>Where</h3><p class="pm-where">${esc(st.area)}</p></section>
     ${st.tips && st.tips.length ? `<section><h3>How</h3><ol class="pm-tips">${st.tips.map(t => `<li>${esc(t)}</li>`).join("")}</ol></section>` : ""}

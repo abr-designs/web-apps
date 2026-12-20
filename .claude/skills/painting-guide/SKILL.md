@@ -28,7 +28,7 @@ Ask one question at a time with AskUserQuestion, recommended option first. Skip 
 
 Read the transcript and split it into phases (a stretch of the video with one goal) and steps (one paint action on one area).
 
-- Step: `title` (imperative, short), `area` (where on the model), `paints` (keys into `paints`, in order; `mix: true` for equal parts), optional `amounts` (`{ paintKey: "1 part" }`, `"Straight from the pot"`), `t` (seconds into the video), optional `tips` (short how-to lines) and `note` (`**bold**` allowed, nothing else).
+- Step: `title` (imperative, short), `area` (where on the model), `paints` (keys into `paints`, in order; `mix: true` for equal parts), optional `amounts` (`{ paintKey: "1 part" }`, `"Straight from the pot"`), `t` (seconds into the video), optional `techniques` (ids from `<app>/techniques.js`, main technique first; tag only what the source says or plainly shows, counting phase tips that apply to the step, and omit it when none fits), optional `tips` (short how-to lines) and `note` (`**bold**` allowed, nothing else).
 - Phase: `short` (nav label), `title`, `summary` (one sentence), `start`/`end` in seconds, optional `tips` (`{n, p, t}`) that apply to the whole phase.
 - Write everything in your own words. Summarize the creator's advice; never copy transcript sentences.
 - Keep notes about technique. Leave out notes about a particular conversion: the viewer converts live, so a note naming a replacement paint goes stale.

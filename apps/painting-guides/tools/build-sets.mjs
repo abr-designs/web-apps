@@ -11,6 +11,7 @@ import { dirname, join, basename } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { parseCatalog } from "../paint-match.js";
+import { TECHNIQUES } from "../techniques.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const APP_DIR = join(here, "..");
@@ -95,6 +96,8 @@ export function validateSet(dir, catalog) {
       need(str(s.title) && str(s.area) && Array.isArray(s.paints), `step ${id}: title, area and paints`);
       need(optSec(s.t) && (timed || s.t == null), `step ${id}: t is whole seconds and needs source.timecodes`);
       need(strList(s.tips), `step ${id}: tips is a list of text`);
+      need(s.techniques == null || (strList(s.techniques) && new Set(s.techniques).size === s.techniques.length), `step ${id}: techniques is a list of ids without repeats`);
+      for (const k of Array.isArray(s.techniques) ? s.techniques : []) need(Object.hasOwn(TECHNIQUES, k), `step ${id}: unknown technique "${k}"; use an id from techniques.js`);
       need(optStr(s.note), `step ${id}: note is text`);
       need(s.mix == null || typeof s.mix === "boolean", `step ${id}: mix is true or false`);
       for (const k of Array.isArray(s.paints) ? s.paints : []) { need(isObj(paints[k]), `step ${id}: unknown paint "${k}"`); used.add(k); }

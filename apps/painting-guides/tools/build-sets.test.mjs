@@ -76,6 +76,18 @@ test("pick must be a catalogue id and brand belongs to off-catalogue paints", t 
   assert.ok(errors.some(e => e.includes("paints.nuln.brand")));
 });
 
+test("techniques must be a list of known ids without repeats", t => {
+  const withTechniques = v => { const g = goodSet(); g.phases[0].steps[0].techniques = v; return g; };
+  const root = makeSets([["ok", withTechniques(["priming", "thinning"])], ["unknown", withTechniques(["drybrush"])], ["inherited", withTechniques(["toString"])], ["repeat", withTechniques(["priming", "priming"])], ["text", withTechniques("priming")]]);
+  t.after(() => rmSync(root, { recursive: true }));
+  const errorsOf = slug => validateSet(join(root, slug), catalog).errors;
+  assert.deepEqual(errorsOf("ok"), []);
+  assert.ok(errorsOf("unknown").some(e => e.includes('step 1.1: unknown technique "drybrush"')));
+  assert.ok(errorsOf("inherited").some(e => e.includes('unknown technique "toString"')));
+  assert.ok(errorsOf("repeat").some(e => e.includes("step 1.1: techniques")));
+  assert.ok(errorsOf("text").some(e => e.includes("step 1.1: techniques")));
+});
+
 test("timecodes without a timed source are errors", t => {
   const g = goodSet();
   g.source.timecodes = false;

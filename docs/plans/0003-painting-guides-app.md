@@ -22,6 +22,7 @@
 | U-003 | 2026-12-16 | Update | The viewer no longer shows paint ownership: no Owned or To buy badges, one list with no ownership or catalogue groups, no owned CSV column, and the swap dialog sorts by colour only. Which paints the user owns stays in Paint Rack. |
 | U-004 | 2026-12-16 | Update | Paint list gains "Use your own paints": a template download with one line per guide paint in `set.json` order, and an import (paste or .txt) where line N swaps paint N set-wide through `notes.swaps`. Blank, "-" or unchanged lines keep the paint; `#` lines are comments; unreadable lines are skipped and shown. Paint chips also show Paint Rack's brand badges (logo or short name, from `PAINT_BRANDS`). |
 | U-005 | 2026-12-20 | Update | `set.json` paints gain `pick` (the set's own choice for its suggested brand, ahead of automatic conversion) and `brand` (off-catalogue paints). Krieg's picks restore the old Artifact's Citadel choices, and the viewer marks paints from outside the chosen brand, for example "Citadel swap". `paint-rack-link.js` falls back to the published Paint Rack (`../../../warhammer-paint/`), so PR previews convert brands and show logos. |
+| U-006 | 2026-12-20 | Update | Steps gain an optional `techniques` list, shown as chips under the step title in phases and Paint mode. Ids, labels and tooltips live in `techniques.js`; `build-sets.mjs` rejects unknown ids. |
 
 ---
 
@@ -220,7 +221,7 @@ Stub:
   phases: [{
     short, title, summary, start, end,
     tips: [{ n, p, t }],
-    steps: [{ title, area, paints: ["nuln"], mix: false, amounts: { nuln: "straight from pot" }, t, tips: [], note }]
+    steps: [{ title, area, techniques: ["shading"], paints: ["nuln"], mix: false, amounts: { nuln: "straight from pot" }, t, tips: [], note }]
   }]
 }
 ```
