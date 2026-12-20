@@ -7,6 +7,10 @@
 // optionally prefixed by a product code as "code:Name|hex".
 // To add a collection permanently, append an entry to PAINT_COLLECTIONS.
 //
+// Ids come from brand, range, code and name. Changing any of them on an existing
+// paint breaks Painting Guides sets, users' saved swaps and owned lists.
+// [Claude 2026-12-20]
+//
 // Hex values for Vallejo Game Color Wash, Army Painter and AK collections come
 // from github.com/Arcturus5404/miniature-paints, MIT License,
 // Copyright (c) 2022 Rick Fleuren. Vallejo 73.208 and 73.209 are estimated.

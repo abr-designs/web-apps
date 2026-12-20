@@ -44,7 +44,7 @@ node <skill>/paints.mjs match --from Citadel --to Vallejo "Nuln Oil" "Stegadon S
 
 Use `--in <file>` for one name per line. Stdout is JSON; stderr is a readable table.
 
-- Each paint entry in `set.json` is the source paint: `{ id, name, hex, metal }` with `id`, `name`, `hex` and `metal` copied from the result's `from`. A paint Paint Rack's catalogue lacks (a spray primer, a brand not in `paints.js`) gets `id: null` with a name and a 6-digit upper-case hex you estimate.
+- Each paint entry in `set.json` is the source paint: `{ id, name, hex, metal }` with `id`, `name`, `hex` and `metal` copied from the result's `from`. A paint Paint Rack's catalogue lacks (a spray primer, a brand not in `paints.js`) gets `id: null` with a name and a 6-digit upper-case hex you estimate. It is never brand-converted, and the viewer's "Copy for Paint Rack" leaves it out.
 - `pick` (optional): a catalogue id the viewer shows instead of the automatic conversion while the suggested brand is chosen. Use it to keep a source paint (its own `id`) or choose a specific replacement; a pick from another brand is marked in the list, for example "Citadel swap".
 - `brand` (optional, `id: null` paints only): the brand name, so the paint gets its logo.
 - `guess: true` or `flag: "not found"`: confirm the paint with the user before using it.
