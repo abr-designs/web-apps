@@ -73,7 +73,8 @@
       "name": "Dirty Down Rust",
       "hex": "A4501F",
       "metal": false,
-      "brand": "Dirty Down"
+      "brand": "Dirty Down",
+      "recipe": "pencil-rust"
     },
     "fenrisian": {
       "id": "citadel-layer-fenrisian-grey",

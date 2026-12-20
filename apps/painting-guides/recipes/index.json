@@ -1,0 +1,21 @@
+[
+  {
+    "slug": "pencil-rust",
+    "title": "Pencil Rust",
+    "category": "rust",
+    "summary": "Orange pencil dust in thinned brown ink. One coat dries to muddy browns with flecks of bright orange.",
+    "hex": "8A4B25",
+    "cover": "Images/cover.webp",
+    "credit": "Zanzibrush",
+    "recipes": [],
+    "guides": [
+      {
+        "slug": "krieg-artillery-gun",
+        "title": "Krieg Artillery Gun",
+        "steps": [
+          "4.3"
+        ]
+      }
+    ]
+  }
+]

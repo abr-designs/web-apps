@@ -10,7 +10,7 @@
 | Updated | 2026-12-20 |
 | Proficiency | 3/10 |
 | Engine | Plain HTML / JavaScript / CSS (static, GitHub Pages) |
-| Revisions | 5 (latest: U-005) |
+| Revisions | 7 (latest: U-007) |
 | Summary | A web app at `apps/painting-guides/` that lists painting instruction sets on a front-page directory and opens each in a viewer with live Paint Rack brand conversion, per-step notes saved in cookies, and paint list export; sets are folders made by the reworked `painting-guide` skill. |
 
 ## Revision Log
@@ -23,6 +23,7 @@
 | U-004 | 2026-12-16 | Update | Paint list gains "Use your own paints": a template download with one line per guide paint in `set.json` order, and an import (paste or .txt) where line N swaps paint N set-wide through `notes.swaps`. Blank, "-" or unchanged lines keep the paint; `#` lines are comments; unreadable lines are skipped and shown. Paint chips also show Paint Rack's brand badges (logo or short name, from `PAINT_BRANDS`). |
 | U-005 | 2026-12-20 | Update | `set.json` paints gain `pick` (the set's own choice for its suggested brand, ahead of automatic conversion) and `brand` (off-catalogue paints). Krieg's picks restore the old Artifact's Citadel choices, and the viewer marks paints from outside the chosen brand, for example "Citadel swap". `paint-rack-link.js` falls back to the published Paint Rack (`../../../warhammer-paint/`), so PR previews convert brands and show logos. |
 | U-006 | 2026-12-20 | Update | Steps gain an optional `techniques` list, shown as chips under the step title in phases and Paint mode. Ids, labels and tooltips live in `techniques.js`; `build-sets.mjs` rejects unknown ids. |
+| U-007 | 2026-12-20 | Update | DIY paint recipes (rust, washes, terrain): own file type `recipes/<slug>/recipe.json` and page `recipe.html`, listed by category on the directory. A set's paint links one with `recipe`, and a recipe can use another as an ingredient. Alternative considered: recipes as ordinary sets with a category, dropped because household ingredients would have to pose as paints and land in paint lists and exports. Pages show ingredients as written, without conversion, notes or Paint mode. |
 
 ---
 
@@ -216,13 +217,35 @@ Stub:
   paints: {
     nuln:   { id: "citadel-shade-nuln-oil", name: "Nuln Oil", hex: "14100E", metal: false },
     dryad:  { id: "citadel-base-dryad-bark", name: "Dryad Bark", hex: "33312D", metal: false, pick: "vallejo-..." },   // optional pick: shown instead of the automatic conversion to suggestedBrand
-    primer: { id: null, brand: "Citadel", name: "Grey spray primer", hex: "3D4B4D", metal: false }   // off-catalogue, brand optional
+    primer: { id: null, brand: "Citadel", name: "Grey spray primer", hex: "3D4B4D", metal: false, recipe: "..." }   // off-catalogue, brand optional; recipe (any paint): slug of a DIY recipe that can stand in
   },
   phases: [{
     short, title, summary, start, end,
     tips: [{ n, p, t }],
     steps: [{ title, area, techniques: ["shading"], paints: ["nuln"], mix: false, amounts: { nuln: "straight from pot" }, t, tips: [], note }]
   }]
+}
+```
+
+### recipe.json (per recipe)
+
+Responsibility: one DIY recipe's content. Written by the skill, read by `recipe.js` and `build-sets.mjs`.
+Owns: content only. Optional photo at `Images/cover.webp`; without one the result colour shows.
+
+Stub:
+```js
+{
+  title, summary, hex,                 // hex: colour of the result
+  category: "rust",                    // id from recipe-categories.js
+  replaces: "Dirty Down Rust",         // optional
+  source: { credit, title, url, length, timecodes: true },   // optional
+  ingredients: [
+    { name: "Sepia ink", id, hex, amount, note, optional: false },   // only name is required; id: catalogue paint
+    { recipe: "other-recipe", amount, note, optional: true }
+  ],
+  make: [{ title, t, tips: [], note }],
+  apply: [{ title, t, tips: [], note }],
+  note
 }
 ```
 

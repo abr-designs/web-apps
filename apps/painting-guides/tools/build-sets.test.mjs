@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { validateSet, buildIndex, loadCatalog } from "./build-sets.mjs";
+import { validateSet, validateRecipe, buildIndex, buildRecipeIndex, loadCatalog } from "./build-sets.mjs";
 import { parseCatalog } from "../paint-match.js";
 
 const catalog = parseCatalog([
@@ -28,12 +28,18 @@ const goodSet = () => ({
     steps: [{ title: "Prime", area: "All", paints: ["primer"], t: 5 }, { title: "Shade", area: "All", paints: ["nuln"], amounts: { nuln: "a drop" }, t: 30 }] }]
 });
 
-function makeSets(sets) {
+const goodRecipe = (...recipes) => ({
+  title: "Test Wash", category: "wash", summary: "A brown wash.", hex: "4A3426",
+  ingredients: [{ id: "citadel-shade-nuln-oil", name: "Nuln Oil", hex: "14100E" }, { name: "Water", amount: "a little", optional: true }, ...recipes.map(recipe => ({ recipe }))],
+  make: [{ title: "Mix it", tips: ["Stir well."] }], apply: [{ title: "Brush it on" }]
+});
+
+function makeSets(sets, file = "set.json") {
   const root = mkdtempSync(join(tmpdir(), "pg-sets-"));
   for (const [slug, data, images = []] of sets) {
     const dir = join(root, slug);
     mkdirSync(join(dir, "Images"), { recursive: true });
-    writeFileSync(join(dir, "set.json"), typeof data === "string" ? data : JSON.stringify(data));
+    writeFileSync(join(dir, file), typeof data === "string" ? data : JSON.stringify(data));
     for (const f of images) writeFileSync(join(dir, "Images", f), "x");
   }
   return root;
@@ -115,6 +121,52 @@ test("buildIndex sorts by title, counts steps, finds covers and skips invalid se
   assert.equal(index[0].steps, 2);
   assert.deepEqual(index[0].swatches, ["3D4B4D", "14100E"]);
   assert.ok(problems.some(p => p.level === "error" && p.set === "broken"));
+});
+
+test("a paint's recipe must be a known recipe", t => {
+  const g = goodSet();
+  g.paints.nuln.recipe = "test-wash";
+  const root = makeSets([["linked", g]]);
+  t.after(() => rmSync(root, { recursive: true }));
+  assert.deepEqual(validateSet(join(root, "linked"), catalog, ["test-wash"]).errors, []);
+  assert.ok(validateSet(join(root, "linked"), catalog).errors.some(e => e.includes("paints.nuln.recipe")));
+});
+
+test("recipes with unknown paints, recipes or categories, or missing parts are errors", t => {
+  const bad = goodRecipe("ghost");
+  bad.category = "toString";
+  bad.ingredients[0].id = "citadel-shade-not-real";
+  bad.ingredients.push({ amount: "some" });
+  bad.make[0].t = 5;
+  bad.apply = [];
+  const root = makeSets([["ok", goodRecipe()], ["bad", bad], ["broken", "{"]], "recipe.json");
+  t.after(() => rmSync(root, { recursive: true }));
+  const errorsOf = slug => validateRecipe(join(root, slug), catalog, ["ok", "bad", "broken"]).errors;
+  assert.deepEqual(errorsOf("ok"), []);
+  for (const text of ["category:", "citadel-shade-not-real", '"ghost"', "name or recipe", "needs source.timecodes", "apply: at least one"]) assert.ok(errorsOf("bad").some(e => e.includes(text)), text);
+  assert.ok(errorsOf("broken")[0].startsWith("recipe.json:"));
+});
+
+test("buildRecipeIndex lists the guides and recipes that use a recipe", t => {
+  const g = goodSet();
+  g.paints.nuln.recipe = "wash";
+  const setRoot = makeSets([["guide", g]]);
+  const root = makeSets([["wash", goodRecipe(), ["cover.webp"]], ["rust", { ...goodRecipe("wash"), title: "Rust", category: "rust" }]], "recipe.json");
+  t.after(() => { rmSync(root, { recursive: true }); rmSync(setRoot, { recursive: true }); });
+  const { index, problems } = buildRecipeIndex(root, catalog, buildIndex(setRoot, catalog, ["wash", "rust"]).sets);
+  assert.deepEqual(problems, []);
+  assert.deepEqual(index.map(r => r.slug), ["rust", "wash"]);
+  assert.deepEqual(index[1].guides, [{ slug: "guide", title: "Test Set", steps: ["1.2"] }]);
+  assert.deepEqual(index[1].recipes, ["rust"]);
+  assert.equal(index[1].cover, "Images/cover.webp");
+  assert.deepEqual(index[0].guides, []);
+});
+
+test("recipes that contain themselves are errors, and recipes using them are not", t => {
+  const root = makeSets([["a", goodRecipe("b")], ["b", goodRecipe("a")], ["self", goodRecipe("self")], ["user", goodRecipe("a")]], "recipe.json");
+  t.after(() => rmSync(root, { recursive: true }));
+  const { problems } = buildRecipeIndex(root, catalog);
+  assert.deepEqual(problems.map(p => p.set).sort(), ["recipes/a", "recipes/b", "recipes/self"]);
 });
 
 test("loadCatalog reads Paint Rack's real catalogue", () => {

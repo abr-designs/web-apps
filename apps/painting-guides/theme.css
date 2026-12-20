@@ -75,6 +75,8 @@ h4 { margin: 0; }
 /* Techniques a step uses: outlined pills, so they read as labels beside the paint chips. */
 .techs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .tech { padding: 4px 9px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font: 500 12px/1.2 var(--font-body); white-space: nowrap; }
+/* Link from a paint to the DIY recipe that can stand in for it. */
+.diy-link { display: block; width: fit-content; font: 500 13px/1.4 var(--font-body); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 label.btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* Brand badge, matching Paint Rack: logo on white, else short name on the brand colour. */

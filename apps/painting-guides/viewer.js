@@ -23,7 +23,7 @@ const isWebUrl = u => typeof u === "string" && /^https?:\/\//i.test(u);
 const norm = s => s.toLowerCase().replace(/[^a-z0-9.]+/g, " ").trim();
 
 const slug = new URLSearchParams(location.search).get("set") || "";
-let SET, PHASES, PAINTS, VIDEO, rack = null, byId = null, store, notes, done;
+let SET, PHASES, PAINTS, VIDEO, RECIPES = new Map(), rack = null, byId = null, store, notes, done;
 const STEPS = () => PHASES.flatMap(ph => ph.steps);
 
 // ---------- Loading ----------
@@ -37,6 +37,12 @@ async function loadSet(s) {
   if (!g || !Array.isArray(g.phases) || !g.phases.every(ph => ph && Array.isArray(ph.steps)) || !g.paints || typeof g.paints !== "object") throw new Error("bad shape");
   g.phases.forEach((ph, i) => { ph.id = `step${i + 1}`; ph.steps.forEach((st, j) => { st.id = `${i + 1}.${j + 1}`; }); });
   return g;
+}
+
+/** Recipe titles by slug, for the DIY links. Without them the links still work, with a generic label. @created Claude (claude-opus-5-5), 2026-12-20 */
+async function loadRecipeTitles() {
+  try { return new Map((await (await fetch("recipes/index.json", { cache: "no-cache" })).json()).map(r => [r.slug, r.title])); }
+  catch { return new Map(); }
 }
 
 function showNotFound(missing) {
@@ -142,6 +148,12 @@ function wasLine(r) {
   return { text: parts.join(""), flag };
 }
 
+/** Links to the DIY recipes for these paint keys. Opens a new tab from Paint mode, so the slide stays put. @created Claude (claude-opus-5-5), 2026-12-20 */
+function recipeLinks(keys, newTab) {
+  return [...new Set(keys.map(k => PAINTS[k].recipe).filter(Boolean))].map(s =>
+    `<a class="diy-link" href="recipe.html?recipe=${encodeURIComponent(s)}"${newTab ? ' target="_blank" rel="noopener"' : ""}>Make your own: ${esc(RECIPES.get(s) || "DIY recipe")}</a>`).join("");
+}
+
 /** Paints of one step: chips joined by "+", each with its amount and a Swap button when editable. */
 function paintBlock(st, editable) {
   if (!st.paints.length) return "";
@@ -155,7 +167,7 @@ function paintBlock(st, editable) {
     return `<span class="pp">${chip(r.paint, mine(r), otherBrand(r))}<span class="amt" data-amt-show="${st.id}|${esc(k)}">${esc(amountOf(st, k))}</span>${swap}</span>`;
   }).join('<span class="op">+</span>');
   const mix = st.mix ? '<span class="op">equal parts</span>' : "";
-  return `<div class="paints"><div class="chain">${body}${mix}</div>${lines.join("")}</div>`;
+  return `<div class="paints"><div class="chain">${body}${mix}</div>${lines.join("")}${recipeLinks(st.paints, !editable)}</div>`;
 }
 
 /** Row of technique chips for one step, or "" when it names none. @created Claude (claude-opus-5-5), 2026-12-20 */
@@ -262,7 +274,7 @@ function renderPaintList() {
     const rows = list.filter(test).map(e => {
       const w = wasLine(e);
       const swap = byId ? `<button class="btn small" data-swap="*|${esc(e.keys.join(","))}" aria-label="Swap ${esc(e.paint.name)}">Swap</button>` : "<span></span>";
-      const was = `<span class="was">${w.text || "As written"}${w.flag ? `<span class="was flag" style="display:block">${w.flag}</span>` : ""}</span>`;
+      const was = `<span class="was">${w.text || "As written"}${w.flag ? `<span class="was flag" style="display:block">${w.flag}</span>` : ""}${recipeLinks(e.keys)}</span>`;
       return `<div class="rack-row${mine(e) ? " is-swapped" : otherBrand(e) ? " is-other" : ""}">${chip(e.paint, mine(e), otherBrand(e))}${was}<span class="used">${e.steps.join(", ")}</span>${swap}</div>`;
     }).join("");
     return rows ? `<section class="rack-group"><h3>${esc(title)}</h3>${blurb ? `<p class="legend">${esc(blurb)}</p>` : ""}${rows}</section>` : "";
@@ -753,7 +765,7 @@ function wireEvents() {
   $("#title").textContent = SET.title;
   if (SET.source) $("#source").innerHTML = `Based on ${esc(SET.source.credit)}, ${isWebUrl(SET.source.url) ? `<a href="${esc(SET.source.url)}" target="_blank" rel="noopener">${esc(SET.source.title)}</a>` : esc(SET.source.title)}${SET.source.length ? ` (${esc(SET.source.length)})` : ""}`;
 
-  rack = await loadPaintRack();
+  [rack, RECIPES] = await Promise.all([loadPaintRack(), loadRecipeTitles()]);
   if (rack) {
     byId = new Map(rack.catalog.map(p => [p.id, p]));
   }

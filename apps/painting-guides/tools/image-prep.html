@@ -2,7 +2,7 @@
 <!-- Created by Claude (claude-opus-5-5) -->
 <!-- Date: 2026-12-16 -->
 <!-- Updated by Claude (claude-opus-5-5) on 2026-12-20: paste an image into the selected slot; remove a slot's image with its trash button or the Delete key. -->
-<!-- Local tool, not deployed (the Pages build strips tools/). Pick a set's folder, then drop a photo on the cover or any step, or click one and paste: it is resized to 1600px on its longest side, encoded as WebP and written to Images/<id>.webp. Never edits set.json. Needs Chrome or Edge (folder access) and a local server, for example: npx http-server apps -p 8088 -->
+<!-- Local tool, not deployed (the Pages build strips tools/). Pick a set's or DIY recipe's folder, then drop a photo on the cover or any step (a recipe has only a cover), or click one and paste: it is resized to 1600px on its longest side, encoded as WebP and written to Images/<id>.webp. Never edits set.json or recipe.json. Needs Chrome or Edge (folder access) and a local server, for example: npx http-server apps -p 8088 -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -44,9 +44,9 @@
     <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-toggle><span>Dark</span><span class="track"></span></button>
   </header>
   <main class="wrap">
-    <p class="muted" style="margin:0">Pick a set's folder (<span class="mono">apps/painting-guides/sets/&lt;slug&gt;</span>), then click the cover or a step and press <span class="mono">Ctrl+V</span> to paste a snip. You can also drop a photo on it or click Choose. To remove a photo, click its trash can, or select it and press <span class="mono">Delete</span>. Photos are resized to 1600px and saved as WebP in the set's <span class="mono">Images</span> folder. Run <span class="mono">node apps/painting-guides/tools/build-sets.mjs</span> afterwards to refresh the index.</p>
+    <p class="muted" style="margin:0">Pick the folder of a guide (<span class="mono">apps/painting-guides/sets/&lt;slug&gt;</span>) or a DIY recipe (<span class="mono">apps/painting-guides/recipes/&lt;slug&gt;</span>), then click the cover or a step and press <span class="mono">Ctrl+V</span> to paste a snip. You can also drop a photo on it or click Choose. To remove a photo, click its trash can, or select it and press <span class="mono">Delete</span>. Photos are resized to 1600px and saved as WebP in that folder's <span class="mono">Images</span> folder. Run <span class="mono">node apps/painting-guides/tools/build-sets.mjs</span> afterwards to refresh the index.</p>
     <div class="bar">
-      <button class="btn primary" id="pick">Pick set folder</button>
+      <button class="btn primary" id="pick">Pick folder</button>
       <span class="status" id="status" role="status"></span>
     </div>
     <div class="slots" id="slots"></div>
@@ -60,19 +60,20 @@
 
     function status(text, err) { $("#status").textContent = text; $("#status").classList.toggle("err", !!err); }
 
-    /** Asks for a set folder and lists its cover and steps from set.json. @created Claude (claude-opus-5-5), 2026-12-16 */
+    /** Asks for a set or recipe folder and lists its photo slots: the cover, plus a set's steps. @created Claude (claude-opus-5-5), 2026-12-16 */
     async function pickSetFolder() {
       if (!window.showDirectoryPicker) { status("This browser can't open folders. Use Chrome or Edge.", true); return; }
       let handle;
       try { handle = await window.showDirectoryPicker({ mode: "readwrite" }); } catch { return; }
+      const readJson = async name => JSON.parse(await (await (await handle.getFileHandle(name)).getFile()).text());
       let set;
-      try { set = JSON.parse(await (await (await handle.getFileHandle("set.json")).getFile()).text()); }
-      catch { status(`"${handle.name}" has no readable set.json. Pick the set's own folder.`, true); return; }
+      try { set = await readJson("set.json").catch(() => readJson("recipe.json")); }
+      catch { status(`"${handle.name}" has no readable set.json or recipe.json. Pick the guide's or recipe's own folder.`, true); return; }
       dir = handle;
       imagesDir = await dir.getDirectoryHandle("Images", { create: true });
-      const slots = [{ id: "cover", title: "Cover: the finished model" }];
+      const slots = [{ id: "cover", title: set.phases ? "Cover: the finished model" : "Cover: the finished effect" }];
       (set.phases || []).forEach((ph, i) => (ph.steps || []).forEach((st, j) => slots.push({ id: `${i + 1}.${j + 1}`, title: st.title })));
-      status(`${set.title}: ${slots.length - 1} steps`);
+      status(set.phases ? `${set.title}: ${slots.length - 1} steps` : `${set.title}: cover photo only`);
       $("#slots").innerHTML = slots.map(s => `<div class="card slot" data-slot="${s.id}" tabindex="0" role="group" aria-label="${esc(s.title)}">
         <div class="thumb" id="t-${s.id}">No photo</div>
         <span class="id">${s.id === "cover" ? "Cover" : s.id}</span><span class="ttl">${esc(s.title)}</span>
@@ -112,7 +113,7 @@
       return out;
     }
 
-    /** Writes Images/<id>.webp in the picked set folder. @created Claude (claude-opus-5-5), 2026-12-16 */
+    /** Writes Images/<id>.webp in the picked folder. @created Claude (claude-opus-5-5), 2026-12-16 */
     async function writeImage(images, id, blob) {
       const w = await (await images.getFileHandle(id + ".webp", { create: true })).createWritable();
       await w.write(blob);
@@ -171,7 +172,7 @@
     });
     // Pastes into the slot that has focus, which the browser keeps while the user switches to the Snipping Tool and back.
     document.addEventListener("paste", e => {
-      if (!imagesDir) { status("Pick a set folder first, then paste.", true); return; }
+      if (!imagesDir) { status("Pick a folder first, then paste.", true); return; }
       const s = document.activeElement.closest("[data-slot]");
       if (!s) { status("Click the cover or a step first, then paste.", true); return; }
       e.preventDefault();

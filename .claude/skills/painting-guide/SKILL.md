@@ -1,6 +1,6 @@
 ---
 name: painting-guide
-description: Makes a miniature painting instruction set for the Painting Guides web app (apps/painting-guides) from a video tutorial (with its transcript) or a written scheme, with phases, paint steps, timecodes, a suggested paint brand and step photos. Use when the user wants a painting guide, a paint scheme turned into steps, a tutorial added to Painting Guides, or mentions "painting guide", "paint guide", "instruction set" or "Paint mode".
+description: Makes a miniature painting instruction set for the Painting Guides web app (apps/painting-guides) from a video tutorial (with its transcript) or a written scheme, with phases, paint steps, timecodes, a suggested paint brand and step photos, or a DIY paint recipe (rust effect, wash, terrain mix) that guides can link to. Use when the user wants a painting guide, a paint scheme turned into steps, a tutorial added to Painting Guides, a home-made paint, wash or dirt recipe, or mentions "painting guide", "paint guide", "instruction set" or "Paint mode".
 ---
 
 <!-- Created by Claude (claude-opus-5-5) - 2026-10-25 -->
@@ -13,8 +13,8 @@ Each guide is an instruction set in the Painting Guides app: a folder `apps/pain
 Files (`<skill>` = this folder, `<app>` = `apps/painting-guides` in the web-apps repo):
 
 - `<skill>/paints.mjs`: resolves paint names to Paint Rack catalogue ids and previews brand conversion, using `<app>/paint-match.js` (the same code the viewer runs).
-- `<app>/tools/build-sets.mjs`: validates every set and rewrites `sets/index.json`. `--check` is what CI runs.
-- `<app>/tools/image-prep.html`: local page that resizes the user's photos into a set's `Images/` folder.
+- `<app>/tools/build-sets.mjs`: validates every set and recipe and rewrites `sets/index.json` and `recipes/index.json`. `--check` is what CI runs.
+- `<app>/tools/image-prep.html`: local page that resizes the user's photos into a set's or recipe's `Images/` folder.
 
 ## 1. Intake
 
@@ -47,6 +47,7 @@ Use `--in <file>` for one name per line. Stdout is JSON; stderr is a readable ta
 - Each paint entry in `set.json` is the source paint: `{ id, name, hex, metal }` with `id`, `name`, `hex` and `metal` copied from the result's `from`. A paint Paint Rack's catalogue lacks (a spray primer, a brand not in `paints.js`) gets `id: null` with a name and a 6-digit upper-case hex you estimate. It is never brand-converted, and the viewer's "Copy for Paint Rack" leaves it out.
 - `pick` (optional): a catalogue id the viewer shows instead of the automatic conversion while the suggested brand is chosen. Use it to keep a source paint (its own `id`) or choose a specific replacement; a pick from another brand is marked in the list, for example "Citadel swap".
 - `brand` (optional, `id: null` paints only): the brand name, so the paint gets its logo.
+- `recipe` (optional, any paint): slug of a DIY recipe that can stand in for it. The viewer shows a "Make your own" link beside the paint.
 - `guess: true` or `flag: "not found"`: confirm the paint with the user before using it.
 - `--to` shows what the viewer will show for the suggested brand. Tell the user about any `weak match` or `no <brand> <type> paint` so they know which steps to check.
 
@@ -56,6 +57,18 @@ Use `--in <file>` for one name per line. Stdout is JSON; stderr is a readable ta
 2. Run `node <app>/tools/build-sets.mjs`. Fix every `error:`. Warnings about missing images are expected until photos are added.
 3. Photos: ask the user to serve the apps folder (`npx http-server apps -p 8088`) and open `http://localhost:8088/painting-guides/tools/image-prep.html` in Chrome or Edge, pick the set's folder, then click the cover or a step and paste (Ctrl+V), or drop a photo on it. Names are fixed: `Images/cover.webp` and `Images/<phase>.<step>.webp`. A step without a photo shows a swatch card.
 4. Run `build-sets.mjs` again so the index picks up the cover, preview `http://localhost:8088/painting-guides/set.html?set=<slug>`, then commit and open a PR following the repo's merge steps in `CLAUDE.md`.
+
+## DIY recipes
+
+A home-made effect, wash or ground mix is `<app>/recipes/<slug>/recipe.json`. Example: `<app>/recipes/pencil-rust/recipe.json`. Intake and writing rules are the same as for a set (ask for the transcript, own words, no em dashes).
+
+- Required: `title`, `summary` (one or two sentences), `category` (id from `<app>/recipe-categories.js`), `hex` (estimated colour of the dried result), `ingredients`, `make` and `apply`.
+- Optional: `replaces` (the bought paint it stands in for), `source` (as in a set) and `note` (`**bold**` allowed).
+- Ingredient: `name`, plus optional `amount`, `note`, `hex`, `optional: true`, and `id` when it is a catalogue paint (from `paints.mjs match`). Use `recipe: "<slug>"` instead of `name` when the ingredient is another recipe. When the source gives no amount, describe it in words and say so.
+- `make` and `apply` steps: `title`, plus optional `t` (seconds, with `source.timecodes`), `tips` and `note`. Put safety warnings in `note`.
+- Photo: `Images/cover.webp` in the recipe's folder, added with `image-prep.html` like a set's cover.
+
+Link it from a guide by adding `recipe` to the paint it replaces, then run `build-sets.mjs`.
 
 ## Changing a set later
 

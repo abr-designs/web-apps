@@ -1,0 +1,64 @@
+{
+  "title": "Pencil Rust",
+  "category": "rust",
+  "summary": "Orange pencil dust in thinned brown ink. One coat dries to muddy browns with flecks of bright orange.",
+  "hex": "8A4B25",
+  "replaces": "Dirty Down Rust",
+  "source": {
+    "credit": "Zanzibrush",
+    "title": "Can I recreate Dirty Down Rust Effect? | DIY Rust solution",
+    "url": "https://www.youtube.com/watch?v=hblOhwLglgM",
+    "timecodes": true
+  },
+  "ingredients": [
+    {
+      "name": "Cheap orange coloured pencil",
+      "hex": "E0701A",
+      "amount": "A small pile of scrapings",
+      "note": "It must be waxy. Artist pencils can be water soluble, so they tint the ink instead of staying separate."
+    },
+    {
+      "name": "Sepia ink",
+      "hex": "4A3426",
+      "amount": "Enough to cover the area",
+      "note": "The video uses Daler-Rowney FW Acrylic Ink."
+    },
+    {
+      "name": "Water",
+      "amount": "Enough to thin the ink"
+    }
+  ],
+  "make": [
+    {
+      "title": "Scrape the pencil into powder",
+      "t": 73,
+      "tips": ["Keep the powder in its own pile, away from the ink."]
+    },
+    {
+      "title": "Thin the ink with water",
+      "t": 113,
+      "tips": ["Get the consistency right before any powder goes in. The video gives no exact ratio, so test it on a spare part."]
+    },
+    {
+      "title": "Stir the powder into the ink",
+      "t": 185,
+      "tips": ["The orange should float in the ink as separate specks."]
+    }
+  ],
+  "apply": [
+    {
+      "title": "Brush on one coat",
+      "t": 235,
+      "tips": [
+        "Leave some areas thin and let it pool in others, so the finish varies.",
+        "The video tests it over a metallic primer, Iron Warriors."
+      ]
+    },
+    {
+      "title": "Let it dry",
+      "t": 240,
+      "tips": ["It dries subtler than Dirty Down Rust, which suits models that are only lightly rusted."]
+    }
+  ],
+  "note": "**Variations:** the video suggests an aqua pencil for verdigris, violet for alien or Chaos models, and a big batch for terrain. It doesn't test these."
+}

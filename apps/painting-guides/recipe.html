@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<!-- Created by Claude (claude-opus-5-5) -->
+<!-- Date: 2026-12-20 -->
+<!-- One DIY recipe (recipe.html?recipe=<slug>): ingredients, how to make it, how to apply it, and where it's used. Rendered by recipe.js. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Painting Guides</title>
+  <script src="theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="theme.css">
+  <link rel="stylesheet" href="logo/logo.css">
+  <style>
+    .wrap { max-width: 820px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right, 0px)) 140px max(16px, env(safe-area-inset-left, 0px)); }
+    .crumbs { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+    .crumbs a { font: 500 13px/1 var(--font-mono); text-decoration: none; }
+    .top { padding-bottom: 16px; border-bottom: 1px solid var(--line); margin-bottom: 24px; }
+    .source { font-size: 13px; color: var(--muted); }
+    .panel { padding: clamp(16px, 3vw, 28px); display: flex; flex-direction: column; gap: 24px; }
+    .result { display: flex; align-items: center; gap: 16px; }
+    .result .dot { width: 64px; height: 64px; }
+    .result img { width: 160px; max-width: 40%; border-radius: var(--radius-sm); }
+    .result p { margin: 0; max-width: 62ch; }
+    .body { display: flex; flex-direction: column; gap: 24px; }
+    .list { list-style: none; margin: 0; padding: 0; }
+    .list > li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--line); }
+    .list > li:first-child { border-top: 0; padding-top: 0; }
+    .list > li > div { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+    .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+    .head .nm { font-weight: 600; }
+    .amt { font: 400 13px var(--font-mono); color: var(--muted); }
+    .num { font: 700 20px/1.2 var(--font-display); color: var(--accent); }
+    .tc-link { margin-left: auto; font: 500 13px var(--font-mono); text-decoration: none; }
+    .sub { margin: 0; font-size: 13px; color: var(--muted); max-width: 66ch; }
+    .tips { margin: 0; padding-left: 18px; display: grid; gap: 4px; max-width: 66ch; }
+    details summary { cursor: pointer; font-size: 13px; color: var(--accent); }
+    details .body { margin-top: 12px; padding-left: 14px; border-left: 2px solid var(--line); }
+    .used { margin: 0; padding-left: 18px; }
+  </style>
+</head>
+<body>
+  <img class="app-logo" src="logo/senor_claude.png" alt="">
+  <div class="wrap">
+    <div class="crumbs">
+      <a href="./">All guides</a>
+      <button class="theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode" data-theme-toggle><span>Dark</span><span class="track"></span></button>
+    </div>
+    <header class="top">
+      <div class="eyebrow" id="eyebrow"></div>
+      <h1 id="title"></h1>
+      <div class="source" id="source"></div>
+    </header>
+    <main class="card panel" id="main"></main>
+  </div>
+  <script type="module" src="recipe.js"></script>
+</body>
+</html>

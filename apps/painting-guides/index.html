@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <!-- Created by Claude (claude-opus-5-5) -->
 <!-- Date: 2026-12-16 -->
-<!-- Directory: one card per instruction set, read from sets/index.json (written by tools/build-sets.mjs). -->
+<!-- Directory: one card per instruction set, then DIY recipes by category, read from sets/index.json and recipes/index.json (written by tools/build-sets.mjs). -->
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -24,6 +24,9 @@
     .set-body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 4px; }
     .set-title { font: 700 22px/1.1 var(--font-display); }
     .set-meta { font-size: 13px; color: var(--muted); }
+    .diy { margin-top: 40px; }
+    .diy h3 { margin: 20px 0 10px; }
+    .cover .swatch-card .sw.result span { width: 72px; height: 72px; }
     .empty { padding: 24px; color: var(--muted); }
   </style>
 </head>
@@ -36,13 +39,20 @@
   <main class="wrap">
     <p class="intro">Pick a guide to see its paint list, phases and steps. Paints convert to the brand you choose, and anything you own in Paint Rack is marked.</p>
     <div class="grid" id="grid" aria-live="polite"></div>
+    <section class="diy" id="diy" hidden>
+      <h2>DIY paints</h2>
+      <p class="intro">Home-made effects, washes and ground mixes. Guides link to these where one can stand in for a bought paint.</p>
+      <div id="recipes"></div>
+    </section>
   </main>
-  <script>
+  <script type="module">
+    import { RECIPE_CATEGORIES } from "./recipe-categories.js";
+
     const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-    /** Fetches the list of sets. @created Claude (claude-opus-5-5), 2026-12-16 */
-    async function loadIndex() {
-      const r = await fetch("sets/index.json", { cache: "no-cache" });
+    /** Fetches the list of sets or recipes. @created Claude (claude-opus-5-5), 2026-12-16 */
+    async function loadIndex(folder) {
+      const r = await fetch(`${folder}/index.json`, { cache: "no-cache" });
       if (!r.ok) throw new Error(r.status);
       return r.json();
     }
@@ -66,7 +76,27 @@
       }).join("");
     }
 
-    loadIndex().then(renderCards).catch(() => {
+    /** One grid of recipe cards per category that has any. @created Claude (claude-opus-5-5), 2026-12-20 */
+    function renderRecipes(list) {
+      document.getElementById("recipes").innerHTML = Object.entries(RECIPE_CATEGORIES).map(([id, label]) => {
+        const cards = list.filter(r => r.category === id).map(r => `<a class="card set" href="recipe.html?recipe=${encodeURIComponent(r.slug)}">
+          <div class="cover">${r.cover ? `<img src="recipes/${esc(r.slug)}/${esc(r.cover)}" alt="" loading="lazy">` : `<div class="swatch-card"><div class="sw result"><span style="background-color:#${esc(r.hex)}"></span></div></div>`}</div>
+          <div class="set-body">
+            <span class="set-title">${esc(r.title)}</span>
+            <span class="set-meta">${esc(r.summary)}</span>
+            ${r.credit ? `<span class="set-meta">${esc(r.credit)}</span>` : ""}
+          </div>
+        </a>`).join("");
+        return cards ? `<h3>${esc(label)}</h3><div class="grid">${cards}</div>` : "";
+      }).join("");
+      document.getElementById("diy").hidden = !list.length;
+    }
+
+    loadIndex("recipes").then(renderRecipes).catch(() => {
+      document.getElementById("recipes").innerHTML = '<p class="empty">Couldn\'t load the recipes. Reload to try again.</p>';
+      document.getElementById("diy").hidden = false;
+    });
+    loadIndex("sets").then(renderCards).catch(() => {
       document.getElementById("grid").innerHTML = '<p class="empty">Couldn\'t load the guides. Reload to try again.</p>';
     });
   </script>

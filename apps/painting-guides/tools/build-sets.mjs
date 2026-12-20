@@ -1,9 +1,10 @@
 // Created by Claude (claude-opus-5-5)
 // Date: 2026-12-16
 //
-// Validates every instruction set under apps/painting-guides/sets/ and writes sets/index.json for the directory page.
-//   node apps/painting-guides/tools/build-sets.mjs           validate and write the index
-//   node apps/painting-guides/tools/build-sets.mjs --check   validate only; exit 1 when a set is invalid or the index is stale
+// Validates every instruction set under apps/painting-guides/sets/ and every DIY recipe under recipes/, and writes
+// sets/index.json and recipes/index.json for the pages.
+//   node apps/painting-guides/tools/build-sets.mjs           validate and write both indexes
+//   node apps/painting-guides/tools/build-sets.mjs --check   validate only; exit 1 when something is invalid or an index is stale
 // Images are found by name, never listed: Images/cover.webp and Images/<phase>.<step>.webp (for example Images/2.3.webp).
 
 import { readFileSync, writeFileSync, readdirSync, existsSync, realpathSync } from "node:fs";
@@ -12,10 +13,12 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { parseCatalog } from "../paint-match.js";
 import { TECHNIQUES } from "../techniques.js";
+import { RECIPE_CATEGORIES } from "../recipe-categories.js";
 
 const here = dirname(fileURLToPath(import.meta.url));
 export const APP_DIR = join(here, "..");
 export const SETS_DIR = join(APP_DIR, "sets");
+export const RECIPES_DIR = join(APP_DIR, "recipes");
 export const CATALOG_PATH = join(APP_DIR, "..", "warhammer-paint", "paints.js");
 
 const HEX = /^[0-9A-F]{6}$/;
@@ -37,12 +40,21 @@ const optStr = v => v == null || typeof v === "string";
 const optSec = v => v == null || (Number.isInteger(v) && v >= 0);
 const strList = v => v == null || (Array.isArray(v) && v.every(str));
 
+/** Checks the optional video or article a set or recipe comes from. @created Claude (claude-opus-5-5), 2026-12-20 */
+function checkSource(source, need) {
+  if (source == null) return;
+  need(isObj(source) && str(source.credit) && str(source.title), "source needs credit and title");
+  need(source.url == null || /^https?:\/\//i.test(source.url), "source.url must start with http:// or https://");
+  need(!source.timecodes || str(source.url), "source.timecodes needs source.url");
+  need(optStr(source.length), "source.length: text such as 10:29");
+}
+
 /**
  * Checks one set folder. Errors make the set unusable; warnings (missing images, unused paints) don't.
- * `catalog` is the parsed Paint Rack catalogue, used to confirm every paint id exists.
+ * `catalog` is the parsed Paint Rack catalogue, used to confirm every paint id exists; `recipeSlugs` are the DIY recipes a paint can link.
  * @created Claude (claude-opus-5-5), 2026-12-16
  */
-export function validateSet(dir, catalog) {
+export function validateSet(dir, catalog, recipeSlugs = []) {
   const errors = [], warnings = [];
   const need = (ok, msg) => { if (!ok) errors.push(msg); };
   const slug = basename(dir);
@@ -55,12 +67,7 @@ export function validateSet(dir, catalog) {
 
   need(str(g.title), "title is required");
   need(optStr(g.model), "model: text");
-  if (g.source != null) {
-    need(isObj(g.source) && str(g.source.credit) && str(g.source.title), "source needs credit and title");
-    need(g.source?.url == null || /^https?:\/\//i.test(g.source.url), "source.url must start with http:// or https://");
-    need(!g.source?.timecodes || str(g.source.url), "source.timecodes needs source.url");
-    need(optStr(g.source?.length), "source.length: text such as 10:29");
-  }
+  checkSource(g.source, need);
   const timed = !!(g.source && g.source.timecodes);
   const brands = new Set(catalog.map(p => p.brand));
   need(g.suggestedBrand == null || brands.has(g.suggestedBrand), `suggestedBrand: one of ${[...brands].join(", ")}`);
@@ -76,6 +83,7 @@ export function validateSet(dir, catalog) {
     need(p.id === null || (typeof p.id === "string" && ids.has(p.id)), `paints.${k}.id: "${p.id}" is not in Paint Rack's catalogue (use null for an off-catalogue paint)`);
     need(p.pick == null || (g.suggestedBrand != null && p.id !== null && ids.has(p.pick)), `paints.${k}.pick: a catalogue id, on a paint with an id, in a set with a suggestedBrand`);
     need(p.brand == null || (p.id === null && str(p.brand)), `paints.${k}.brand: text, only on an off-catalogue paint`);
+    need(p.recipe == null || recipeSlugs.includes(p.recipe), `paints.${k}.recipe: "${p.recipe}" is not a folder in recipes/`);
     need(p.metal == null || typeof p.metal === "boolean", `paints.${k}.metal: true or false`);
   }
 
@@ -132,22 +140,104 @@ function summarize(slug, g, hasCover) {
   };
 }
 
+const foldersIn = dir => existsSync(dir) ? readdirSync(dir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name) : [];
+// Plain code-point order, so an index is the same on every machine and locale.
+const byTitle = (a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0);
+
 /**
- * Validates every set folder in `setsDir` and returns the directory index, sorted by title, with every problem found.
+ * Checks one recipe folder. Ingredients are either another recipe (`recipe`) or a named item, which may be a catalogue paint (`id`).
+ * @created Claude (claude-opus-5-5), 2026-12-20
+ */
+export function validateRecipe(dir, catalog, recipeSlugs) {
+  const errors = [];
+  const need = (ok, msg) => { if (!ok) errors.push(msg); };
+  const slug = basename(dir);
+  need(SLUG.test(slug), `folder name "${slug}": lowercase letters, digits and single dashes`);
+
+  let g;
+  try { g = JSON.parse(readFileSync(join(dir, "recipe.json"), "utf8")); }
+  catch (e) { return { errors: [`recipe.json: ${e.message}`], recipe: null }; }
+  if (!isObj(g)) return { errors: ["recipe.json: must be an object"], recipe: null };
+
+  need(str(g.title) && str(g.summary), "title and summary are required");
+  need(typeof g.category === "string" && Object.hasOwn(RECIPE_CATEGORIES, g.category), `category: one of ${Object.keys(RECIPE_CATEGORIES).join(", ")}`);
+  need(typeof g.hex === "string" && HEX.test(g.hex), "hex: the result's colour, 6-digit upper-case hex without #");
+  need(optStr(g.replaces), "replaces: text, the bought paint this stands in for");
+  need(optStr(g.note), "note: text");
+  checkSource(g.source, need);
+  const timed = !!g.source?.timecodes;
+
+  const ids = new Set(catalog.map(p => p.id));
+  need(Array.isArray(g.ingredients) && g.ingredients.length > 0, "ingredients: at least one");
+  (Array.isArray(g.ingredients) ? g.ingredients : []).forEach((x, i) => {
+    const at = `ingredients[${i}]`;
+    if (!isObj(x)) { errors.push(`${at}: must be an object`); return; }
+    if (x.recipe != null) need(recipeSlugs.includes(x.recipe), `${at}.recipe: "${x.recipe}" is not a folder in recipes/`);
+    else need(str(x.name), `${at}: name or recipe is required`);
+    need(x.id == null || ids.has(x.id), `${at}.id: "${x.id}" is not in Paint Rack's catalogue (leave it out for anything else)`);
+    need(x.hex == null || (typeof x.hex === "string" && HEX.test(x.hex)), `${at}.hex: 6-digit upper-case hex without #`);
+    need(optStr(x.amount) && optStr(x.note), `${at}: amount and note are text`);
+    need(x.optional == null || typeof x.optional === "boolean", `${at}.optional: true or false`);
+  });
+
+  for (const part of ["make", "apply"]) {
+    need(Array.isArray(g[part]) && g[part].length > 0, `${part}: at least one step`);
+    (Array.isArray(g[part]) ? g[part] : []).forEach((s, i) => {
+      const at = `${part}[${i}]`;
+      if (!isObj(s)) { errors.push(`${at}: must be an object`); return; }
+      need(str(s.title), `${at}: title is required`);
+      need(optSec(s.t) && (timed || s.t == null), `${at}: t is whole seconds and needs source.timecodes`);
+      need(strList(s.tips), `${at}: tips is a list of text`);
+      need(optStr(s.note), `${at}: note is text`);
+    });
+  }
+  return { errors, recipe: g, hasCover: existsSync(join(dir, "Images", "cover.webp")) };
+}
+
+const subRecipes = g => [...new Set(g.ingredients.map(x => x.recipe).filter(Boolean))];
+
+/**
+ * Validates every recipe folder, rejects recipes that contain themselves, and returns the recipe index sorted by title.
+ * `sets` is the `sets` list from buildIndex; it fills each recipe's `guides` (which guides use it, and on which steps).
+ * @created Claude (claude-opus-5-5), 2026-12-20
+ */
+export function buildRecipeIndex(recipesDir, catalog, sets = []) {
+  const problems = [], valid = new Map();
+  const slugs = foldersIn(recipesDir);
+  for (const slug of slugs) {
+    const r = validateRecipe(join(recipesDir, slug), catalog, slugs);
+    for (const e of r.errors) problems.push({ level: "error", set: `recipes/${slug}`, msg: e });
+    if (!r.errors.length) valid.set(slug, r);
+  }
+  const reaches = (from, target, seen = new Set()) => valid.has(from) && subRecipes(valid.get(from).recipe).some(s => s === target || (!seen.has(s) && reaches(s, target, seen.add(s))));
+  for (const slug of valid.keys()) if (reaches(slug, slug)) problems.push({ level: "error", set: `recipes/${slug}`, msg: "contains itself through its ingredients" });
+
+  const index = [...valid].map(([slug, { recipe: g, hasCover }]) => ({
+    slug, title: g.title, category: g.category, summary: g.summary, hex: g.hex,
+    cover: hasCover ? "Images/cover.webp" : null, credit: g.source?.credit || null,
+    recipes: [...valid].filter(([, o]) => subRecipes(o.recipe).includes(slug)).map(([s]) => s).sort(),
+    guides: sets.map(({ slug: set, set: s }) => ({
+      slug: set, title: s.title,
+      steps: s.phases.flatMap((ph, pi) => ph.steps.map((st, si) => st.paints.some(k => s.paints[k].recipe === slug) ? `${pi + 1}.${si + 1}` : null)).filter(Boolean)
+    })).filter(u => u.steps.length).sort(byTitle)
+  })).sort(byTitle);
+  return { index, problems };
+}
+
+/**
+ * Validates every set folder in `setsDir` and returns the directory index, sorted by title, the valid sets themselves, and every problem found.
  * @created Claude (claude-opus-5-5), 2026-12-16
  */
-export function buildIndex(setsDir, catalog) {
-  const index = [], problems = [];
-  const dirs = existsSync(setsDir) ? readdirSync(setsDir, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name) : [];
-  for (const d of dirs) {
-    const r = validateSet(join(setsDir, d), catalog);
+export function buildIndex(setsDir, catalog, recipeSlugs = []) {
+  const index = [], sets = [], problems = [];
+  for (const d of foldersIn(setsDir)) {
+    const r = validateSet(join(setsDir, d), catalog, recipeSlugs);
     for (const e of r.errors) problems.push({ level: "error", set: d, msg: e });
     for (const w of r.warnings) problems.push({ level: "warning", set: d, msg: w });
-    if (!r.errors.length) index.push(summarize(d, r.set, r.hasCover));
+    if (!r.errors.length) { index.push(summarize(d, r.set, r.hasCover)); sets.push({ slug: d, set: r.set }); }
   }
-  // Plain code-point order, so the index is the same on every machine and locale.
-  index.sort((a, b) => (a.title < b.title ? -1 : a.title > b.title ? 1 : 0));
-  return { index, problems };
+  index.sort(byTitle);
+  return { index, sets, problems };
 }
 
 export const serialize = index => JSON.stringify(index, null, 2) + "\n";
@@ -156,16 +246,21 @@ export const serialize = index => JSON.stringify(index, null, 2) + "\n";
 const isMain = () => { try { return realpathSync(fileURLToPath(import.meta.url)) === realpathSync(process.argv[1]); } catch { return false; } };
 if (isMain()) {
   const check = process.argv.includes("--check");
-  const { index, problems } = buildIndex(SETS_DIR, loadCatalog());
+  const catalog = loadCatalog();
+  const guides = buildIndex(SETS_DIR, catalog, foldersIn(RECIPES_DIR));
+  const recipes = buildRecipeIndex(RECIPES_DIR, catalog, guides.sets);
+  const problems = [...guides.problems, ...recipes.problems];
+  const outputs = [["sets", SETS_DIR, guides.index], ["recipes", RECIPES_DIR, recipes.index]].map(([name, dir, index]) => ({ name, out: join(dir, "index.json"), index }));
   for (const p of problems) console[p.level === "error" ? "error" : "warn"](`${p.level}: ${p.set}: ${p.msg}`);
-  const out = join(SETS_DIR, "index.json");
   const failed = problems.some(p => p.level === "error");
   if (check) {
-    const stale = !existsSync(out) || readFileSync(out, "utf8").replace(/\r\n/g, "\n") !== serialize(index);
-    if (stale) console.error("error: sets/index.json is out of date. Run: node apps/painting-guides/tools/build-sets.mjs");
-    process.exit(failed || stale ? 1 : 0);
+    const stale = outputs.filter(({ out, index }) => !existsSync(out) || readFileSync(out, "utf8").replace(/\r\n/g, "\n") !== serialize(index));
+    for (const { name } of stale) console.error(`error: ${name}/index.json is out of date. Run: node apps/painting-guides/tools/build-sets.mjs`);
+    process.exit(failed || stale.length ? 1 : 0);
   }
   if (failed) process.exit(1);
-  writeFileSync(out, serialize(index));
-  console.log(`Wrote ${out}: ${index.length} set${index.length === 1 ? "" : "s"}`);
+  for (const { name, out, index } of outputs) {
+    writeFileSync(out, serialize(index));
+    console.log(`Wrote ${out}: ${index.length} ${index.length === 1 ? name.slice(0, -1) : name}`);
+  }
 }
