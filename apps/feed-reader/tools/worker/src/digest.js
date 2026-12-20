@@ -1,9 +1,10 @@
 // Created by Claude (claude-opus-5-5)
 // Date: 2026-12-17
 
-// Writes a themed catch-up digest of unread items with Claude.
+// Writes a themed catch-up digest of unread items, with fixed rules or with Claude.
 
 import Anthropic from '@anthropic-ai/sdk';
+import { buildAutoDigest } from './digest-auto.js';
 import { addImages, itemImage } from './digest-images.js';
 import { HttpError } from './http.js';
 import { decodeEntities } from './parse.js';
@@ -75,6 +76,22 @@ export async function saveExternalDigest(env, body, now) {
 }
 
 /**
+ * Builds a digest of the newest unread items with fixed rules, without calling Claude, and stores it.
+ * @created Claude (claude-opus-5-5), 2026-12-20
+ */
+export async function createAutoDigest(env, now) {
+  const items = await unreadForDigest(env);
+  return storeDigest(env, items, buildAutoDigest(items), now);
+}
+
+async function storeDigest(env, items, text, now) {
+  const markdown = addImages(text, items);
+  const itemIds = items.map((item) => item.id);
+  const id = await store.addDigest(env.DB, itemIds, markdown, now);
+  return { id, created: now.toISOString(), itemIds, markdown };
+}
+
+/**
  * Sends the newest unread items to Claude and stores the resulting digest.
  * @created Claude (claude-opus-5-5), 2026-12-17
  */
@@ -99,8 +116,5 @@ export async function createDigest(env, fetchFn, now) {
   if (response.stop_reason === 'refusal') throw new HttpError(502, 'Claude declined to write this digest');
 
   const text = response.content.filter((block) => block.type === 'text').map((block) => block.text).join('\n').trim();
-  const markdown = addImages(text, items);
-  const itemIds = items.map((item) => item.id);
-  const id = await store.addDigest(env.DB, itemIds, markdown, now);
-  return { id, created: now.toISOString(), itemIds, markdown };
+  return storeDigest(env, items, text, now);
 }

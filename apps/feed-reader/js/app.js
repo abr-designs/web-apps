@@ -23,13 +23,11 @@ const state = {
   expanded: new Set(),
   readLocally: new Set(),
   pendingRead: new Set(),
-  seen: new Set(),
 };
 
 let api = null;
 let flushTimer = null;
 let toastTimer = null;
-let observer = null;
 
 // ---------- helpers ----------
 
@@ -112,7 +110,7 @@ function queueRead(id) {
   state.pendingRead.add(id);
   document.querySelector(`[data-id="${id}"]`)?.classList.add('is-read');
   updateUnreadCount();
-  // A fixed window: reads go out at most READ_FLUSH_MS after the first one, even while scrolling continues.
+  // A fixed window: reads go out at most READ_FLUSH_MS after the first one, however many follow.
   if (!flushTimer) {
     flushTimer = setTimeout(() => {
       flushTimer = null;
@@ -147,21 +145,6 @@ async function undoRead(batch) {
   if (!result) return;
   for (const id of result.ids) state.readLocally.delete(id);
   await loadTab();
-}
-
-function watchRows() {
-  observer?.disconnect();
-  if (state.tab !== 'unread') return;
-  observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const id = Number(entry.target.dataset.id);
-      // Seen means fully on screen, or filling most of the screen for a row taller than it.
-      const fillsView = entry.rootBounds && entry.intersectionRect.height >= entry.rootBounds.height * 0.8;
-      if (entry.intersectionRatio >= 0.99 || fillsView) state.seen.add(id);
-      else if (!entry.isIntersecting && state.seen.has(id) && entry.boundingClientRect.bottom <= (entry.rootBounds?.top ?? 60)) queueRead(id);
-    }
-  }, { rootMargin: '-60px 0px 0px 0px', threshold: [0, 0.8, 0.99] });
-  for (const row of $('list').children) observer.observe(row);
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -274,6 +257,7 @@ function updateUnreadCount() {
   if (state.tab !== 'unread') return;
   const unread = state.items.filter((i) => !state.readLocally.has(i.id)).length;
   $('count-unread').textContent = unread ? `· ${unread}` : '';
+  $('btn-make-digest').textContent = unread ? `Make digest (${unread})` : 'Make digest';
   $('btn-summarize').textContent = unread ? `Summarize unread (${unread})` : 'Summarize unread';
   $('btn-copy-prompt').textContent = unread ? `Copy for Claude (${unread})` : 'Copy for Claude';
 }
@@ -316,11 +300,7 @@ function renderReader() {
 
 function render() {
   renderReader();
-  if (state.edition) {
-    // Rows hidden behind the edition must not count as scrolled past.
-    observer?.disconnect();
-    return;
-  }
+  if (state.edition) return;
   for (const tab of document.querySelectorAll('[data-tab]')) tab.setAttribute('aria-selected', String(tab.dataset.tab === state.tab));
   renderDigestPanel();
   renderSources();
@@ -343,7 +323,6 @@ function render() {
   for (const item of items) list.append(renderItem(item));
   $('empty').hidden = items.length > 0;
   $('empty').textContent = { unread: 'You’re all caught up.', saved: 'Save an article to keep it here for later.', read: 'Items you read show up here.' }[state.tab];
-  watchRows();
 }
 
 // ---------- data ----------
@@ -360,7 +339,6 @@ async function loadTab() {
     if (!data || state.tab !== tab) return;
     state.items = data.items;
     state.expanded.clear();
-    state.seen.clear();
     if (tab === 'unread') {
       state.readLocally.clear();
       writeCache('unread', data.items);
@@ -424,16 +402,19 @@ async function markDigestRead(digest) {
   await flushReads();
 }
 
-$('btn-summarize').addEventListener('click', async () => {
-  await flushReads();
-  const button = $('btn-summarize');
+/** Asks the Worker for a digest of the unread items and opens it. @created Claude (claude-opus-5-5), 2026-12-20 */
+async function requestDigest(button, path) {
   button.disabled = true;
   button.textContent = 'Writing digest…';
-  const digest = await call(() => api.post('/digest'));
+  await flushReads();
+  const digest = await call(() => api.post(path));
   button.disabled = false;
   if (!digest) return updateUnreadCount();
   await showDigest(digest);
-});
+}
+
+$('btn-make-digest').addEventListener('click', (event) => requestDigest(event.currentTarget, '/digest/auto'));
+$('btn-summarize').addEventListener('click', (event) => requestDigest(event.currentTarget, '/digest'));
 
 function pendingDigest() {
   try {
@@ -455,7 +436,7 @@ async function showDigest(digest) {
 }
 
 $('btn-copy-prompt').addEventListener('click', async () => {
-  // Pending reads are stored first, so the prompt leaves out items just scrolled past.
+  // Pending reads are stored first, so the prompt leaves out items just opened.
   const request = flushReads().then(() => call(() => api.get('/digest/prompt')));
   let copied = false;
   try {

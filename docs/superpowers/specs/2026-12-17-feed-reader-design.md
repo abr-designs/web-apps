@@ -14,7 +14,7 @@ Feeder, the reader it replaces, showed almost no media for 80 Level articles, wh
 ## Goals
 
 - One feed of items from all sources, newest first, filterable by source.
-- An item is read once it is opened or scrolled past. Read items never reappear on any device, even if a feed re-publishes them with a new date.
+- An item is read once it is opened, or once a digest covering it is opened. Scrolling past an item leaves it unread (changed 2026-12-20). Read items never reappear on any device, even if a feed re-publishes them with a new date.
 - Undo for a mark-read, from the toast that reports it, and a Read tab to find read items again.
 - Save an item. A saved item keeps its title, text, media URLs, and link after the feed drops it. It has an optional note and can be exported as Markdown.
 - 80 Level items show every image, GIF, and embedded video from the article page.
@@ -93,6 +93,39 @@ Status: approved 2026-12-20.
 
 **Release:** the Worker needs a redeploy for the new prompt and images; the page change reaches GitHub Pages after the merge.
 
+## Scripted digests (amendment, 2026-12-20)
+
+Status: approved 2026-12-20.
+
+**Why:** writing a digest needs an agent or a copy and paste through Claude every time. The user wants a script to do it.
+
+**Goal:** one button turns everything unread into a front page within seconds, with no AI, cost or pasting. **Anti-goals:** text the sources did not write, a page flooded by one game's guides. **Non-goals:** a written intro or analysis, daily automatic editions, changing the front page layout.
+
+**Approaches considered:**
+
+1. A script in the Worker (picked). Free, instant and works from the phone. It reuses the text each site sends, so there is no intro or "why it matters", and fixed rules sometimes merge or sort a story wrongly.
+2. Claude Code run on a schedule on the PC. Keeps the written text, but still uses an agent and the Claude plan, and only runs while the PC is on.
+
+**How it works:** `POST /digest/auto` takes the same unread items as the other routes (newest 200), builds the Markdown in the existing digest format, adds pictures and saves it. The front page and the Digests tab need no change.
+
+**Rules:**
+
+- **Merge:** items from different sources, published within three days of each other, become one story when they share enough uncommon words. The story uses the headline and summary of the item that has a summary, and links every source.
+- **Story text:** the site's own summary as plain text, cut at a sentence end near 300 characters. Feed boilerplate such as "(Feed generated with FetchRSS)" is removed.
+- **Lead story:** the story covered by the most sources that has a summary and a picture; the newest wins a tie.
+- **Sections:** keywords in the headline first, then the source's usual section (80 Level to Art and demos, Catlike Coding and GDC to Unity and tech, itch.io to Releases, Game Developer to Industry news), then Other. Each section holds up to 8 stories, most-covered first, then newest.
+- **In brief:** headline-only stories (all of VGC) and any beyond the 8 per section, one linked line each.
+- **Guides:** walkthroughs, location guides and mission lists become one In brief line with a count, such as "43 guides and walkthroughs". They stay in the Read tab.
+- **Broken titles:** a title that is only a web address (IGN) becomes a headline made from the words in the address. An item titled the same as its source is left out.
+
+**Checked against the live database (2026-12-20, all 191 stored items):** 43 items were guides, all for GTA 6. A trial of the merge rule joined the matching stories about the 007 sequel, the Ubisoft layoffs, the Nintendo eShop rules and others, and wrongly joined one pair: two different protests at The Game Awards.
+
+**Page:** the Unread tab's main button becomes **Make digest (N)**. Copy for Claude stays beside it as the plain secondary button, for when a written digest is wanted. `/feed-digest` and the API-key button are unchanged.
+
+**Left to the builder:** the keyword lists, the merge threshold, and tests for each rule.
+
+**Release:** the Worker needs a redeploy; the page change shows on the pull request preview after a push.
+
 ## Data (D1)
 
 - `feeds`: id, title, url (unique), site_url, enabled (kept in the schema, unused: every feed is fetched), last_fetched, last_error.
@@ -105,7 +138,7 @@ Status: approved 2026-12-20.
 
 ## API
 
-`GET /items?state=unread|read|saved&feed=`, `POST /items/read` (up to 1000 ids, returning a `batch` id; or `undo` with that batch id), `POST /items/:id/save` (with note), `DELETE /items/:id/save`, `GET|POST|DELETE /feeds`, `POST /feeds/import` (OPML), `POST /refresh` (manual fetch now), `GET /digests`, `POST /digest`.
+`GET /items?state=unread|read|saved&feed=`, `POST /items/read` (up to 1000 ids, returning a `batch` id; or `undo` with that batch id), `POST /items/:id/save` (with note), `DELETE /items/:id/save`, `GET|POST|DELETE /feeds`, `POST /feeds/import` (OPML), `POST /refresh` (manual fetch now), `GET /digests`, `POST /digests` (save one written elsewhere), `POST /digest/auto` (scripted), `POST /digest` (Claude API), `GET /digest/prompt`.
 
 ## Initial feeds
 
@@ -134,4 +167,4 @@ Layout: C, digest-first list. Header with sources drawer button, title, refresh,
 
 ## Left to the builder
 
-D1 schema details and indexes, the digest prompt wording and theme grouping, HTML sanitising of feed content, scroll-past detection thresholds, and Worker tests.
+D1 schema details and indexes, the digest prompt wording and theme grouping, HTML sanitising of feed content, and Worker tests.

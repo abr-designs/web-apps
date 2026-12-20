@@ -7,7 +7,7 @@ import { HttpError, corsHeaders, isAuthorized, json } from './http.js';
 import * as store from './store.js';
 import { refreshAll } from './fetcher.js';
 import { parseOpml } from './opml.js';
-import { createDigest, digestPrompt, saveExternalDigest } from './digest.js';
+import { createAutoDigest, createDigest, digestPrompt, saveExternalDigest } from './digest.js';
 
 const MAX_READ_IDS = 1000;
 
@@ -65,6 +65,7 @@ const ROUTES = [
   ['GET', /^\/config$/, async ({ env }) => ({ claudeApi: Boolean(env.ANTHROPIC_API_KEY) })],
   ['GET', /^\/digest\/prompt$/, async ({ env }) => digestPrompt(env)],
   ['POST', /^\/digests$/, async ({ env, body, now }) => [201, await saveExternalDigest(env, body, now)]],
+  ['POST', /^\/digest\/auto$/, async ({ env, now }) => [201, await createAutoDigest(env, now)]],
   ['POST', /^\/digest$/, async ({ env, fetchFn, now }) => createDigest(env, fetchFn, now)],
   ['POST', /^\/refresh$/, async ({ env, fetchFn, now }) => refreshAll(env, fetchFn, now)],
   ['DELETE', /^\/feeds\/(\d+)$/, async ({ env, params }) => {
