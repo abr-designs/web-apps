@@ -8,6 +8,7 @@
 import { compactImage } from './items.mjs';
 
 const RESULT_LIMIT = 8;
+const TIMEOUT_MS = 10000;
 
 export class LookupError extends Error {
   /** @param {'unsupported-link'|'not-found'|'network'} code @created Claude (claude-opus-5-5) — 2026-12-21 */
@@ -43,10 +44,10 @@ export function parseSteamUrl(text) {
 }
 
 /** Fetches JSON, turning any failure into LookupError('network'). @created Claude (claude-opus-5-5) — 2026-12-21 */
-async function getJson(url, fetchImpl) {
+async function getJson(url, fetchImpl, timeoutMs = TIMEOUT_MS) {
   let response;
   try {
-    response = await fetchImpl(url);
+    response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new LookupError('network');
   }
@@ -65,11 +66,11 @@ export function mapSpotifyOembed(json, { type, id }) {
 }
 
 /** Looks up a pasted Spotify link through oEmbed. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export async function lookupSpotify(text, fetchImpl = fetch) {
+export async function lookupSpotify(text, fetchImpl = fetch, { timeoutMs } = {}) {
   const parsed = parseSpotifyUrl(text);
   if (!parsed) throw new LookupError('unsupported-link');
   const canonical = `https://open.spotify.com/${parsed.type}/${parsed.id}`;
-  const json = await getJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(canonical)}`, fetchImpl);
+  const json = await getJson(`https://open.spotify.com/oembed?url=${encodeURIComponent(canonical)}`, fetchImpl, timeoutMs);
   const item = mapSpotifyOembed(json, parsed);
   if (!item.title) throw new LookupError('not-found');
   return item;
@@ -108,12 +109,12 @@ export function mapWikipedia(json, kind) {
 }
 
 /** Searches Wikipedia for movies or shows by title. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export async function searchScreen(term, kind, fetchImpl = fetch) {
+export async function searchScreen(term, kind, fetchImpl = fetch, { timeoutMs } = {}) {
   const hint = kind === 'show' ? 'TV series' : 'film';
   const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search'
     + `&gsrsearch=${encodeURIComponent(`${term} ${hint}`)}&gsrlimit=12`
     + '&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=500&pilicense=any';
-  return mapWikipedia(await getJson(url, fetchImpl), kind);
+  return mapWikipedia(await getJson(url, fetchImpl, timeoutMs), kind);
 }
 
 /** The movie and show source the editor uses; a TMDB provider can replace it later. */
@@ -130,8 +131,8 @@ export function mapOpenLibrary(json) {
 }
 
 /** Searches Open Library for books by title or author. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export async function searchBooks(term, fetchImpl = fetch) {
+export async function searchBooks(term, fetchImpl = fetch, { timeoutMs } = {}) {
   const url = `https://openlibrary.org/search.json?q=${encodeURIComponent(term)}`
     + `&fields=key,title,author_name,first_publish_year,cover_i&limit=${RESULT_LIMIT}`;
-  return mapOpenLibrary(await getJson(url, fetchImpl));
+  return mapOpenLibrary(await getJson(url, fetchImpl, timeoutMs));
 }

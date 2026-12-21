@@ -48,7 +48,9 @@ export function openAddDialog(kind, { isDuplicate = () => false } = {}) {
     const config = PASTE[kind] || SEARCH[kind];
     const label = el('label', 'field');
     const input = el('input');
-    input.type = PASTE[kind] ? 'url' : 'search';
+    // A text field, so the browser's own URL check doesn't block links pasted without https://.
+    input.type = PASTE[kind] ? 'text' : 'search';
+    if (PASTE[kind]) input.inputMode = 'url';
     input.placeholder = config.placeholder;
     input.autocomplete = 'off';
     input.required = true;
@@ -149,8 +151,17 @@ export function openAddDialog(kind, { isDuplicate = () => false } = {}) {
       event.preventDefault();
       finish(null);
     });
+    // Close on a backdrop click only: the press and release both land outside the dialog box,
+    // so clicks in its padding or a text selection that ends past the field keep it open.
+    const outside = (event) => {
+      const box = dialog.getBoundingClientRect();
+      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
+    };
+    let pressedOutside = false;
+    dialog.addEventListener('pointerdown', (event) => { pressedOutside = event.target === dialog && outside(event); });
     dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) finish(null);
+      if (pressedOutside && event.target === dialog && outside(event)) finish(null);
+      pressedOutside = false;
     });
 
     form.append(heading, label, status, results, buttons);

@@ -7,6 +7,9 @@
 const LIST_KEYS = { v: 'v', name: 'n', year: 'y', title: 't', intro: 'i' };
 const ITEM_KEYS = { kind: 'k', id: 'd', title: 'ti', sub: 's', img: 'im', note: 'no' };
 const KIND_CODES = { song: 's', movie: 'm', show: 't', game: 'g', book: 'b' };
+// A hostile link can be short yet expand hugely; stop reading past this.
+const MAX_DECODED_BYTES = 256 * 1024;
+const MAX_ITEMS = 200;
 const CODE_KINDS = Object.fromEntries(Object.entries(KIND_CODES).map(([k, c]) => [c, k]));
 
 export class CodecError extends Error {
@@ -54,6 +57,30 @@ async function pipeBytes(bytes, transform) {
   return new Uint8Array(await new Response(stream).arrayBuffer());
 }
 
+/** Inflates bytes, giving up once the output passes MAX_DECODED_BYTES. @created Claude (claude-opus-5-5) — 2026-12-21 */
+async function inflateCapped(bytes) {
+  const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();
+  const chunks = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > MAX_DECODED_BYTES) {
+      await reader.cancel();
+      throw new CodecError();
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    out.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return out;
+}
+
 /** Encodes a list into a base64url share payload. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export async function encodeList(list) {
   const wire = toWire(list, LIST_KEYS);
@@ -67,7 +94,7 @@ export async function encodeList(list) {
 export async function decodeList(payload) {
   let wire;
   try {
-    const bytes = await pipeBytes(base64UrlToBytes(payload), new DecompressionStream('deflate-raw'));
+    const bytes = await inflateCapped(base64UrlToBytes(payload));
     wire = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
   } catch {
     throw new CodecError();
@@ -77,6 +104,7 @@ export async function decodeList(payload) {
   list.year = 'y' in wire ? wire.y : '';
   list.ranked = wire.r === 1;
   list.items = wire.it
+    .slice(0, MAX_ITEMS)
     .filter((w) => w && typeof w === 'object')
     .map((w) => ({ ...fromWire(w, ITEM_KEYS), kind: CODE_KINDS[w.k] || '' }));
   return list;

@@ -72,3 +72,14 @@ test('ranked flag round trips and is omitted when off', async () => {
   assert.equal('r' in wire, false);
   assert.equal((await decodeList(await encodeList(sample))).ranked, false);
 });
+
+test('decodeList rejects a payload that expands past the size cap', async () => {
+  const bomb = await deflateRaw({ v: 1, n: ' '.repeat(400 * 1024), it: [] });
+  assert.ok(bomb.length < 4000, 'the hostile link itself is short');
+  await assert.rejects(decodeList(bomb), CodecError);
+});
+
+test('decodeList keeps at most 200 items', async () => {
+  const it = Array.from({ length: 250 }, (_, i) => ({ k: 'g', d: String(i + 1) }));
+  assert.equal((await decodeList(await deflateRaw({ v: 1, it }))).items.length, 200);
+});

@@ -85,3 +85,12 @@ test('searchScreen asks Wikipedia with a kind hint', async () => {
   assert.match(seen, /gsrsearch=Dune%20TV%20series/);
   assert.match(seen, /origin=\*/);
 });
+
+test('a lookup that never answers times out as a network error', async () => {
+  const hanging = (url, { signal } = {}) => new Promise((_, reject) => {
+    signal?.addEventListener('abort', () => reject(signal.reason));
+  });
+  await assert.rejects(searchBooks('dune', hanging, { timeoutMs: 30 }), (e) => e instanceof LookupError && e.code === 'network');
+  await assert.rejects(searchScreen('dune', 'movie', hanging, { timeoutMs: 30 }), (e) => e.code === 'network');
+  await assert.rejects(lookupSpotify('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC', hanging, { timeoutMs: 30 }), (e) => e.code === 'network');
+});
