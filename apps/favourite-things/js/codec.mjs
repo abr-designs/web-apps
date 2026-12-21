@@ -1,0 +1,81 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-21
+
+// Turns a list into a compact, URL-safe share payload and back.
+// Wire format: JSON with short keys, deflate-raw compressed, base64url encoded.
+
+const LIST_KEYS = { v: 'v', name: 'n', year: 'y', title: 't', intro: 'i' };
+const ITEM_KEYS = { kind: 'k', id: 'd', title: 'ti', sub: 's', img: 'im', note: 'no' };
+const KIND_CODES = { song: 's', movie: 'm', show: 't', game: 'g', book: 'b' };
+const CODE_KINDS = Object.fromEntries(Object.entries(KIND_CODES).map(([k, c]) => [c, k]));
+
+export class CodecError extends Error {
+  constructor(message = 'Invalid share payload') {
+    super(message);
+    this.name = 'CodecError';
+  }
+}
+
+/** Copies `source` keys into short wire keys, skipping empty strings. @created Claude (claude-opus-5-5) — 2026-12-21 */
+function toWire(source, keyMap) {
+  const out = {};
+  for (const [full, short] of Object.entries(keyMap)) {
+    const value = source[full];
+    if (value === undefined || value === '') continue;
+    out[short] = value;
+  }
+  return out;
+}
+
+/** Restores full keys from short wire keys, filling missing strings with "". @created Claude (claude-opus-5-5) — 2026-12-21 */
+function fromWire(wire, keyMap) {
+  const out = {};
+  for (const [full, short] of Object.entries(keyMap)) out[full] = short in wire ? wire[short] : '';
+  return out;
+}
+
+/** @created Claude (claude-opus-5-5) — 2026-12-21 */
+function bytesToBase64Url(bytes) {
+  let binary = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+/** @created Claude (claude-opus-5-5) — 2026-12-21 */
+function base64UrlToBytes(text) {
+  if (!/^[A-Za-z0-9_-]+$/.test(text)) throw new CodecError();
+  const binary = atob(text.replace(/-/g, '+').replace(/_/g, '/'));
+  return Uint8Array.from(binary, (c) => c.charCodeAt(0));
+}
+
+/** @created Claude (claude-opus-5-5) — 2026-12-21 */
+async function pipeBytes(bytes, transform) {
+  const stream = new Blob([bytes]).stream().pipeThrough(transform);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/** Encodes a list into a base64url share payload. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export async function encodeList(list) {
+  const wire = toWire(list, LIST_KEYS);
+  wire.it = (list.items || []).map((item) => toWire({ ...item, kind: KIND_CODES[item.kind] }, ITEM_KEYS));
+  const json = new TextEncoder().encode(JSON.stringify(wire));
+  return bytesToBase64Url(await pipeBytes(json, new CompressionStream('deflate-raw')));
+}
+
+/** Decodes a share payload into a raw (unsanitised) list; throws CodecError on any bad input. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export async function decodeList(payload) {
+  let wire;
+  try {
+    const bytes = await pipeBytes(base64UrlToBytes(payload), new DecompressionStream('deflate-raw'));
+    wire = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+  } catch {
+    throw new CodecError();
+  }
+  if (!wire || typeof wire !== 'object' || wire.v !== 1 || !Array.isArray(wire.it)) throw new CodecError();
+  const list = fromWire(wire, LIST_KEYS);
+  list.year = 'y' in wire ? wire.y : '';
+  list.items = wire.it
+    .filter((w) => w && typeof w === 'object')
+    .map((w) => ({ ...fromWire(w, ITEM_KEYS), kind: CODE_KINDS[w.k] || '' }));
+  return list;
+}

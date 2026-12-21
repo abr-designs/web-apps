@@ -1,3 +1,8 @@
+---
+created_by: Claude (claude-opus-5-5)
+date: 2026-12-21
+---
+
 # Favourite Things design
 
 ## Intent
