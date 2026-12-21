@@ -1,0 +1,221 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-21
+
+// The editor: header fields, a shelf per category with editable cards, autosave,
+// and the Share and Preview actions.
+
+import { encodeList } from './codec.mjs';
+import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
+import { loadDraft, saveDraft } from './draft.mjs';
+import { el, renderArt } from './cards.mjs';
+import { openAddDialog } from './addDialog.mjs';
+
+const LONG_LINK = 4000;
+const UNDO_MS = 5000;
+const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Subtitle (optional)', book: 'Author' };
+const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
+
+let toastTimer = 0;
+
+/** Shows a message at the bottom of the page, with an optional action button. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function showToast(text, { action = null, duration = 3000 } = {}) {
+  const toast = document.getElementById('toast');
+  toast.replaceChildren(document.createTextNode(text));
+  if (action) {
+    const button = el('button', '', action.label);
+    button.type = 'button';
+    button.addEventListener('click', () => {
+      action.run();
+      toast.classList.remove('is-visible');
+    });
+    toast.append(button);
+  }
+  toast.classList.add('is-visible');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('is-visible'), duration);
+}
+
+/** Builds a labelled text field bound to a getter and setter. @created Claude (claude-opus-5-5) — 2026-12-21 */
+function textField(labelText, { value, max, placeholder = '', multiline = false, onInput }) {
+  const label = el('label', 'field');
+  const input = el(multiline ? 'textarea' : 'input');
+  input.value = value;
+  input.maxLength = max;
+  input.placeholder = placeholder;
+  if (multiline) input.rows = 3;
+  input.addEventListener('input', () => onInput(input.value));
+  label.append(el('span', 'field-label', labelText), input);
+  return { label, input };
+}
+
+/** Copies text to the clipboard, falling back to a selectable field. @created Claude (claude-opus-5-5) — 2026-12-21 */
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const dialog = el('dialog', 'add-dialog');
+    const field = el('input');
+    field.readOnly = true;
+    field.value = text;
+    const close = el('button', 'button', 'Done');
+    close.type = 'button';
+    close.addEventListener('click', () => { dialog.close(); dialog.remove(); });
+    dialog.append(el('h2', 'add-title', 'Copy your link'), field, close);
+    document.body.append(dialog);
+    dialog.showModal();
+    field.select();
+    return false;
+  }
+}
+
+/** Renders the editor for the person's own draft. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function renderEditor(root, actions) {
+  const list = loadDraft();
+  let warnedSave = false;
+  const heroTitle = el('h1', 'hero-title');
+
+  const save = () => {
+    heroTitle.textContent = headerTitle(list);
+    if (!saveDraft(list) && !warnedSave) {
+      warnedSave = true;
+      showToast("Changes can't be saved in this browser. Your list still works until you close the tab.", { duration: 6000 });
+    }
+  };
+
+  const shareUrl = async () => `${location.origin}${location.pathname}#d=${await encodeList(list)}`;
+
+  const share = el('button', 'button button-primary', 'Share');
+  share.type = 'button';
+  share.addEventListener('click', async () => {
+    if (list.items.length === 0) {
+      showToast('Add something first, then you can share your list.');
+      return;
+    }
+    const url = await shareUrl();
+    const copied = await copyText(url);
+    const long = url.length > LONG_LINK ? ' This link is long. Some chat apps cut long links, so try it before sending.' : '';
+    if (copied) showToast(`Link copied.${long}`, { duration: long ? 6000 : 3000 });
+    else if (long) showToast(long.trim(), { duration: 6000 });
+  });
+  const preview = el('button', 'button', 'Preview');
+  preview.type = 'button';
+  preview.addEventListener('click', async () => {
+    if (list.items.length === 0) {
+      showToast('Add something first, then you can share your list.');
+      return;
+    }
+    window.open(await shareUrl(), '_blank', 'noopener');
+  });
+  actions.replaceChildren(preview, share);
+
+  // Header
+  const hero = el('section', 'hero');
+  hero.append(heroTitle);
+  const fields = el('div', 'header-fields');
+  const name = textField('Your name', { value: list.name, max: 60, placeholder: 'Alex', onInput: (v) => { list.name = v.trim(); save(); } });
+  const yearLabel = el('label', 'field field-year');
+  const year = el('input');
+  year.type = 'number';
+  year.min = '1900';
+  year.max = '2100';
+  year.value = String(list.year);
+  year.addEventListener('input', () => {
+    const value = Number(year.value);
+    if (Number.isInteger(value) && value >= 1900 && value <= 2100) {
+      list.year = value;
+      save();
+    }
+  });
+  yearLabel.append(el('span', 'field-label', 'Year'), year);
+  const title = textField('Title override', { value: list.title, max: 120, placeholder: '', onInput: (v) => { list.title = v.trim(); save(); } });
+  const intro = textField('Intro', { value: list.intro, max: 160, placeholder: 'A year in things', onInput: (v) => { list.intro = v.trim(); save(); } });
+  const syncTitlePlaceholder = () => { title.input.placeholder = headerTitle({ ...list, title: '' }); };
+  name.input.addEventListener('input', syncTitlePlaceholder);
+  year.addEventListener('input', syncTitlePlaceholder);
+  syncTitlePlaceholder();
+  fields.append(name.label, yearLabel, title.label, intro.label);
+  hero.append(fields);
+
+  const shelvesBox = el('div', 'shelves');
+
+  const renderShelves = () => {
+    shelvesBox.replaceChildren(...KINDS.map((kind) => {
+      const section = el('section', 'shelf');
+      section.append(el('h2', 'shelf-title', KIND_LABELS[kind]));
+      const row = el('div', 'shelf-row');
+      const items = list.items.filter((i) => i.kind === kind);
+      items.forEach((item, position) => row.append(editableCard(item, position, items.length)));
+      const add = el('button', `card add-tile card-${kind}`);
+      add.type = 'button';
+      add.append(el('span', 'add-plus', '+'), el('span', '', `Add ${SINGULAR[kind]}`));
+      add.addEventListener('click', async () => {
+        const item = await openAddDialog(kind, { isDuplicate: (c) => list.items.some((i) => i.kind === c.kind && i.id === c.id) });
+        if (!item) return;
+        list.items.push(item);
+        save();
+        renderShelves();
+      });
+      row.append(add);
+      section.append(row);
+      return section;
+    }));
+  };
+
+  /** Moves an item one place within its own category. @created Claude (claude-opus-5-5) — 2026-12-21 */
+  const move = (item, step) => {
+    const sameKind = list.items.filter((i) => i.kind === item.kind);
+    const neighbour = sameKind[sameKind.indexOf(item) + step];
+    if (!neighbour) return;
+    const a = list.items.indexOf(item);
+    const b = list.items.indexOf(neighbour);
+    [list.items[a], list.items[b]] = [list.items[b], list.items[a]];
+    save();
+    renderShelves();
+  };
+
+  const remove = (item) => {
+    const index = list.items.indexOf(item);
+    list.items.splice(index, 1);
+    save();
+    renderShelves();
+    showToast(`Removed ${item.title || SINGULAR[item.kind]}.`, {
+      duration: UNDO_MS,
+      action: { label: 'Undo', run: () => { list.items.splice(index, 0, item); save(); renderShelves(); } },
+    });
+  };
+
+  /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
+  const editableCard = (item, position, count) => {
+    const card = el('article', `card card-edit card-${item.kind}`);
+    card.append(renderArt(item));
+    const body = el('div', 'card-body');
+    const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); } });
+    const subField = textField(SUB_PLACEHOLDER[item.kind].replace(' (optional)', ''), {
+      value: item.sub, max: 120, placeholder: SUB_PLACEHOLDER[item.kind], onInput: (v) => { item.sub = v.trim(); save(); },
+    });
+    const noteField = textField('Note', { value: item.note, max: 500, placeholder: 'Add a note (optional)', multiline: true, onInput: (v) => { item.note = v.trim(); save(); } });
+    const tools = el('div', 'card-tools');
+    const button = (text, label, onClick, disabled = false) => {
+      const b = el('button', 'icon-button small', text);
+      b.type = 'button';
+      b.setAttribute('aria-label', label);
+      b.disabled = disabled;
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    tools.append(
+      button('←', 'Move earlier', () => move(item, -1), position === 0),
+      button('→', 'Move later', () => move(item, 1), position === count - 1),
+      button('✕', `Remove ${item.title || SINGULAR[item.kind]}`, () => remove(item)),
+    );
+    body.append(titleField.label, subField.label, noteField.label, tools);
+    card.append(body);
+    return card;
+  };
+
+  heroTitle.textContent = headerTitle(list);
+  renderShelves();
+  root.replaceChildren(hero, shelvesBox);
+  document.title = 'Favourite Things';
+}
