@@ -7,7 +7,7 @@
 import { encodeList } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
-import { el, renderArt } from './cards.mjs';
+import { el, renderArt, renderRank } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 
 const LONG_LINK = 4000;
@@ -134,7 +134,13 @@ export function renderEditor(root, actions) {
   name.input.addEventListener('input', syncTitlePlaceholder);
   year.addEventListener('input', syncTitlePlaceholder);
   syncTitlePlaceholder();
-  fields.append(name.label, yearLabel, title.label, intro.label);
+  const rankedLabel = el('label', 'toggle');
+  const ranked = el('input');
+  ranked.type = 'checkbox';
+  ranked.checked = list.ranked;
+  ranked.addEventListener('change', () => { list.ranked = ranked.checked; save(); renderShelves(); });
+  rankedLabel.append(ranked, el('span', '', 'Show as ranked (#1, #2, #3 in each category, in the order of your cards)'));
+  fields.append(name.label, yearLabel, title.label, intro.label, rankedLabel);
   hero.append(fields);
 
   const shelvesBox = el('div', 'shelves');
@@ -188,7 +194,9 @@ export function renderEditor(root, actions) {
   /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
   const editableCard = (item, position, count) => {
     const card = el('article', `card card-edit card-${item.kind}`);
-    card.append(renderArt(item));
+    const art = renderArt(item);
+    if (list.ranked) art.append(renderRank(position + 1));
+    card.append(art);
     const body = el('div', 'card-body');
     const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); } });
     const subField = textField(SUB_PLACEHOLDER[item.kind].replace(' (optional)', ''), {

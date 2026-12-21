@@ -57,6 +57,7 @@ async function pipeBytes(bytes, transform) {
 /** Encodes a list into a base64url share payload. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export async function encodeList(list) {
   const wire = toWire(list, LIST_KEYS);
+  if (list.ranked === true) wire.r = 1;
   wire.it = (list.items || []).map((item) => toWire({ ...item, kind: KIND_CODES[item.kind] }, ITEM_KEYS));
   const json = new TextEncoder().encode(JSON.stringify(wire));
   return bytesToBase64Url(await pipeBytes(json, new CompressionStream('deflate-raw')));
@@ -74,6 +75,7 @@ export async function decodeList(payload) {
   if (!wire || typeof wire !== 'object' || wire.v !== 1 || !Array.isArray(wire.it)) throw new CodecError();
   const list = fromWire(wire, LIST_KEYS);
   list.year = 'y' in wire ? wire.y : '';
+  list.ranked = wire.r === 1;
   list.items = wire.it
     .filter((w) => w && typeof w === 'object')
     .map((w) => ({ ...fromWire(w, ITEM_KEYS), kind: CODE_KINDS[w.k] || '' }));

@@ -19,7 +19,7 @@ test('modeFor picks view only for #d= with a payload', () => {
 });
 
 test('emptyList uses the given year', () => {
-  assert.deepEqual(emptyList(new Date(2026, 5, 1)), { v: 1, name: '', year: 2026, title: '', intro: '', items: [] });
+  assert.deepEqual(emptyList(new Date(2026, 5, 1)), { v: 1, name: '', year: 2026, title: '', intro: '', ranked: false, items: [] });
 });
 
 test('loadDraft returns an empty list for corrupt JSON', () => {
@@ -40,7 +40,7 @@ test('saveDraft returns false when storage throws', () => {
 
 test('draft round trips through storage', () => {
   const storage = memoryStorage();
-  const list = { v: 1, name: 'Alex', year: 2026, title: '', intro: 'Hi', items: [{ kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: 'Yes' }] };
+  const list = { v: 1, name: 'Alex', year: 2026, title: '', intro: 'Hi', ranked: true, items: [{ kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: 'Yes' }] };
   assert.equal(saveDraft(list, storage), true);
   assert.ok('favourite-things:draft' in storage.data);
   assert.deepEqual(loadDraft(storage), list);

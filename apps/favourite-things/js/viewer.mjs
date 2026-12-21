@@ -23,7 +23,7 @@ export function renderViewer(root, actions, list) {
     const section = el('section', 'shelf');
     section.append(el('h2', 'shelf-title', shelf.label));
     const row = el('div', 'shelf-row');
-    row.append(...shelf.items.map(renderCard));
+    row.append(...shelf.items.map((item, i) => renderCard(item, list.ranked ? i + 1 : 0)));
     section.append(row);
     return section;
   });

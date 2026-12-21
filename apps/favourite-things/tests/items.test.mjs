@@ -83,3 +83,9 @@ test('shelvesFor hides empty categories and keeps kind order', () => {
   assert.equal(s[0].label, 'Songs');
   assert.deepEqual(KINDS, ['song', 'movie', 'show', 'game', 'book']);
 });
+
+test('ranked is true only for a real boolean true', () => {
+  assert.equal(sanitizeList({ v: 1, ranked: true, items: [] }).ranked, true);
+  assert.equal(sanitizeList({ v: 1, ranked: 'yes', items: [] }).ranked, false);
+  assert.equal(sanitizeList({ v: 1, items: [] }).ranked, false);
+});

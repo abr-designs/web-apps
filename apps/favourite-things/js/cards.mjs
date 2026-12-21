@@ -25,7 +25,10 @@ function typeLabel(item) {
 export function renderArt(item) {
   const art = el('div', `art art-${item.kind}`);
   const placeholder = () => {
-    art.replaceChildren(el('span', 'art-placeholder', (item.title || '?').trim().charAt(0).toUpperCase() || '?'));
+    const tile = el('span', 'art-placeholder', (item.title || '?').trim().charAt(0).toUpperCase() || '?');
+    const img = art.querySelector('img');
+    if (img) img.replaceWith(tile);
+    else art.prepend(tile);
     art.classList.add('is-empty');
   };
   const src = imageFor(item);
@@ -43,13 +46,22 @@ export function renderArt(item) {
   return art;
 }
 
-/** Builds the read-only card: a link to the item's source with art, title, subtitle and note. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export function renderCard(item) {
+/** Builds a "#n" rank badge. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function renderRank(rank) {
+  const badge = el('span', 'rank', `#${rank}`);
+  badge.setAttribute('aria-label', `Rank ${rank}`);
+  return badge;
+}
+
+/** Builds the read-only card: a link to the item's source with art, title, subtitle and note, and a rank badge when rank > 0. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function renderCard(item, rank = 0) {
   const card = el('a', `card card-${item.kind}`);
   card.href = linkFor(item);
   card.target = '_blank';
   card.rel = 'noopener noreferrer';
-  card.append(renderArt(item));
+  const art = renderArt(item);
+  if (rank > 0) art.append(renderRank(rank));
+  card.append(art);
   const body = el('div', 'card-body');
   const label = typeLabel(item);
   if (label) body.append(el('span', 'card-type', label));

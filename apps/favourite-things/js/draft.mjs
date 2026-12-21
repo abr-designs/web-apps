@@ -10,7 +10,7 @@ const DRAFT_KEY = 'favourite-things:draft';
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function emptyList(now = new Date()) {
-  return { v: 1, name: '', year: now.getFullYear(), title: '', intro: '', items: [] };
+  return { v: 1, name: '', year: now.getFullYear(), title: '', intro: '', ranked: false, items: [] };
 }
 
 /** Loads the saved draft, or an empty list when there is none or it can't be read. @created Claude (claude-opus-5-5) — 2026-12-21 */

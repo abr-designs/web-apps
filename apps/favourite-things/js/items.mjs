@@ -59,6 +59,7 @@ export function sanitizeList(raw) {
     year,
     title: cleanText(source.title, LIMITS.title),
     intro: cleanText(source.intro, LIMITS.intro),
+    ranked: source.ranked === true,
     items,
   };
 }

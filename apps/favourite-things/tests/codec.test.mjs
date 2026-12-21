@@ -32,7 +32,7 @@ async function deflateRaw(obj) {
 }
 
 test('round trips a list with unicode notes', async () => {
-  const list = { v: 1, name: 'Zoë', year: 2026, title: '', intro: 'Année 🎉', items: [
+  const list = { v: 1, name: 'Zoë', year: 2026, title: '', intro: 'Année 🎉', ranked: false, items: [
     { kind: 'book', id: '/works/OL45804W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', note: 'Spice ✨' }] };
   assert.deepEqual(await decodeList(await encodeList(list)), list);
 });
@@ -63,4 +63,12 @@ test('decodeList rejects garbage and empty strings', async () => {
 
 test('decodeList rejects an unknown version', async () => {
   await assert.rejects(decodeList(await deflateRaw({ v: 99, n: 'x', it: [] })), CodecError);
+});
+
+test('ranked flag round trips and is omitted when off', async () => {
+  const ranked = { ...sample, ranked: true };
+  assert.equal((await decodeList(await encodeList(ranked))).ranked, true);
+  const wire = await inflateRaw(await encodeList({ ...sample, ranked: false }));
+  assert.equal('r' in wire, false);
+  assert.equal((await decodeList(await encodeList(sample))).ranked, false);
 });

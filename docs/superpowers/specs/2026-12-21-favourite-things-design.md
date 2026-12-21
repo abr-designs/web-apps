@@ -24,7 +24,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 - Accounts, sync between devices, or editing a list someone else shared.
 - Inline media players (Spotify or Steam iframes). Items are cards that link out.
-- Rankings, ratings, or per-category limits.
+- Ratings or per-category limits.
 
 ## Anti-goals
 
@@ -74,6 +74,8 @@ The person never uploads an image or types metadata by hand. They paste a link o
 Songs and games are paste-only because Spotify and Steam search need a login or a server.
 
 **Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#d=...`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
+
+**Ranked order (added during the build at the requester's ask).** An optional "Show as ranked" switch in the editor puts #1, #2, #3 badges on each category's cards, numbered per category in the card order set with the move buttons. The setting travels in the share link (wire key `r: 1`, omitted when off) and defaults to off.
 
 **Empty categories.** The shared view renders a shelf only for a category with at least one item; a category with none leaves no heading, placeholder, or gap. The editor shows every category so each has its add button. If the list has no items at all, the Share action explains that there is nothing to share yet.
 
