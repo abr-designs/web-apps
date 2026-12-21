@@ -1,0 +1,94 @@
+# Favourite Things design
+
+## Intent
+
+A web app for sharing your favourite things of the year: songs, movies, shows, games, and books, each with an optional note. The person builds a list, and the app gives them one share link that carries the whole list. Anyone opening that link sees a read-only landing page with artwork and details pulled in automatically, plus a "Create your own" button that takes them to the empty editor.
+
+The person never uploads an image or types metadata by hand. They paste a link or search a title, and the app fills in the title, artwork, and destination link.
+
+## Goals
+
+- Add songs (Spotify), movies, shows, Steam games, and books, each with an optional note.
+- Images and metadata are retrieved automatically.
+- One share link holds every item and note; opening it needs no server or account.
+- The draft survives closing the browser and reappears when the base URL is reopened.
+- The shared view is a polished landing page with a light and dark toggle, and every item is a clickable link to its source.
+- A "Create your own" button on the shared view opens the base URL.
+
+## Non-goals
+
+- Accounts, sync between devices, or editing a list someone else shared.
+- Inline media players (Spotify or Steam iframes). Items are cards that link out.
+- Rankings, ratings, or per-category limits.
+
+## Anti-goals
+
+- Any server, Worker, proxy, or hosted database. The app stays fully static and client-side (option C, a Letterboxd scraping Worker, was rejected for this reason).
+- Asking the person to upload or paste an image.
+- Rendering shared-link content in a way that can run script or point at arbitrary hosts.
+
+## Constraints
+
+- Repo default stack: plain HTML, CSS, and JavaScript, no build step, no dependencies. Lives at `apps/favourite-things/` with an `app.json`, deployed by the existing Pages workflow.
+- Shared logo: the two logo lines on `index.html`, then `node scripts/sync-logo.mjs`.
+- Only browser-callable, keyless sources. Verified on 2026-12-21 by checking `Access-Control-Allow-Origin`:
+  - Spotify oEmbed (`open.spotify.com/oembed`): allowed.
+  - iTunes Search (`itunes.apple.com/search`): allowed.
+  - Open Library (`openlibrary.org/search.json`): allowed.
+  - Steam store API (`store.steampowered.com/api/appdetails`): blocked.
+  - Letterboxd: blocked, with no public API or embed.
+- Cookies cap at about 4 KB, which a list with notes can exceed. Local persistence uses localStorage, which also survives a browser restart (agreed substitute for the "cookies" in the request).
+
+## Approaches
+
+**Metadata for movies and shows.** Considered: (A) title search through iTunes, keyless, with the viewer link going to a Letterboxd search for the title; (B) TMDB API, best data and exact Letterboxd links but needs a public API key; (C) a Cloudflare Worker that reads a pasted Letterboxd page. Picked A. B is the backup, so the movie and show lookup sits behind a provider interface that a TMDB provider can replace later. C is ruled out by the serverless anti-goal.
+
+**App structure.** Considered: (A) one `index.html` with two modes, chosen by the URL fragment; (B) separate `index.html` editor and `view.html` viewer. Picked A: fewest files, shortest link, card rendering shared in one place, and "Create your own" is the same URL with the fragment removed. A third idea, a bundled compression library, was dropped because the built-in `CompressionStream` works in all current browsers and compresses better.
+
+## Decided
+
+**Visual direction.**
+
+- **Palette.** P3 Evergreen. Light: background `#F3F6F2`, surface `#FFFFFF`, text `#1E2B24`, muted `#66756C`, accent `#2E7D5B`, accent 2 `#B08A12`. Dark: background `#111A15`, surface `#1A261F`, text `#E7EFE9`, muted `#93A399`, accent `#5CC092`, accent 2 `#E2BE4A`.
+- **Layout.** A, category shelves. The top bar holds the theme toggle on the left and "Create your own" on the right. Below it sits a centred hero with the title and an optional intro. Then comes one labelled row of cards per category, hiding empty categories, with the logo fixed bottom-right. The editor uses the same shelves, with editing controls on each card.
+
+**Header.** It has a name field, a year field (defaulting to the current year), and an optional one-line intro. The title defaults to "{Name}'s Favourites of {Year}", and a title override field, when filled in, replaces that text completely.
+
+**Adding items.**
+
+| Kind | Input | Source | Viewer link |
+|---|---|---|---|
+| Song | Paste a Spotify track, album, or playlist link | Spotify oEmbed: title, cover | The Spotify URL |
+| Movie | Search by title, pick a result | iTunes `media=movie`: title, year, poster | Letterboxd search for the title |
+| Show | Search by title, pick a result | iTunes `media=tvShow`: title, year, artwork | IMDb search for the title and year (Letterboxd covers films only) |
+| Game | Paste a Steam store link | App ID and name parsed from `/app/<id>/<Name_Slug>/`; header image from Steam's image server by ID | The Steam store page |
+| Book | Search by title or author | Open Library: title, author, cover | The Open Library work page |
+
+Songs and games are paste-only because Spotify and Steam search need a login or a server.
+
+**Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#d=...`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
+
+**Empty categories.** The shared view renders a shelf only for a category with at least one item; a category with none leaves no heading, placeholder, or gap. The editor shows every category so each has its add button. If the list has no items at all, the Share action explains that there is nothing to share yet.
+
+**Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, iTunes ID, Steam app ID, Open Library key) and every image URL is accepted only from that kind's known image host; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
+
+**Modes.** `index.html` with `#d=` renders the read-only viewer, and without it the editor. Opening a shared link never reads or writes the visitor's own saved draft.
+
+## Builder check calls (designer's calls, open to correction)
+
+- **Editable item text.** Every item's title and subtitle stay editable in the editor after lookup, to fix imperfect metadata (a Steam slug title, a Spotify track with no artist). Links and images stay derived from the source.
+- **Steam.** Title comes from the URL slug with underscores turned into spaces, keeping Steam's casing. A link without a slug (`/app/620/`) gets "Steam app 620" as an editable title. The image is `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<id>/header.jpg`, built from the ID; a failed image falls back to a styled placeholder tile.
+- **Spotify.** Tracks, albums, and playlists all sit on the Songs shelf, with a small type label ("Album", "Playlist") when not a track. oEmbed gives no artist, so the subtitle starts empty and is optional. Image hosts allowed: `i.scdn.co`, `mosaic.scdn.co`, `image-cdn-*.spotifycdn.com`.
+- **Trusted fields.** Titles, subtitles, names, and notes are untrusted text, rendered with `textContent`. Links are rebuilt on decode from kind plus ID (Spotify type and ID, iTunes ID, Steam app ID, Open Library key); a search link built from a title has the title URL-encoded.
+- **Compact images.** Images whose URL is derivable (Steam, Open Library `cover_i`) store only the ID. iTunes and Spotify images store the path after the known host, with the size suffix dropped and re-added at render time. This keeps a 30-item list well under the 4,000-character warning.
+- **Draft.** One draft, autosaved to localStorage on every edit. "Create your own" opens the base URL, which restores the visitor's own draft if they have one, else an empty editor.
+- **Browser support.** `CompressionStream` is in every current browser (Safari 16.4 and later). Where it's missing, the page shows a short message asking for a newer browser; no uncompressed fallback.
+
+## Left to the builder
+
+- File split inside `apps/favourite-things/` (for example `js/codec.js`, `js/providers/*.js`, `js/editor.js`, `js/viewer.js`), following the folder shape of existing apps such as `apps/snackable/`.
+- Compact payload keys and a version field, so later formats can still read old links.
+- Editor interactions: the add dialog, reordering within a shelf, removing items, the Share action (copy link) and a Preview action.
+- Debounce and result count for search, and loading or error states when a source fails.
+- Theme toggle default (follow the system setting) and where the choice is remembered.
+- Tests for the codec and link parsers under the app's `tests/` folder, which is not published.
