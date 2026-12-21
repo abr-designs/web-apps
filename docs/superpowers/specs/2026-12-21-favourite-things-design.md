@@ -57,6 +57,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 **Visual direction.**
 
 - **Palette.** P3 Evergreen. Light: background `#F3F6F2`, surface `#FFFFFF`, text `#1E2B24`, muted `#66756C`, accent `#2E7D5B`, accent 2 `#B08A12`. Dark: background `#111A15`, surface `#1A261F`, text `#E7EFE9`, muted `#93A399`, accent `#5CC092`, accent 2 `#E2BE4A`.
+- **Typeface.** Outfit (Google Fonts, weights 400, 600, 700) for all text, chosen after the build to replace a Georgia serif heading that read as too close to Claude's own look.
 - **Layout.** A, category shelves. The top bar holds the theme toggle on the left and "Create your own" on the right. Below it sits a centred hero with the title and an optional intro. Then comes one labelled row of cards per category, hiding empty categories, with the logo fixed bottom-right. The editor uses the same shelves, with editing controls on each card.
 
 **Header.** It has a name field, a year field (defaulting to the current year), and an optional one-line intro. The title defaults to "{Name}'s Favourites of {Year}", and a title override field, when filled in, replaces that text completely.
