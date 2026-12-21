@@ -39,10 +39,19 @@ test('linkFor builds each kind', () => {
   assert.equal(linkFor({ kind: 'book', id: '/works/OL45804W' }), 'https://openlibrary.org/works/OL45804W');
 });
 
-test('compactImage and imageFor round trip iTunes artwork', () => {
-  const k = compactImage('movie', 'https://is3-ssl.mzstatic.com/image/thumb/Video126/v4/aa/bb/cc/x.jpg/100x100bb.jpg');
-  assert.equal(k, 'Video126/v4/aa/bb/cc/x.jpg');
-  assert.equal(imageFor({ kind: 'movie', img: k }), 'https://is1-ssl.mzstatic.com/image/thumb/Video126/v4/aa/bb/cc/x.jpg/600x600bb.jpg');
+test('compactImage and imageFor round trip Wikipedia images', () => {
+  const k = compactImage('movie', 'https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg?utm_source=en.wikipedia.org');
+  assert.equal(k, 'u:en/5/52/Dune_Part_Two_poster.jpeg');
+  assert.equal(imageFor({ kind: 'movie', img: k }), 'https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg');
+  const t = compactImage('show', 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/The_Bear_Title_Card.jpg/500px-The_Bear_Title_Card.jpg?x=1');
+  assert.equal(t, 't:commons/thumb/d/d7/The_Bear_Title_Card.jpg/500px-The_Bear_Title_Card.jpg');
+  assert.equal(imageFor({ kind: 'show', img: t }), 'https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d7/The_Bear_Title_Card.jpg/500px-The_Bear_Title_Card.jpg');
+});
+
+test('Wikipedia image keys reject other hosts and parent paths', () => {
+  assert.equal(compactImage('movie', 'https://evil.example/wikipedia/en/x.jpg'), '');
+  assert.equal(sanitizeList({ v: 1, items: [{ kind: 'movie', id: '1', img: 'u:../../x' }] }).items[0].img, '');
+  assert.equal(sanitizeList({ v: 1, items: [{ kind: 'movie', id: '1', img: 'u:en/8/8e/Dune_%282021_film%29.jpg' }] }).items[0].img, 'u:en/8/8e/Dune_%282021_film%29.jpg');
 });
 
 test('compactImage handles both Spotify hosts and rejects others', () => {

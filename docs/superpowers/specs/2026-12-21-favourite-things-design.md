@@ -40,13 +40,15 @@ The person never uploads an image or types metadata by hand. They paste a link o
   - Spotify oEmbed (`open.spotify.com/oembed`): allowed.
   - iTunes Search (`itunes.apple.com/search`): allowed.
   - Open Library (`openlibrary.org/search.json`): allowed.
+  - Wikipedia API (`en.wikipedia.org/w/api.php` with `origin=*`): allowed.
+  - Update during build (2026-12-21): iTunes Search answers but returns no movies and almost no TV shows, so movie and show search moved to Wikipedia, approved by the requester.
   - Steam store API (`store.steampowered.com/api/appdetails`): blocked.
   - Letterboxd: blocked, with no public API or embed.
 - Cookies cap at about 4 KB, which a list with notes can exceed. Local persistence uses localStorage, which also survives a browser restart (agreed substitute for the "cookies" in the request).
 
 ## Approaches
 
-**Metadata for movies and shows.** Considered: (A) title search through iTunes, keyless, with the viewer link going to a Letterboxd search for the title; (B) TMDB API, best data and exact Letterboxd links but needs a public API key; (C) a Cloudflare Worker that reads a pasted Letterboxd page. Picked A. B is the backup, so the movie and show lookup sits behind a provider interface that a TMDB provider can replace later. C is ruled out by the serverless anti-goal.
+**Metadata for movies and shows.** Considered: (A) keyless title search (first iTunes, replaced by Wikipedia during the build), with the viewer link going to a Letterboxd search for the title; (B) TMDB API, best data and exact Letterboxd links but needs a public API key; (C) a Cloudflare Worker that reads a pasted Letterboxd page. Picked A. B is the backup, so the movie and show lookup sits behind a provider interface that a TMDB provider can replace later. C is ruled out by the serverless anti-goal.
 
 **App structure.** Considered: (A) one `index.html` with two modes, chosen by the URL fragment; (B) separate `index.html` editor and `view.html` viewer. Picked A: fewest files, shortest link, card rendering shared in one place, and "Create your own" is the same URL with the fragment removed. A third idea, a bundled compression library, was dropped because the built-in `CompressionStream` works in all current browsers and compresses better.
 
@@ -64,8 +66,8 @@ The person never uploads an image or types metadata by hand. They paste a link o
 | Kind | Input | Source | Viewer link |
 |---|---|---|---|
 | Song | Paste a Spotify track, album, or playlist link | Spotify oEmbed: title, cover | The Spotify URL |
-| Movie | Search by title, pick a result | iTunes `media=movie`: title, year, poster | Letterboxd search for the title |
-| Show | Search by title, pick a result | iTunes `media=tvShow`: title, year, artwork | IMDb search for the title and year (Letterboxd covers films only) |
+| Movie | Search by title, pick a result | Wikipedia search: title, year, poster | Letterboxd search for the title |
+| Show | Search by title, pick a result | Wikipedia search: title, year, image (placeholder when the article has none) | IMDb search for the title and year (Letterboxd covers films only) |
 | Game | Paste a Steam store link | App ID and name parsed from `/app/<id>/<Name_Slug>/`; header image from Steam's image server by ID | The Steam store page |
 | Book | Search by title or author | Open Library: title, author, cover | The Open Library work page |
 
@@ -75,7 +77,7 @@ Songs and games are paste-only because Spotify and Steam search need a login or 
 
 **Empty categories.** The shared view renders a shelf only for a category with at least one item; a category with none leaves no heading, placeholder, or gap. The editor shows every category so each has its add button. If the list has no items at all, the Share action explains that there is nothing to share yet.
 
-**Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, iTunes ID, Steam app ID, Open Library key) and every image URL is accepted only from that kind's known image host; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
+**Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, Wikipedia page ID, Steam app ID, Open Library key) and every image URL is accepted only from that kind's known image host; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
 
 **Modes.** `index.html` with `#d=` renders the read-only viewer, and without it the editor. Opening a shared link never reads or writes the visitor's own saved draft.
 
@@ -84,8 +86,8 @@ Songs and games are paste-only because Spotify and Steam search need a login or 
 - **Editable item text.** Every item's title and subtitle stay editable in the editor after lookup, to fix imperfect metadata (a Steam slug title, a Spotify track with no artist). Links and images stay derived from the source.
 - **Steam.** Title comes from the URL slug with underscores turned into spaces, keeping Steam's casing. A link without a slug (`/app/620/`) gets "Steam app 620" as an editable title. The image is `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<id>/header.jpg`, built from the ID; a failed image falls back to a styled placeholder tile.
 - **Spotify.** Tracks, albums, and playlists all sit on the Songs shelf, with a small type label ("Album", "Playlist") when not a track. oEmbed gives no artist, so the subtitle starts empty and is optional. Image hosts allowed: `i.scdn.co`, `mosaic.scdn.co`, `image-cdn-*.spotifycdn.com`.
-- **Trusted fields.** Titles, subtitles, names, and notes are untrusted text, rendered with `textContent`. Links are rebuilt on decode from kind plus ID (Spotify type and ID, iTunes ID, Steam app ID, Open Library key); a search link built from a title has the title URL-encoded.
-- **Compact images.** Images whose URL is derivable (Steam, Open Library `cover_i`) store only the ID. iTunes and Spotify images store the path after the known host, with the size suffix dropped and re-added at render time. This keeps a 30-item list well under the 4,000-character warning.
+- **Trusted fields.** Titles, subtitles, names, and notes are untrusted text, rendered with `textContent`. Links are rebuilt on decode from kind plus ID (Spotify type and ID, Wikipedia page ID, Steam app ID, Open Library key); a search link built from a title has the title URL-encoded.
+- **Compact images.** Images whose URL is derivable (Steam, Open Library `cover_i`) store only the ID. Wikipedia and Spotify images store the path after the known host, with a short host prefix. This keeps a 30-item list well under the 4,000-character warning.
 - **Draft.** One draft, autosaved to localStorage on every edit. "Create your own" opens the base URL, which restores the visitor's own draft if they have one, else an empty editor.
 - **Browser support.** `CompressionStream` is in every current browser (Safari 16.4 and later). Where it's missing, the page shows a short message asking for a newer browser; no uncompressed fallback.
 

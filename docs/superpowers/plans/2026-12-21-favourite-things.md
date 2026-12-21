@@ -292,3 +292,14 @@ Behaviour:
 - [ ] **Step 3: Verify offline behaviour:** with the network blocked in the preview (or a failing fetch stub), the search shows the network message and the editor remains usable.
 - [ ] **Step 4: Run** `node --test apps/favourite-things/tests/`, `node --test scripts/*.test.mjs`, `node scripts/build-directory.mjs`, `node scripts/sync-logo.mjs --check`; all pass.
 - [ ] **Step 5: Commit.**
+
+---
+
+## Amendment: Wikipedia replaces iTunes (2026-12-21)
+
+iTunes Search now returns no movies and almost no TV shows (verified during Task 3), so movie and show search uses the Wikipedia API instead, as approved by the requester. Where this amendment and the tasks above disagree, the amendment wins.
+
+- **Data model:** movie and show `id` is the Wikipedia `pageid` (digits, unchanged pattern).
+- **Task 2 image keys:** movie and show `img` is `u:<path>` from `https://upload.wikimedia.org/wikipedia/<path>` or `t:<path>` from `https://thumb.wikimedia.org/wikipedia/<path>`, query string dropped. Keys match `/^[ut]:[A-Za-z0-9._\/%()~-]+$/` and never contain `..`. `imageFor` rebuilds the matching host URL. The iTunes artwork test is replaced by a Wikipedia round-trip test plus a rejected-host test.
+- **Task 3 source:** `https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=<term> film` (movies) or `<term> TV series` (shows) `&gsrlimit=12&prop=pageimages|description&piprop=thumbnail&pithumbsize=500&pilicense=any`. Sort pages by `index`. Movies keep descriptions matching `/\bfilm\b/i` and not `/filmmaker|soundtrack/i`; shows keep `/(television|TV) (series|miniseries|show)|miniseries/i` and not `/episode|season of|soundtrack/i`. Title drops a trailing parenthesised qualifier containing film, series, or miniseries. `sub` is the first 4-digit year in the description, else in the original title. Image from `thumbnail.source`. Keep the first 8. A response with no `query` key resolves `[]`.
+- **Task 3 mapper:** `mapItunes(json, kind)` becomes `mapWikipedia(json, kind)`, tested by `mapWikipedia filters by kind and cleans titles`.

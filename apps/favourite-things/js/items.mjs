@@ -17,11 +17,12 @@ const VALID_ID = {
   book: /^\/works\/OL\d+W$/,
 };
 
-const ITUNES_PATH = /^(?!.*\.\.)[A-Za-z0-9._\/-]+$/;
+const WIKI_KEY = /^(?!.*\.\.)[ut]:[A-Za-z0-9._\/%()~-]+$/;
+const WIKI_HOSTS = { u: 'https://upload.wikimedia.org/wikipedia/', t: 'https://thumb.wikimedia.org/wikipedia/' };
 const VALID_IMG = {
   song: /^(i:[A-Za-z0-9]+|m:[A-Za-z0-9\/]+)$/,
-  movie: ITUNES_PATH,
-  show: ITUNES_PATH,
+  movie: WIKI_KEY,
+  show: WIKI_KEY,
   game: /^$/,
   book: /^\d{1,12}$/,
 };
@@ -94,7 +95,7 @@ export function imageFor(item) {
       return '';
     case 'movie':
     case 'show':
-      return key ? `https://is1-ssl.mzstatic.com/image/thumb/${key}/600x600bb.jpg` : '';
+      return WIKI_KEY.test(key) ? WIKI_HOSTS[key[0]] + key.slice(2) : '';
     case 'game':
       return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}/header.jpg`;
     case 'book':
@@ -115,8 +116,9 @@ export function compactImage(kind, url) {
       return '';
     case 'movie':
     case 'show':
-      match = text.match(/^https:\/\/is\d-ssl\.mzstatic\.com\/image\/thumb\/(.+)\/[^/]+bb\.(?:jpg|png|webp)$/);
-      return match && ITUNES_PATH.test(match[1]) ? match[1] : '';
+      match = text.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/([^?#]+)/);
+      if (!match) return '';
+      return WIKI_KEY.test(`${match[1][0]}:${match[2]}`) ? `${match[1][0]}:${match[2]}` : '';
     case 'book':
       return /^\d{1,12}$/.test(text) ? text : '';
     default:
