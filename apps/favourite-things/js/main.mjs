@@ -1,0 +1,38 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-21
+
+// Boots the page in viewer or editor mode from the URL fragment.
+
+import { decodeList } from './codec.mjs';
+import { sanitizeList } from './items.mjs';
+import { modeFor } from './draft.mjs';
+import { initTheme } from './theme.mjs';
+import { renderViewer, renderViewerError, renderMessage } from './viewer.mjs';
+
+const root = document.getElementById('app');
+const actions = document.getElementById('actions');
+
+/** @created Claude (claude-opus-5-5) — 2026-12-21 */
+async function boot() {
+  if (typeof CompressionStream === 'undefined') {
+    renderMessage(root, actions, "This browser can't open favourites links", 'Try a recent version of Chrome, Edge, Firefox, or Safari.');
+    return;
+  }
+  const route = modeFor(location.hash);
+  document.body.dataset.mode = route.mode;
+  if (route.mode === 'view') {
+    try {
+      renderViewer(root, actions, sanitizeList(await decodeList(route.payload)));
+    } catch {
+      renderViewerError(root, actions);
+    }
+    window.scrollTo(0, 0);
+    return;
+  }
+  const { renderEditor } = await import('./editor.mjs');
+  renderEditor(root, actions);
+}
+
+initTheme(document.getElementById('theme-toggle'));
+window.addEventListener('hashchange', boot);
+boot();
