@@ -1,0 +1,138 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-21
+
+// Item rules: which kinds exist, how a shared (untrusted) list is cleaned,
+// and how each item's link and image are rebuilt from its kind and ID.
+
+export const KINDS = ['song', 'movie', 'show', 'game', 'book'];
+export const KIND_LABELS = { song: 'Songs', movie: 'Movies', show: 'Shows', game: 'Games', book: 'Books' };
+
+const LIMITS = { name: 60, title: 120, intro: 160, itemTitle: 120, sub: 120, note: 500 };
+
+const VALID_ID = {
+  song: /^(track|album|playlist):[A-Za-z0-9]{10,40}$/,
+  movie: /^\d{1,15}$/,
+  show: /^\d{1,15}$/,
+  game: /^\d{1,10}$/,
+  book: /^\/works\/OL\d+W$/,
+};
+
+const ITUNES_PATH = /^(?!.*\.\.)[A-Za-z0-9._\/-]+$/;
+const VALID_IMG = {
+  song: /^(i:[A-Za-z0-9]+|m:[A-Za-z0-9\/]+)$/,
+  movie: ITUNES_PATH,
+  show: ITUNES_PATH,
+  game: /^$/,
+  book: /^\d{1,12}$/,
+};
+
+/** Trims and caps a value, returning "" for non-strings. @created Claude (claude-opus-5-5) — 2026-12-21 */
+function cleanText(value, max) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+/** Cleans one raw item, or returns null when its kind or ID is not valid. @created Claude (claude-opus-5-5) — 2026-12-21 */
+function sanitizeItem(raw) {
+  if (!raw || typeof raw !== 'object' || !KINDS.includes(raw.kind)) return null;
+  const id = typeof raw.id === 'string' ? raw.id : '';
+  if (!VALID_ID[raw.kind].test(id)) return null;
+  const img = typeof raw.img === 'string' && VALID_IMG[raw.kind].test(raw.img) ? raw.img : '';
+  return {
+    kind: raw.kind,
+    id,
+    title: cleanText(raw.title, LIMITS.itemTitle),
+    sub: cleanText(raw.sub, LIMITS.sub),
+    img,
+    note: cleanText(raw.note, LIMITS.note),
+  };
+}
+
+/** Returns a safe list from any raw object (a decoded share link or stored draft). @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function sanitizeList(raw) {
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const year = Number.isInteger(source.year) && source.year >= 1900 && source.year <= 2100 ? source.year : new Date().getFullYear();
+  const items = Array.isArray(source.items) ? source.items.map(sanitizeItem).filter(Boolean) : [];
+  return {
+    v: 1,
+    name: cleanText(source.name, LIMITS.name),
+    year,
+    title: cleanText(source.title, LIMITS.title),
+    intro: cleanText(source.intro, LIMITS.intro),
+    items,
+  };
+}
+
+/** Builds the link a viewer opens for an item. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function linkFor(item) {
+  switch (item.kind) {
+    case 'song': {
+      const [type, id] = item.id.split(':');
+      return `https://open.spotify.com/${type}/${id}`;
+    }
+    case 'movie':
+      return `https://letterboxd.com/search/films/${encodeURIComponent(item.title || '')}/`;
+    case 'show': {
+      const year = /^\d{4}$/.test(item.sub || '') ? ` ${item.sub}` : '';
+      return `https://www.imdb.com/find/?q=${encodeURIComponent((item.title || '') + year)}&s=tt&ttype=tv`;
+    }
+    case 'game':
+      return `https://store.steampowered.com/app/${item.id}/`;
+    case 'book':
+      return `https://openlibrary.org${item.id}`;
+    default:
+      return '';
+  }
+}
+
+/** Builds the full image URL for an item, or "" when it has none. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function imageFor(item) {
+  const key = item.img || '';
+  switch (item.kind) {
+    case 'song':
+      if (key.startsWith('i:')) return `https://i.scdn.co/image/${key.slice(2)}`;
+      if (key.startsWith('m:')) return `https://mosaic.scdn.co/${key.slice(2)}`;
+      return '';
+    case 'movie':
+    case 'show':
+      return key ? `https://is1-ssl.mzstatic.com/image/thumb/${key}/600x600bb.jpg` : '';
+    case 'game':
+      return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}/header.jpg`;
+    case 'book':
+      return key ? `https://covers.openlibrary.org/b/id/${key}-L.jpg` : '';
+    default:
+      return '';
+  }
+}
+
+/** Shrinks a source image URL (or Open Library cover id) to the compact key stored in a list; "" when the host is not known. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function compactImage(kind, url) {
+  const text = String(url ?? '');
+  let match;
+  switch (kind) {
+    case 'song':
+      if ((match = text.match(/^https:\/\/(?:i\.scdn\.co|image-cdn-[a-z0-9]+\.spotifycdn\.com)\/image\/([A-Za-z0-9]+)$/))) return `i:${match[1]}`;
+      if ((match = text.match(/^https:\/\/mosaic\.scdn\.co\/([A-Za-z0-9\/]+)$/))) return `m:${match[1]}`;
+      return '';
+    case 'movie':
+    case 'show':
+      match = text.match(/^https:\/\/is\d-ssl\.mzstatic\.com\/image\/thumb\/(.+)\/[^/]+bb\.(?:jpg|png|webp)$/);
+      return match && ITUNES_PATH.test(match[1]) ? match[1] : '';
+    case 'book':
+      return /^\d{1,12}$/.test(text) ? text : '';
+    default:
+      return '';
+  }
+}
+
+/** Returns the page heading: the override when set, else "{Name}'s Favourites of {Year}". @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function headerTitle(list) {
+  if (list.title) return list.title;
+  return list.name ? `${list.name}'s Favourites of ${list.year}` : `Favourites of ${list.year}`;
+}
+
+/** Groups items into shelves in kind order, leaving out kinds with no items. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function shelvesFor(list) {
+  return KINDS
+    .map((kind) => ({ kind, label: KIND_LABELS[kind], items: list.items.filter((i) => i.kind === kind) }))
+    .filter((shelf) => shelf.items.length > 0);
+}

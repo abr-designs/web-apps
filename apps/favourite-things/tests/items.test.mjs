@@ -1,0 +1,76 @@
+// Created by Claude (claude-opus-5-5)
+// Date: 2026-12-21
+
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { sanitizeList, linkFor, imageFor, compactImage, headerTitle, shelvesFor, KINDS } from '../js/items.mjs';
+
+test('drops items with unknown kind or bad id', () => {
+  const l = sanitizeList({ v: 1, items: [{ kind: 'game', id: 'javascript:alert(1)' }, { kind: 'virus', id: '1' }, { kind: 'game', id: '620', title: 'Portal 2' }] });
+  assert.deepEqual(l.items.map((i) => i.id), ['620']);
+});
+
+test('foreign or malformed image keys are cleared', () => {
+  assert.equal(sanitizeList({ v: 1, items: [{ kind: 'book', id: '/works/OL1W', img: '"><script>' }] }).items[0].img, '');
+  assert.equal(sanitizeList({ v: 1, items: [{ kind: 'song', id: 'track:aaaaaaaaaaaa', img: 'x:evil' }] }).items[0].img, '');
+});
+
+test('non-string text fields become empty and HTML stays as text', () => {
+  const item = sanitizeList({ v: 1, items: [{ kind: 'game', id: '620', title: { a: 1 }, note: '<b>hi</b>' }] }).items[0];
+  assert.equal(item.title, '');
+  assert.equal(item.note, '<b>hi</b>');
+});
+
+test('caps note length at 500', () => {
+  const item = sanitizeList({ v: 1, items: [{ kind: 'game', id: '620', note: 'a'.repeat(600) }] }).items[0];
+  assert.equal(item.note.length, 500);
+});
+
+test('invalid year falls back to the current year', () => {
+  assert.equal(sanitizeList({ v: 1, year: 'soon', items: [] }).year, new Date().getFullYear());
+  assert.equal(sanitizeList({ v: 1, year: 2025, items: [] }).year, 2025);
+});
+
+test('linkFor builds each kind', () => {
+  assert.equal(linkFor({ kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC' }), 'https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC');
+  assert.equal(linkFor({ kind: 'movie', id: '1', title: 'Dune: Part Two' }), 'https://letterboxd.com/search/films/Dune%3A%20Part%20Two/');
+  assert.equal(linkFor({ kind: 'show', id: '1', title: 'Severance', sub: '2022' }), 'https://www.imdb.com/find/?q=Severance%202022&s=tt&ttype=tv');
+  assert.equal(linkFor({ kind: 'game', id: '620' }), 'https://store.steampowered.com/app/620/');
+  assert.equal(linkFor({ kind: 'book', id: '/works/OL45804W' }), 'https://openlibrary.org/works/OL45804W');
+});
+
+test('compactImage and imageFor round trip iTunes artwork', () => {
+  const k = compactImage('movie', 'https://is3-ssl.mzstatic.com/image/thumb/Video126/v4/aa/bb/cc/x.jpg/100x100bb.jpg');
+  assert.equal(k, 'Video126/v4/aa/bb/cc/x.jpg');
+  assert.equal(imageFor({ kind: 'movie', img: k }), 'https://is1-ssl.mzstatic.com/image/thumb/Video126/v4/aa/bb/cc/x.jpg/600x600bb.jpg');
+});
+
+test('compactImage handles both Spotify hosts and rejects others', () => {
+  assert.equal(compactImage('song', 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02abc'), 'i:ab67616d00001e02abc');
+  assert.equal(compactImage('song', 'https://i.scdn.co/image/ab67616d00001e02abc'), 'i:ab67616d00001e02abc');
+  assert.equal(compactImage('song', 'https://mosaic.scdn.co/640/ab1ab2'), 'm:640/ab1ab2');
+  assert.equal(compactImage('song', 'https://evil.example/image/x'), '');
+  assert.equal(imageFor({ kind: 'song', img: 'm:640/ab1ab2' }), 'https://mosaic.scdn.co/640/ab1ab2');
+});
+
+test('game image comes from the id', () => {
+  assert.equal(imageFor({ kind: 'game', id: '620', img: '' }), 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg');
+});
+
+test('book image comes from the cover id', () => {
+  assert.equal(imageFor({ kind: 'book', img: '8231856' }), 'https://covers.openlibrary.org/b/id/8231856-L.jpg');
+  assert.equal(imageFor({ kind: 'book', img: '' }), '');
+});
+
+test('headerTitle uses override, else name and year, else year alone', () => {
+  assert.equal(headerTitle({ name: 'Alex', year: 2026, title: '' }), "Alex's Favourites of 2026");
+  assert.equal(headerTitle({ name: 'Alex', year: 2026, title: 'My 2026 in things' }), 'My 2026 in things');
+  assert.equal(headerTitle({ name: '', year: 2026, title: '' }), 'Favourites of 2026');
+});
+
+test('shelvesFor hides empty categories and keeps kind order', () => {
+  const s = shelvesFor({ items: [{ kind: 'book', id: '/works/OL1W' }, { kind: 'song', id: 'track:aaaaaaaaaaaa' }] });
+  assert.deepEqual(s.map((x) => x.kind), ['song', 'book']);
+  assert.equal(s[0].label, 'Songs');
+  assert.deepEqual(KINDS, ['song', 'movie', 'show', 'game', 'book']);
+});
