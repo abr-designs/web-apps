@@ -3,7 +3,7 @@
 
 // Turns pasted links and search terms into items, using only keyless,
 // browser-callable sources: Spotify oEmbed, Wikipedia, and Open Library.
-// Steam needs no call: the store link already holds the app ID and name.
+// A Steam link needs no call: it already holds the app ID and name.
 
 import { compactImage } from './items.mjs';
 
@@ -86,7 +86,12 @@ export function lookupSteam(text) {
 const KEEP = {
   movie: (d) => /\bfilm\b/i.test(d) && !/filmmaker|soundtrack/i.test(d),
   show: (d) => /(television|TV) (series|miniseries|show)|miniseries/i.test(d) && !/episode|season of|soundtrack/i.test(d),
+  // "game" has to be the thing described, so "video game series" and "Character in the video game X" are out.
+  game: (d) => /\b(video|computer|browser|mobile|arcade|adventure|role-playing|puzzle|platform|strategy|simulation|shooter|horror|survival) game(?=$|[,;(]| \(| (remake|remaster|expansion|collection|compilation|by|developed|published|released|from|for|based)\b)/i.test(d)
+    && !/\b(class|genre|type) of\b|tabletop|soundtrack/i.test(d),
 };
+
+const SEARCH_HINT = { movie: 'film', show: 'TV series', game: 'video game' };
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function firstYear(text) {
@@ -94,7 +99,7 @@ function firstYear(text) {
   return match ? match[1] : '';
 }
 
-/** Maps a Wikipedia search response to movie or show items. @created Claude (claude-opus-5-5) — 2026-12-21 */
+/** Maps a Wikipedia search response to movie, show or game items. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function mapWikipedia(json, kind) {
   const pages = Object.values(json?.query?.pages || {});
   return pages
@@ -102,23 +107,30 @@ export function mapWikipedia(json, kind) {
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
     .slice(0, RESULT_LIMIT)
     .map((p) => {
-      const title = p.title.replace(/\s*\([^)]*\b(film|series|miniseries)\b[^)]*\)\s*$/i, '').trim();
+      const title = p.title.replace(/\s*\([^)]*\b(film|series|miniseries|game)\b[^)]*\)\s*$/i, '').trim();
       const sub = firstYear(p.description || '') || firstYear(p.title);
-      return makeItem(kind, String(p.pageid), title, sub, compactImage(kind, p.thumbnail?.source));
+      return makeItem(kind, kind === 'game' ? `w:${p.pageid}` : String(p.pageid), title, sub, compactImage(kind, p.thumbnail?.source));
     });
 }
 
-/** Searches Wikipedia for movies or shows by title. @created Claude (claude-opus-5-5) — 2026-12-21 */
+/** Searches Wikipedia for movies, shows or games by title. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export async function searchScreen(term, kind, fetchImpl = fetch, { timeoutMs } = {}) {
-  const hint = kind === 'show' ? 'TV series' : 'film';
   const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search'
-    + `&gsrsearch=${encodeURIComponent(`${term} ${hint}`)}&gsrlimit=12`
+    + `&gsrsearch=${encodeURIComponent(`${term} ${SEARCH_HINT[kind]}`)}&gsrlimit=12`
     + '&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=500&pilicense=any';
   return mapWikipedia(await getJson(url, fetchImpl, timeoutMs), kind);
 }
 
 /** The movie and show source the editor uses; a TMDB provider can replace it later. */
 export const screenProvider = { search: searchScreen };
+
+const LOOKS_LIKE_LINK = /^(https?:\/\/|\S+\.[a-z]{2,}\/)\S*$/i;
+
+/** Searches games by title, or reads a pasted Steam link as the only result. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export async function searchGames(term, fetchImpl = fetch, options) {
+  if (LOOKS_LIKE_LINK.test(term.trim())) return [lookupSteam(term)];
+  return searchScreen(term, 'game', fetchImpl, options);
+}
 
 /** Maps an Open Library search response to book items. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function mapOpenLibrary(json) {

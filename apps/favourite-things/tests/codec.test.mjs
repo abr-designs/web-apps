@@ -136,3 +136,9 @@ test('decodeList tells a newer version apart from a broken link', async () => {
   await assert.rejects(decodeList(FROZEN_LINKS[1], LINK_VERSION + 1), NewerVersionError);
   await assert.rejects(decodeList(FROZEN_LINKS[1], 0), (e) => e instanceof CodecError && !(e instanceof NewerVersionError));
 });
+
+test('a searched game survives a share link', async () => {
+  const game = { kind: 'game', id: 'w:77', title: 'Silksong', sub: '2025', img: 'u:en/a/a6/Cover.png', note: 'Hard' };
+  const decoded = sanitizeList(await decodeList(await encodeList({ ...sample, items: [game] }), LINK_VERSION));
+  assert.deepEqual(decoded.items, [game]);
+});

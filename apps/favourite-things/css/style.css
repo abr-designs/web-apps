@@ -140,6 +140,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .art-song { aspect-ratio: 1 / 1; }
 .art-game { aspect-ratio: 460 / 215; }
 .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.art-boxart img { object-fit: contain; }
 .art.is-empty { display: grid; place-items: center; }
 .art-placeholder { font-weight: 700; font-size: 48px; color: var(--accent-2); }
 

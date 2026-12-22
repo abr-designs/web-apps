@@ -12,19 +12,24 @@ date: 2026-12-22
 | `song` | Paste a Spotify track, album or playlist link | Spotify oEmbed | `track:<id>`, `album:<id>` or `playlist:<id>` | `i:` or `m:` plus image ID | Spotify |
 | `movie` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | Letterboxd search for the title |
 | `show` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | IMDb search for the title and year |
-| `game` | Paste a Steam store link | The link itself, no request | Steam app ID | Empty, image is built from the ID | Steam store |
+| `game` | Search | Wikipedia | `w:` plus page ID | `u:` or `t:` plus Wikimedia path | Backloggd search for the title |
+| `game` | Paste a Steam store link in the same box | The link itself, no request | Steam app ID | Empty, image is built from the ID | Steam store |
 | `book` | Search | Open Library | `/works/OL<n>W` | Cover ID | Open Library |
 
 Image prefixes keep links short: each stands for a known host. `compactImage()` creates the key and `imageFor()` expands it, so change them together. A missing or failed image shows a tile with the title's first letter.
 
-Titles and subtitles stay editable after lookup. Movie and show cards open a search built from the title, so editing the title changes where the card goes.
+`isSearchedGame()` tells the two kinds of game apart by the `w:` prefix. Searched games use the tall `boxart` card style (`styleKind()` in `js/cards.mjs`) with the image uncropped, and Steam games use the wide one. The same game added both ways isn't caught as a duplicate.
+
+Titles and subtitles stay editable after lookup. Movie, show and searched game cards open a search built from the title, so editing the title changes where the card goes.
 
 ## Provider rules
 
-- Sources must be free of API keys and callable from the browser (CORS). The app has no server. Steam's store API and Letterboxd block browser requests, which is why games read the pasted link and movies open a Letterboxd search.
+- Sources must be free of API keys and callable from the browser (CORS). The app has no server. Steam's store API and Letterboxd block browser requests, which is why a Steam link is read without a request and movies open a Letterboxd search.
 - A lookup returns items from `makeItem()`. It throws `LookupError` with `unsupported-link`, `not-found` or `network`; `errorText()` in `js/addDialog.mjs` turns the code into a message.
 - Lookups take `fetchImpl` as a parameter so tests run without the network.
 - Requests time out after 10 seconds. Searches show at most 8 results.
+
+**Games** go through `searchGames()`, which reads a pasted Steam link or searches Wikipedia with the same filter approach as movies.
 
 **Movies and shows** go through `screenProvider` in `js/providers.mjs`. Wikipedia results are filtered by their description (`KEEP`), so a missing title usually means its description doesn't match. TMDB is the agreed backup: replace `screenProvider`, and note that its IDs and images need new rules in `js/items.mjs` while the Wikipedia ones keep working for old links.
 

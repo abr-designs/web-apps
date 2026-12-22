@@ -7,12 +7,12 @@
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
-import { el, renderArt, renderRank } from './cards.mjs';
+import { el, renderArt, renderRank, styleKind } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 
 const LONG_LINK = 4000;
 const UNDO_MS = 5000;
-const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Subtitle (optional)', book: 'Author' };
+const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Year (optional)', book: 'Author' };
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
 
 let toastTimer = 0;
@@ -193,7 +193,7 @@ export function renderEditor(root, actions) {
 
   /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
   const editableCard = (item, position, count) => {
-    const card = el('article', `card card-edit card-${item.kind}`);
+    const card = el('article', `card card-edit card-${styleKind(item)}`);
     const art = renderArt(item);
     if (list.ranked) art.append(renderRank(position + 1));
     card.append(art);

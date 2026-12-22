@@ -13,7 +13,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 ## Goals
 
-- Add songs (Spotify), movies, shows, Steam games, and books, each with an optional note.
+- Add songs (Spotify), movies, shows, games, and books, each with an optional note.
 - Images and metadata are retrieved automatically.
 - One share link holds every item and note; opening it needs no server or account.
 - The draft survives closing the browser and reappears when the base URL is reopened.
@@ -44,11 +44,14 @@ The person never uploads an image or types metadata by hand. They paste a link o
   - Update during build (2026-12-21): iTunes Search answers but returns no movies and almost no TV shows, so movie and show search moved to Wikipedia, approved by the requester.
   - Steam store API (`store.steampowered.com/api/appdetails`): blocked.
   - Letterboxd: blocked, with no public API or embed.
+  - Game sources, checked on 2026-12-22: Steam search, GOG and IGDB are blocked; CheapShark is allowed but lists PC store games only; RAWG answers browsers but needs an API key.
 - Cookies cap at about 4 KB, which a list with notes can exceed. Local persistence uses localStorage, which also survives a browser restart (agreed substitute for the "cookies" in the request).
 
 ## Approaches
 
 **Metadata for movies and shows.** Considered: (A) keyless title search (first iTunes, replaced by Wikipedia during the build), with the viewer link going to a Letterboxd search for the title; (B) TMDB API, best data and exact Letterboxd links but needs a public API key; (C) a Cloudflare Worker that reads a pasted Letterboxd page. Picked A. B is the backup, so the movie and show lookup sits behind a provider interface that a TMDB provider can replace later. C is ruled out by the serverless anti-goal.
+
+**Game search (added on 2026-12-22 at the requester's ask).** Considered: (A) Wikipedia search, keyless, covers console and PC games and reuses the movie search, though a very small game may have no page or image; (B) RAWG, a dedicated games database, but its key would be public and it needs a backlink; (C) CheapShark, keyless but with no console exclusives. Picked A, keeping the Steam link paste as the fallback for games Wikipedia lacks. For the card link, a Backloggd search was picked over the Wikipedia article and a Steam search because it mirrors movies opening Letterboxd.
 
 **App structure.** Considered: (A) one `index.html` with two modes, chosen by the URL fragment; (B) separate `index.html` editor and `view.html` viewer. Picked A: fewest files, shortest link, card rendering shared in one place, and "Create your own" is the same URL with the fragment removed. A third idea, a bundled compression library, was dropped because the built-in `CompressionStream` works in all current browsers and compresses better.
 
@@ -69,10 +72,13 @@ The person never uploads an image or types metadata by hand. They paste a link o
 | Song | Paste a Spotify track, album, or playlist link | Spotify oEmbed: title, cover | The Spotify URL |
 | Movie | Search by title, pick a result | Wikipedia search: title, year, poster | Letterboxd search for the title |
 | Show | Search by title, pick a result | Wikipedia search: title, year, image (placeholder when the article has none) | IMDb search for the title and year (Letterboxd covers films only) |
-| Game | Paste a Steam store link | App ID and name parsed from `/app/<id>/<Name_Slug>/`; header image from Steam's image server by ID | The Steam store page |
+| Game | Search by title, pick a result | Wikipedia search: title, year, box art | Backloggd search for the title |
+| Game | Paste a Steam store link in the same box | App ID and name parsed from `/app/<id>/<Name_Slug>/`; header image from Steam's image server by ID | The Steam store page |
 | Book | Search by title or author | Open Library: title, author, cover | The Open Library work page |
 
-Songs and games are paste-only because Spotify and Steam search need a login or a server.
+Songs are paste-only because Spotify search needs a login.
+
+**Searched games.** Their ID is `w:<Wikipedia page ID>`, because Steam app IDs are also plain numbers. This needs no new link version; an out-of-date cached page leaves these games out until it is refreshed. They use the tall card with the whole image shown uncropped, and pasted Steam games keep the wide card. The same game added both ways is not caught as a duplicate.
 
 **Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#v1=...`, where the number is the format version (changed on 2026-12-22 from `#d=...`, which still opens as version 1). Every released version keeps its own decoder; see `apps/favourite-things/docs/share-links.md`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
 

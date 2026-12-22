@@ -4,7 +4,7 @@
 // Builds item cards. Every piece of item text goes in through textContent,
 // because a shared list comes from whoever made the link.
 
-import { linkFor, imageFor } from './items.mjs';
+import { linkFor, imageFor, isSearchedGame } from './items.mjs';
 
 /** Creates an element with a class and optional text. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function el(tag, className = '', text = '') {
@@ -21,9 +21,14 @@ function typeLabel(item) {
   return type === 'album' ? 'Album' : type === 'playlist' ? 'Playlist' : '';
 }
 
+/** Names the card and artwork style: the item's kind, or "boxart" for searched games. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function styleKind(item) {
+  return isSearchedGame(item) ? 'boxart' : item.kind;
+}
+
 /** Builds the artwork box: the image, or a placeholder tile when it is missing or fails. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderArt(item) {
-  const art = el('div', `art art-${item.kind}`);
+  const art = el('div', `art art-${styleKind(item)}`);
   const placeholder = () => {
     const tile = el('span', 'art-placeholder', (item.title || '?').trim().charAt(0).toUpperCase() || '?');
     const img = art.querySelector('img');
@@ -55,7 +60,7 @@ export function renderRank(rank) {
 
 /** Builds the read-only card: a link to the item's source with art, title, subtitle and note, and a rank badge when rank > 0. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderCard(item, rank = 0) {
-  const card = el('a', `card card-${item.kind}`);
+  const card = el('a', `card card-${styleKind(item)}`);
   card.href = linkFor(item);
   card.target = '_blank';
   card.rel = 'noopener noreferrer';

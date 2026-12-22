@@ -13,7 +13,8 @@ const VALID_ID = {
   song: /^(track|album|playlist):[A-Za-z0-9]{10,40}$/,
   movie: /^\d{1,15}$/,
   show: /^\d{1,15}$/,
-  game: /^\d{1,10}$/,
+  // A plain number is a Steam app ID; "w:" marks a Wikipedia page ID.
+  game: /^(\d{1,10}|w:\d{1,15})$/,
   book: /^\/works\/OL\d+W$/,
 };
 
@@ -23,7 +24,7 @@ const VALID_IMG = {
   song: /^(i:[A-Za-z0-9]+|m:[A-Za-z0-9\/]+)$/,
   movie: WIKI_KEY,
   show: WIKI_KEY,
-  game: /^$/,
+  game: WIKI_KEY,
   book: /^\d{1,12}$/,
 };
 
@@ -64,6 +65,11 @@ export function sanitizeList(raw) {
   };
 }
 
+/** True for a game added by search, false for one from a Steam link. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function isSearchedGame(item) {
+  return item.kind === 'game' && item.id.startsWith('w:');
+}
+
 /** Builds the link a viewer opens for an item. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function linkFor(item) {
   switch (item.kind) {
@@ -78,12 +84,18 @@ export function linkFor(item) {
       return `https://www.imdb.com/find/?q=${encodeURIComponent((item.title || '') + year)}&s=tt&ttype=tv`;
     }
     case 'game':
+      if (isSearchedGame(item)) return `https://backloggd.com/search/games/${encodeURIComponent(item.title || '')}/`;
       return `https://store.steampowered.com/app/${item.id}/`;
     case 'book':
       return `https://openlibrary.org${item.id}`;
     default:
       return '';
   }
+}
+
+/** Expands a Wikimedia image key to its URL, or "" when it is not valid. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function wikiImage(key) {
+  return WIKI_KEY.test(key) ? WIKI_HOSTS[key[0]] + key.slice(2) : '';
 }
 
 /** Builds the full image URL for an item, or "" when it has none. @created Claude (claude-opus-5-5) — 2026-12-21 */
@@ -96,8 +108,9 @@ export function imageFor(item) {
       return '';
     case 'movie':
     case 'show':
-      return WIKI_KEY.test(key) ? WIKI_HOSTS[key[0]] + key.slice(2) : '';
+      return wikiImage(key);
     case 'game':
+      if (isSearchedGame(item)) return wikiImage(key);
       return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}/header.jpg`;
     case 'book':
       return key ? `https://covers.openlibrary.org/b/id/${key}-L.jpg` : '';
@@ -117,6 +130,7 @@ export function compactImage(kind, url) {
       return '';
     case 'movie':
     case 'show':
+    case 'game':
       match = text.match(/^https:\/\/(upload|thumb)\.wikimedia\.org\/wikipedia\/([^?#]+)/);
       if (!match) return '';
       return WIKI_KEY.test(`${match[1][0]}:${match[2]}`) ? `${match[1][0]}:${match[2]}` : '';

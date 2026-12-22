@@ -89,3 +89,18 @@ test('ranked is true only for a real boolean true', () => {
   assert.equal(sanitizeList({ v: 1, ranked: 'yes', items: [] }).ranked, false);
   assert.equal(sanitizeList({ v: 1, items: [] }).ranked, false);
 });
+
+test('searched games link to Backloggd and use a Wikipedia image', () => {
+  const raw = { kind: 'game', id: 'w:77', title: 'Hollow Knight: Silksong', img: 'u:en/a/a6/Cover.png' };
+  const [item] = sanitizeList({ v: 1, items: [raw] }).items;
+  assert.equal(item.id, 'w:77');
+  assert.equal(linkFor(item), 'https://backloggd.com/search/games/Hollow%20Knight%3A%20Silksong/');
+  assert.equal(imageFor(item), 'https://upload.wikimedia.org/wikipedia/en/a/a6/Cover.png');
+  assert.equal(compactImage('game', imageFor(item)), item.img);
+  assert.equal(imageFor({ ...item, img: '' }), '');
+});
+
+test('bad searched game ids and images are dropped', () => {
+  assert.deepEqual(sanitizeList({ v: 1, items: [{ kind: 'game', id: 'w:' }, { kind: 'game', id: 'w:1/../x' }, { kind: 'movie', id: 'w:1' }] }).items, []);
+  assert.equal(sanitizeList({ v: 1, items: [{ kind: 'game', id: 'w:1', img: 'u:../../x' }] }).items[0].img, '');
+});

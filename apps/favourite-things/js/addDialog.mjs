@@ -1,9 +1,10 @@
 // Created by Claude (claude-opus-5-5)
 // Date: 2026-12-21
 
-// The add dialog: paste a link (songs, games) or search by title (movies, shows, books).
+// The add dialog: paste a link (songs) or search by title (movies, shows, games, books).
+// The game search also accepts a pasted Steam link.
 
-import { lookupSpotify, lookupSteam, screenProvider, searchBooks, LookupError } from './providers.mjs';
+import { lookupSpotify, screenProvider, searchBooks, searchGames, LookupError } from './providers.mjs';
 import { el, renderArt } from './cards.mjs';
 
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
@@ -17,24 +18,25 @@ const PASTE = {
     unsupported: 'Paste the full link from the Spotify app or open.spotify.com',
     lookup: (text) => lookupSpotify(text),
   },
-  game: {
-    label: 'Paste a Steam store link',
-    placeholder: 'https://store.steampowered.com/app/620/Portal_2/',
-    unsupported: 'Paste a link from store.steampowered.com',
-    lookup: async (text) => lookupSteam(text),
-  },
 };
 
 const SEARCH = {
   movie: { label: 'Search for a movie', placeholder: 'Dune: Part Two', search: (t) => screenProvider.search(t, 'movie') },
   show: { label: 'Search for a show', placeholder: 'Severance', search: (t) => screenProvider.search(t, 'show') },
+  game: {
+    label: 'Search for a game, or paste a Steam link',
+    placeholder: 'Blue Prince',
+    unsupported: 'Only links to a game on store.steampowered.com work here. You can also search by title.',
+    empty: 'No matches. Try a different spelling, or paste the game’s Steam link.',
+    search: (t) => searchGames(t),
+  },
   book: { label: 'Search by title or author', placeholder: 'Piranesi', search: (t) => searchBooks(t) },
 };
 
 /** Turns a lookup failure into the message shown in the dialog. @created Claude (claude-opus-5-5) — 2026-12-21 */
 function errorText(error, kind) {
   const code = error instanceof LookupError ? error.code : 'network';
-  if (code === 'unsupported-link') return PASTE[kind]?.unsupported || 'That link isn’t supported.';
+  if (code === 'unsupported-link') return (PASTE[kind] || SEARCH[kind]).unsupported || 'That link isn’t supported.';
   if (code === 'not-found') return "Couldn't find that one. Check the link and try again.";
   return "Couldn't reach the service. Check your connection and try again.";
 }
@@ -125,7 +127,7 @@ export function openAddDialog(kind, { isDuplicate = () => false } = {}) {
             row.addEventListener('click', () => choose(item));
             return row;
           }));
-          status.textContent = items.length ? '' : 'No matches. Try a different spelling.';
+          status.textContent = items.length ? '' : config.empty || 'No matches. Try a different spelling.';
         } catch (error) {
           if (ticket !== latest) return;
           results.replaceChildren();
