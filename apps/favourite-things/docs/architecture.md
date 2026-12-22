@@ -29,6 +29,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
+| `js/dragCards.mjs` | Drag and drop within a row of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |

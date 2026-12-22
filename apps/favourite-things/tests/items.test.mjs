@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeList, linkFor, imagesFor, customImageKey, compactImage, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
+import { sanitizeList, linkFor, imagesFor, customImageKey, compactImage, moveWithinKind, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
 
 /** The first image URL tried for an item. @created Claude (claude-opus-5-6) — 2026-12-22 */
 const imageFor = (item) => imagesFor(item)[0] ?? '';
@@ -163,4 +163,14 @@ test('unsafe image links are refused when pasted and when shared', () => {
   for (const img of ['h:example.com/"><script>', 'h:example.com/a b.png', 'h:example.com\\@evil.com/a.png', 'z:../1', 'z:1/2/3']) {
     assert.equal(sanitizeList({ v: 1, items: [{ kind: 'show', id: '1', img }] }).items[0].img, '', img);
   }
+});
+
+test('moving an item keeps other categories in place and stops at the ends', () => {
+  const list = () => [['show', 'A'], ['song', 'x'], ['show', 'B'], ['show', 'C']].map(([kind, title]) => ({ kind, title }));
+  const moved = (index, steps) => { const items = list(); moveWithinKind(items, items[index], steps); return items.map((i) => i.title).join(''); };
+  assert.equal(moved(0, 1), 'BxAC');
+  assert.equal(moved(0, 2), 'BxCA');
+  assert.equal(moved(3, -2), 'CxAB');
+  assert.equal(moved(3, 5), 'AxBC');
+  assert.equal(moved(1, -1), 'AxBC');
 });

@@ -114,6 +114,7 @@ main { padding: 0 0 160px; }
   gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: clamp(16px, 4vw, 40px);
   padding: 4px clamp(16px, 4vw, 40px) 12px;
   scrollbar-width: thin;
 }
@@ -183,6 +184,17 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
   max-width: calc(100vw - 32px);
 }
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+/* Under the button that was pressed, with right edges lined up. */
+.toast.is-beside {
+  top: var(--toast-top);
+  right: var(--toast-right);
+  bottom: auto;
+  left: auto;
+  max-width: min(320px, calc(100vw - var(--toast-right) - 16px));
+  border-radius: var(--radius);
+  transform: translateY(-8px);
+}
+.toast.is-beside.is-visible { transform: none; }
 .toast button { margin-left: 12px; background: none; border: 0; color: var(--accent-2); font: inherit; font-weight: 600; cursor: pointer; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -214,7 +226,25 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .field input::placeholder, .field textarea::placeholder { color: var(--muted); opacity: 0.8; }
 
 /* Editable cards */
-.card-edit { width: 220px; }
+.card-edit { width: 220px; position: relative; }
+.drag-grip {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: radial-gradient(circle, var(--text) 1.5px, transparent 2px) center / 7px 7px no-repeat, color-mix(in srgb, var(--surface) 85%, transparent);
+  background-size: 7px 7px, auto;
+  background-repeat: round, no-repeat;
+  background-clip: content-box, border-box;
+  padding: 10px 13px;
+  touch-action: none;
+}
+.is-sortable .art, .drag-grip { cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.is-sorting { scroll-snap-type: none; }
+.card.is-dragging { z-index: 2; border-color: var(--accent); box-shadow: 0 10px 24px rgba(10, 20, 14, 0.35); transition: none; }
+.is-dragging, .is-dragging .art, .is-dragging .drag-grip { cursor: grabbing; }
 .card-edit .card-body { gap: 8px; }
 .card-edit .field input, .card-edit .field textarea { font-size: 14px; padding: 6px 8px; }
 .card-tools { display: flex; gap: 6px; justify-content: flex-end; }

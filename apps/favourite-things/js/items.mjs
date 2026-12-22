@@ -94,6 +94,16 @@ export function sanitizeList(raw) {
   };
 }
 
+/** Moves an item by some places within its own category, stopping at the ends; other categories keep their places. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function moveWithinKind(items, item, steps) {
+  const slots = items.flatMap((other, i) => (other.kind === item.kind ? [i] : []));
+  const order = slots.map((i) => items[i]);
+  const from = order.indexOf(item);
+  order.splice(from, 1);
+  order.splice(Math.max(0, from + steps), 0, item);
+  slots.forEach((slot, i) => { items[slot] = order[i]; });
+}
+
 /** True for a game added by search, false for one from a Steam link. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function isSearchedGame(item) {
   return item.kind === 'game' && item.id.startsWith('w:');

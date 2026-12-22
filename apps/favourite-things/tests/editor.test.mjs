@@ -19,9 +19,10 @@ function start(options = {}) {
   const dom = installFakeDom(options);
   const root = document.createElement('main');
   document.body.append(root);
-  renderEditor(root, document.createElement('div'));
+  const actions = document.createElement('div');
+  renderEditor(root, actions);
   const labelled = (text) => root.querySelectorAll('button').find((b) => (b.getAttribute('aria-label') ?? '').startsWith(text));
-  return { ...dom, root, labelled };
+  return { ...dom, root, actions, labelled };
 }
 
 /** Adds Severance through the add dialog, with its first TVmaze answer held back. @created Claude (claude-opus-5-6) — 2026-12-22 */
@@ -92,4 +93,66 @@ test('editing a title updates its title cover and button labels, and keeps the r
   title.enter('');
   assert.equal(root.querySelector('.title-cover').textContent, 'Untitled');
   assert.ok(labelled('Change image for song'));
+});
+
+test('the Share message shows by its button, and other messages at the bottom', async () => {
+  const { actions, toast, labelled } = start({ draft: draft(song) });
+  actions.querySelector('.button-primary').click();
+  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
+  assert.match(toast.textContent, /Link copied/);
+  assert.ok(toast.classList.contains('is-beside'));
+  labelled('Remove').click();
+  assert.equal(toast.classList.contains('is-beside'), false);
+});
+
+const shows = ['A', 'B', 'C'].map((title, i) => ({ kind: 'show', id: String(i + 1), title, sub: '', img: '', note: '' }));
+
+/** Drags the first card sideways with a pointer, starting on one part of it. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function drag(page, { from = '.drag-grip', by, pointerType = 'touch', end = 'pointerup' }) {
+  const target = page.root.querySelector('.card-edit').querySelector(from);
+  const pointer = (clientX) => ({ pointerId: 1, button: 0, pointerType, clientX });
+  target.fire('pointerdown', pointer(500));
+  target.fire('pointermove', pointer(500 + by));
+  if (end === 'Escape') document.fire('keydown', { key: 'Escape' });
+  target.fire(end === 'Escape' ? 'pointerup' : end, pointer(500 + by));
+}
+const order = (page) => page.saved().items.map((i) => i.title).join('');
+
+test('dragging a card moves it to where it is dropped, within its category', () => {
+  const page = start({ draft: draft(shows[0], song, shows[1], shows[2]) });
+  page.root.querySelectorAll('.card-edit')[0].remove();
+  drag(page, { by: 480 });
+  assert.equal(order(page), 'BOldCA');
+});
+
+test('a mouse can drag by the artwork, and touch there still scrolls', () => {
+  const page = start({ draft: draft(...shows) });
+  page.root.querySelector('.card-edit').querySelector('input').enter('A');
+  drag(page, { by: 240, from: '.art' });
+  assert.equal(order(page), 'ABC');
+  drag(page, { by: 240, from: '.art', pointerType: 'mouse' });
+  assert.equal(order(page), 'BAC');
+});
+
+test('a small, cancelled or escaped drag changes nothing', () => {
+  const page = start({ draft: draft(...shows) });
+  page.root.querySelector('.card-edit').querySelector('input').enter('A');
+  drag(page, { by: 4 });
+  drag(page, { by: 100 });
+  drag(page, { by: 480, end: 'pointercancel' });
+  drag(page, { by: 480, end: 'Escape' });
+  assert.equal(order(page), 'ABC');
+  assert.ok(!page.root.querySelector('.card-edit').style.transform);
+});
+
+test('only a card with others beside it can be dragged', () => {
+  const { root } = start({ draft: draft(song) });
+  assert.equal(root.querySelector('.drag-grip'), null);
+});
+
+test('rows keep their scroll position when cards are redrawn', () => {
+  const { root, labelled } = start({ draft: draft(...shows) });
+  root.querySelectorAll('.shelf-row')[2].scrollLeft = 300;
+  labelled('Remove A').click();
+  assert.equal(root.querySelectorAll('.shelf-row')[2].scrollLeft, 300);
 });

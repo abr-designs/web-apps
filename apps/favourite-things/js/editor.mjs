@@ -5,12 +5,13 @@
 // and the Share and Preview actions.
 
 import { shareHash } from './codec.mjs';
-import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
+import { KINDS, KIND_LABELS, headerTitle, moveWithinKind } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
 import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
 import { fillImage } from './artwork.mjs';
+import { enableDrag } from './dragCards.mjs';
 
 const LONG_LINK = 4000;
 const UNDO_MS = 5000;
@@ -19,9 +20,16 @@ const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', boo
 
 let toastTimer = 0;
 
-/** Shows a message at the bottom of the page, with an optional action button. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export function showToast(text, { action = null, duration = 3000 } = {}) {
+/** Shows a message under the `beside` button, or at the bottom of the page without one, with an optional action button. @created Claude (claude-opus-5-5) — 2026-12-21 */
+export function showToast(text, { action = null, duration = 3000, beside = null } = {}) {
   const toast = document.getElementById('toast');
+  toast.classList.remove('is-beside');
+  if (beside) {
+    const box = beside.getBoundingClientRect();
+    toast.style.setProperty('--toast-top', `${box.bottom + 8}px`);
+    toast.style.setProperty('--toast-right', `${document.documentElement.clientWidth - box.right}px`);
+    toast.classList.add('is-beside');
+  }
   toast.replaceChildren(document.createTextNode(text));
   if (action) {
     const button = el('button', '', action.label);
@@ -91,20 +99,20 @@ export function renderEditor(root, actions) {
   share.type = 'button';
   share.addEventListener('click', async () => {
     if (list.items.length === 0) {
-      showToast('Add something first, then you can share your list.');
+      showToast('Add something first, then you can share your list.', { beside: share });
       return;
     }
     const url = await shareUrl();
     const copied = await copyText(url);
     const long = url.length > LONG_LINK ? ' This link is long. Some chat apps cut long links, so try it before sending.' : '';
-    if (copied) showToast(`Link copied.${long}`, { duration: long ? 6000 : 3000 });
-    else if (long) showToast(long.trim(), { duration: 6000 });
+    if (copied) showToast(`Link copied.${long}`, { duration: long ? 6000 : 3000, beside: share });
+    else if (long) showToast(long.trim(), { duration: 6000, beside: share });
   });
   const preview = el('button', 'button', 'Preview');
   preview.type = 'button';
   preview.addEventListener('click', async () => {
     if (list.items.length === 0) {
-      showToast('Add something first, then you can share your list.');
+      showToast('Add something first, then you can share your list.', { beside: preview });
       return;
     }
     window.open(await shareUrl(), '_blank', 'noopener');
@@ -168,6 +176,7 @@ export function renderEditor(root, actions) {
   };
 
   const renderShelves = () => {
+    const scrolled = [...shelvesBox.querySelectorAll('.shelf-row')].map((row) => row.scrollLeft);
     shelvesBox.replaceChildren(...KINDS.map((kind) => {
       const section = el('section', 'shelf');
       section.append(el('h2', 'shelf-title', KIND_LABELS[kind]));
@@ -189,16 +198,12 @@ export function renderEditor(root, actions) {
       section.append(row);
       return section;
     }));
+    shelvesBox.querySelectorAll('.shelf-row').forEach((row, i) => { row.scrollLeft = scrolled[i] ?? 0; });
   };
 
-  /** Moves an item one place within its own category. @created Claude (claude-opus-5-5) — 2026-12-21 */
-  const move = (item, step) => {
-    const sameKind = list.items.filter((i) => i.kind === item.kind);
-    const neighbour = sameKind[sameKind.indexOf(item) + step];
-    if (!neighbour) return;
-    const a = list.items.indexOf(item);
-    const b = list.items.indexOf(neighbour);
-    [list.items[a], list.items[b]] = [list.items[b], list.items[a]];
+  /** Moves an item some places within its own category. @created Claude (claude-opus-5-5) — 2026-12-21 */
+  const move = (item, steps) => {
+    moveWithinKind(list.items, item, steps);
     save();
     renderShelves();
   };
@@ -260,6 +265,13 @@ export function renderEditor(root, actions) {
     );
     body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
     card.append(body);
+    if (count > 1) {
+      const grip = el('span', 'drag-grip');
+      grip.title = 'Drag to reorder';
+      card.append(grip);
+      card.classList.add('is-sortable');
+      enableDrag(card, (steps) => move(item, steps));
+    }
     return card;
   };
 

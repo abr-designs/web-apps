@@ -4,12 +4,14 @@
 // A tiny stand-in for the browser, so the editor and dialogs can run under node:test.
 // It covers only what this app uses.
 
+const CARD_STEP = 236;
 const BOX = { left: 100, right: 300, top: 100, bottom: 300 };
 
 /** @created Claude (claude-opus-5-6) — 2026-12-22 */
 class FakeNode {
   constructor(tag, text = '') {
-    Object.assign(this, { tag, text, children: [], parent: null, className: '', dataset: {}, attributes: {}, listeners: {}, value: '', open: false });
+    Object.assign(this, { tag, text, children: [], parent: null, className: '', dataset: {}, attributes: {}, listeners: {}, value: '', open: false, scrollLeft: 0 });
+    this.style = { setProperty(name, value) { this[name] = value; } };
   }
 
   get classList() {
@@ -23,6 +25,7 @@ class FakeNode {
 
   get textContent() { return this.text + this.children.map((child) => child.textContent).join(''); }
   set textContent(text) { this.replaceChildren(); this.text = text; }
+  get parentElement() { return this.parent; }
   get isConnected() { return this === document.body || Boolean(this.parent?.isConnected); }
 
   setAttribute(name, value) { this.attributes[name] = value; }
@@ -45,10 +48,12 @@ class FakeNode {
 
   /** Finds descendants by ".class" or tag name. */
   querySelectorAll(selector) {
-    const matches = (node) => (selector[0] === '.' ? node.classList.contains(selector.slice(1)) : node.tag === selector);
-    return this.children.flatMap((child) => [...(matches(child) ? [child] : []), ...child.querySelectorAll(selector)]);
+    return this.children.flatMap((child) => [...(child.matches(selector) ? [child] : []), ...child.querySelectorAll(selector)]);
   }
   querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null; }
+
+  closest(selector) { return this.matches(selector) ? this : this.parent?.closest(selector) ?? null; }
+  matches(selector) { return selector[0] === '.' ? this.classList.contains(selector.slice(1)) : this.tag === selector; }
 
   addEventListener(type, run) { (this.listeners[type] ??= []).push(run); }
   /** Runs an element's listeners, then its ancestors', as a bubbling event does. */
@@ -59,6 +64,10 @@ class FakeNode {
   click(detail) { this.fire('click', detail); }
   enter(text) { this.value = text; this.fire('input'); }
 
+  /** Lays siblings out in a row of equal cards. */
+  get offsetLeft() { return (this.parent?.children.indexOf(this) ?? 0) * CARD_STEP; }
+  setPointerCapture() {}
+  removeEventListener(type, run) { this.listeners[type] = (this.listeners[type] ?? []).filter((other) => other !== run); }
   getBoundingClientRect() { return BOX; }
   showModal() { this.open = true; }
   close() { this.open = false; }
@@ -71,8 +80,15 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null } =
   const body = new FakeNode('body');
   const toast = new FakeNode('div');
   body.append(toast);
+  globalThis.requestAnimationFrame = () => 0;
+  globalThis.cancelAnimationFrame = () => {};
+  const page = new FakeNode('document');
   globalThis.document = {
     body,
+    documentElement: { clientWidth: 1000 },
+    addEventListener: (type, run) => page.addEventListener(type, run),
+    removeEventListener: (type, run) => page.removeEventListener(type, run),
+    fire: (type, detail) => page.fire(type, detail),
     createElement: (tag) => new FakeNode(tag),
     createTextNode: (text) => new FakeNode('#text', text),
     getElementById: () => toast,
@@ -81,6 +97,8 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null } =
     constructor() { super('img'); }
     set src(url) { Promise.resolve(loads(url)).then((ok) => this.fire(ok ? 'load' : 'error')); }
   };
+  globalThis.location = { origin: 'https://example.com', pathname: '/' };
+  Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async () => {} } }, configurable: true });
   const stored = new Map(draft ? [['favourite-things:draft', JSON.stringify(draft)]] : []);
   globalThis.localStorage = {
     getItem: (key) => stored.get(key) ?? null,
