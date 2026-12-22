@@ -13,3 +13,13 @@
   filter: drop-shadow(4px 4px 2px rgba(43, 42, 40, 0.55));
   pointer-events: none;
 }
+
+/* Phones: 30% smaller. */
+@media (max-width: 720px) {
+  .app-logo {
+    right: -22px;
+    bottom: calc(var(--logo-floor, 0px) - 22px);
+    width: 108px;
+    height: 108px;
+  }
+}
