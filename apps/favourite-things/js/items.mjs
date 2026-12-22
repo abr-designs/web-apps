@@ -28,6 +28,34 @@ const VALID_IMG = {
   book: /^\d{1,12}$/,
 };
 
+const TVMAZE_KEY = /^z:(\d{1,6}\/\d{1,10})$/;
+const CUSTOM_URL_MAX = 300;
+// A named site (so no IP address or localhost), an optional port, then the path. No user name or password.
+const CUSTOM_REST = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*(:\d{1,5})?\/[^\s"<>\\]*$/;
+
+/** Turns a pasted image link into an image key, or "" when it isn't a safe https link. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function customImageKey(text) {
+  let url;
+  try {
+    url = new URL(String(text).trim());
+  } catch {
+    return '';
+  }
+  url.hash = '';
+  const rest = url.href.slice('https://'.length);
+  return url.protocol === 'https:' && url.href.length <= CUSTOM_URL_MAX && CUSTOM_REST.test(rest) ? `h:${rest}` : '';
+}
+
+/** @created Claude (claude-opus-5-6) — 2026-12-22 */
+function isCustomKey(key) {
+  return key.startsWith('h:') && customImageKey(`https://${key.slice(2)}`) === key;
+}
+
+/** True when an image key is allowed for a kind. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function isValidImage(kind, key) {
+  return VALID_IMG[kind].test(key) || (kind === 'show' && TVMAZE_KEY.test(key)) || isCustomKey(key);
+}
+
 /** Trims and caps a value, returning "" for non-strings. @created Claude (claude-opus-5-5) — 2026-12-21 */
 function cleanText(value, max) {
   // The cut can split an emoji; the leftover half would make encodeURIComponent() throw.
@@ -39,7 +67,7 @@ function sanitizeItem(raw) {
   if (!raw || typeof raw !== 'object' || !KINDS.includes(raw.kind)) return null;
   const id = typeof raw.id === 'string' ? raw.id : '';
   if (!VALID_ID[raw.kind].test(id)) return null;
-  const img = typeof raw.img === 'string' && VALID_IMG[raw.kind].test(raw.img) ? raw.img : '';
+  const img = typeof raw.img === 'string' && isValidImage(raw.kind, raw.img) ? raw.img : '';
   return {
     kind: raw.kind,
     id,
@@ -94,29 +122,43 @@ export function linkFor(item) {
   }
 }
 
-/** Expands a Wikimedia image key to its URL, or "" when it is not valid. @created Claude (claude-opus-5-6) — 2026-12-22 */
-function wikiImage(key) {
-  return WIKI_KEY.test(key) ? WIKI_HOSTS[key[0]] + key.slice(2) : '';
+/** Expands a Wikimedia image key to its URL; empty when it is not valid. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function wikiImages(key) {
+  return WIKI_KEY.test(key) ? [WIKI_HOSTS[key[0]] + key.slice(2)] : [];
 }
 
-/** Builds the full image URL for an item, or "" when it has none. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export function imageFor(item) {
+/**
+ * Lists the image URLs to try for an item, best first; empty when it has none. `large` asks for the
+ * sharpest version, for artwork shown big.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+export function imagesFor(item, { large = false } = {}) {
   const key = item.img || '';
+  if (isCustomKey(key)) return [`https://${key.slice(2)}`];
   switch (item.kind) {
     case 'song':
-      if (key.startsWith('i:')) return `https://i.scdn.co/image/${key.slice(2)}`;
-      if (key.startsWith('m:')) return `https://mosaic.scdn.co/${key.slice(2)}`;
-      return '';
+      if (key.startsWith('i:')) return [`https://i.scdn.co/image/${key.slice(2)}`];
+      if (key.startsWith('m:')) return [`https://mosaic.scdn.co/${key.slice(2)}`];
+      return [];
+    case 'show': {
+      const poster = key.match(TVMAZE_KEY);
+      if (poster) {
+        const sizes = large ? ['original_untouched', 'medium_portrait'] : ['medium_portrait'];
+        return sizes.map((size) => `https://static.tvmaze.com/uploads/images/${size}/${poster[1]}.jpg`);
+      }
+      return wikiImages(key);
+    }
     case 'movie':
-    case 'show':
-      return wikiImage(key);
-    case 'game':
-      if (isSearchedGame(item)) return wikiImage(key);
-      return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}/header.jpg`;
+      return wikiImages(key);
+    case 'game': {
+      if (key || isSearchedGame(item)) return wikiImages(key);
+      const base = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}`;
+      return [`${base}/library_600x900${large ? '_2x' : ''}.jpg`, `${base}/header.jpg`];
+    }
     case 'book':
-      return key ? `https://covers.openlibrary.org/b/id/${key}-L.jpg` : '';
+      return key ? [`https://covers.openlibrary.org/b/id/${key}-L.jpg`] : [];
     default:
-      return '';
+      return [];
   }
 }
 
@@ -124,6 +166,7 @@ export function imageFor(item) {
 export function compactImage(kind, url) {
   const text = String(url ?? '');
   let match;
+  if (kind === 'show' && (match = text.match(/^https:\/\/static\.tvmaze\.com\/uploads\/images\/[a-z_]+\/(\d{1,6}\/\d{1,10})\.jpg$/))) return `z:${match[1]}`;
   switch (kind) {
     case 'song':
       if ((match = text.match(/^https:\/\/(?:i\.scdn\.co|image-cdn-[a-z0-9]+\.spotifycdn\.com)\/image\/([A-Za-z0-9]+)$/))) return `i:${match[1]}`;

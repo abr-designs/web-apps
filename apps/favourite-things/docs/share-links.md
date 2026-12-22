@@ -49,6 +49,7 @@ Limits: decoding stops at 256 KB of expanded data and keeps 200 items. The edito
 |---|---|
 | Add an optional key whose absence means the old behaviour (as `r` did) | No |
 | Add a category with an unused kind code | No. An out-of-date page leaves those items out until it is refreshed |
+| Add an image key prefix (as `z:` and `h:` did) | No. An out-of-date page shows the item without its image until it is refreshed |
 | Rename, remove or reuse a key or kind code, or change what a value means | Yes |
 | Change the compression, encoding or JSON structure | Yes |
 

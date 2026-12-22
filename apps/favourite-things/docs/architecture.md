@@ -48,7 +48,7 @@ The draft, the editor and the viewer all use this object. `sanitizeList()` defin
 - `title` replaces the default heading, "{Name}'s Favourites of {Year}", when filled in (`headerTitle()`).
 - `items` is one flat array. Shelves filter it by `kind`, so order within a category is order in the array.
 - `ranked` shows #1, #2, #3 per category, taken from that order.
-- `img` is a compact key. `imageFor()` turns it into a URL.
+- `img` is a compact key. `imagesFor()` turns it into the URLs to try.
 - Text length limits are in `LIMITS` in `js/items.mjs`. The editor repeats them as `max` values in `js/editor.mjs`, so change both.
 
 ## Untrusted input

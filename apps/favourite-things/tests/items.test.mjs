@@ -3,7 +3,10 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeList, linkFor, imageFor, compactImage, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
+import { sanitizeList, linkFor, imagesFor, customImageKey, compactImage, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
+
+/** The first image URL tried for an item. @created Claude (claude-opus-5-6) — 2026-12-22 */
+const imageFor = (item) => imagesFor(item)[0] ?? '';
 
 test('drops items with unknown kind or bad id', () => {
   const l = sanitizeList({ v: 1, items: [{ kind: 'game', id: 'javascript:alert(1)' }, { kind: 'virus', id: '1' }, { kind: 'game', id: '620', title: 'Portal 2' }] });
@@ -62,8 +65,12 @@ test('compactImage handles both Spotify hosts and rejects others', () => {
   assert.equal(imageFor({ kind: 'song', img: 'm:640/ab1ab2' }), 'https://mosaic.scdn.co/640/ab1ab2');
 });
 
-test('game image comes from the id', () => {
-  assert.equal(imageFor({ kind: 'game', id: '620', img: '' }), 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620/header.jpg');
+test('Steam games try the tall art, then the wide one', () => {
+  const base = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/620';
+  const game = { kind: 'game', id: '620', img: '' };
+  assert.deepEqual(imagesFor(game), [`${base}/library_600x900.jpg`, `${base}/header.jpg`]);
+  assert.deepEqual(imagesFor(game, { large: true }), [`${base}/library_600x900_2x.jpg`, `${base}/header.jpg`]);
+  assert.equal(imageFor({ ...game, img: 'u:en/a/a6/Cover.png' }), 'https://upload.wikimedia.org/wikipedia/en/a/a6/Cover.png');
 });
 
 test('book image comes from the cover id', () => {
@@ -123,4 +130,37 @@ test('a title cut off in the middle of an emoji still gives a working link', () 
   assert.equal(item.title, 'a'.repeat(119));
   assert.ok(linkFor(item).startsWith('https://letterboxd.com/'));
   assert.equal(sanitizeList({ v: 1, name: 'Sam \u{1F600}' }).name, 'Sam \u{1F600}');
+});
+
+test('TVmaze posters round trip', () => {
+  const url = 'https://static.tvmaze.com/uploads/images/medium_portrait/629/1574642.jpg';
+  const show = { kind: 'show', id: '1', img: compactImage('show', url) };
+  assert.equal(show.img, 'z:629/1574642');
+  assert.deepEqual(imagesFor(show), [url]);
+  assert.deepEqual(imagesFor(show, { large: true }), ['https://static.tvmaze.com/uploads/images/original_untouched/629/1574642.jpg', url]);
+  assert.equal(sanitizeList({ v: 1, items: [show] }).items[0].img, show.img);
+});
+
+test('a pasted https image link works for every kind', () => {
+  const key = customImageKey(' https://Example.com/a/b%20c.png?w=300&x=1#top ');
+  assert.equal(key, 'h:example.com/a/b%20c.png?w=300&x=1');
+  const ids = { song: 'track:aaaaaaaaaaaa', movie: '1', show: '1', game: '620', book: '/works/OL1W' };
+  for (const kind of KINDS) {
+    const item = sanitizeList({ v: 1, items: [{ kind, id: ids[kind], img: key }] }).items[0];
+    assert.equal(imageFor(item), 'https://example.com/a/b%20c.png?w=300&x=1', kind);
+  }
+});
+
+test('unsafe image links are refused when pasted and when shared', () => {
+  const bad = ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'http://example.com/a.png', 'https://127.0.0.1/a.png', 'https://2130706433/a.png',
+    'https://[::1]/a.png', 'https://localhost/a.png', 'https://user:pw@example.com/a.png', 'example.com/a.png', '', `https://example.com/${'a'.repeat(281)}`];
+  for (const text of bad) {
+    assert.equal(customImageKey(text), '', text);
+    const shared = `h:${text.replace('https://', '')}`;
+    if (text !== 'example.com/a.png') assert.equal(sanitizeList({ v: 1, items: [{ kind: 'movie', id: '1', img: shared }] }).items[0].img, '', shared);
+  }
+  assert.notEqual(customImageKey(`https://example.com/${'a'.repeat(280)}`), '');
+  for (const img of ['h:example.com/"><script>', 'h:example.com/a b.png', 'h:example.com\\@evil.com/a.png', 'z:../1', 'z:1/2/3']) {
+    assert.equal(sanitizeList({ v: 1, items: [{ kind: 'show', id: '1', img }] }).items[0].img, '', img);
+  }
 });

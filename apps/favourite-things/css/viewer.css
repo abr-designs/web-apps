@@ -85,7 +85,7 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 }
 .chapter-row {
   display: flex;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 16px;
   overflow-x: auto;
   scroll-snap-type: x proximity;

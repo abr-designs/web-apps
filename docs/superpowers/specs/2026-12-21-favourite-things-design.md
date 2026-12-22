@@ -9,7 +9,7 @@ date: 2026-12-21
 
 A web app for sharing your favourite things of the year: songs, movies, shows, games, and books, each with an optional note. The person builds a list, and the app gives them one share link that carries the whole list. Anyone opening that link sees a read-only landing page with artwork and details pulled in automatically, plus a "Create your own" button that takes them to the empty editor.
 
-The person never uploads an image or types metadata by hand. They paste a link or search a title, and the app fills in the title, artwork, and destination link.
+The person never has to upload an image or type metadata by hand. They paste a link or search a title, and the app fills in the title, artwork, and destination link.
 
 ## Goals
 
@@ -29,8 +29,8 @@ The person never uploads an image or types metadata by hand. They paste a link o
 ## Anti-goals
 
 - Any server, Worker, proxy, or hosted database. The app stays fully static and client-side (option C, a Letterboxd scraping Worker, was rejected for this reason).
-- Asking the person to upload or paste an image.
-- Rendering shared-link content in a way that can run script or point at arbitrary hosts.
+- Asking the person to upload an image, or requiring one. Pasting an image link became an optional extra on 2026-12-22 (see "Artwork").
+- Rendering shared-link content in a way that can run script or link to arbitrary sites. Since 2026-12-22 an image, and only an image, may come from any `https` site.
 
 ## Constraints
 
@@ -55,6 +55,8 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 **Shared page look (added on 2026-12-22).** Considered: (A) Spotlight, one large cross-fading banner per category, strongest for artwork but with less identity per category; (B) Chapters, a full screen per category, dramatic but with no real opening for the list title; (C) Countdown, a faded banner per item, too long to scroll for big lists; (D) Living shelf, the old shelves with a changing backdrop, the smallest change. Picked A for the top of the page and B for the categories, which covers the gap in each.
 
+**Missing artwork (added on 2026-12-22).** Considered: (A) automatic lookups only, which keeps links short and hosts known but leaves some items without an image; (B) automatic lookups plus an optional pasted link, which covers everything at the cost of longer links and unknown image hosts. The requester picked B. Sources ruled out: Apple Books, whose terms allow artwork only beside an Apple store badge; Google Books, whose keyless quota was used up when tested; CheapShark, which refused the test request.
+
 **App structure.** Considered: (A) one `index.html` with two modes, chosen by the URL fragment; (B) separate `index.html` editor and `view.html` viewer. Picked A: fewest files, shortest link, card rendering shared in one place, and "Create your own" is the same URL with the fragment removed. A third idea, a bundled compression library, was dropped because the built-in `CompressionStream` works in all current browsers and compresses better.
 
 ## Decided
@@ -69,7 +71,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 - **Spotlight opening.** It fills the first screen. The list title is the giant text and stays put, with the intro below it. Behind it a faded banner cross-fades through one favourite per category, using the first item in each. The sharp cover, category and item name change with the banner.
 - **Category chapters.** Each category with items gets a section at least one screen tall, with its name in giant type over a faded banner and its cards below. The name and cards slide up the first time the section scrolls into view. The banner cross-fades through that category's artwork. Hovering or focusing a card shows that card's artwork and holds it there.
-- **Cards.** They keep their artwork, link, note and rank badge. A category with more cards than fit scrolls sideways.
+- **Cards.** They keep their artwork, link, note and rank badge, and their images line up along the top. A category with more cards than fit scrolls sideways.
 - **Scrolling.** It settles gently onto each section without trapping the visitor. A section grows past one screen when its notes are long, so no text is cut off.
 - **Banners.** The artwork is enlarged and blurred, because many source images are small. An item with no artwork, or whose image fails, leaves the plain background.
 - **Motion control.** A "Pause motion" button in the top bar stops the cross-fades. Visitors with reduced motion set start paused, with no slides or fades.
@@ -90,7 +92,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 Songs are paste-only because Spotify search needs a login.
 
-**Searched games.** Their ID is `w:<Wikipedia page ID>`, because Steam app IDs are also plain numbers. This needs no new link version; an out-of-date cached page leaves these games out until it is refreshed. They use the tall card with the whole image shown uncropped, and pasted Steam games keep the wide card. The same game added both ways is not caught as a duplicate.
+**Searched games.** Their ID is `w:<Wikipedia page ID>`, because Steam app IDs are also plain numbers. This needs no new link version; an out-of-date cached page leaves these games out until it is refreshed. They use the same tall card as pasted Steam games (see "Artwork"). The same game added both ways is not caught as a duplicate.
 
 **Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#v1=...`, where the number is the format version (changed on 2026-12-22 from `#d=...`, which still opens as version 1). Every released version keeps its own decoder; see `apps/favourite-things/docs/share-links.md`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
 
@@ -98,7 +100,28 @@ Songs are paste-only because Spotify search needs a login.
 
 **Empty categories.** The shared view renders a shelf only for a category with at least one item; a category with none leaves no heading, placeholder, or gap. The editor shows every category so each has its add button. If the list has no items at all, the Share action explains that there is nothing to share yet.
 
-**Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, Wikipedia page ID, Steam app ID, Open Library key) and every image URL is accepted only from that kind's known image host; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
+**Artwork (added on 2026-12-22 at the requester's ask).** The requester wanted the same image size across a category and a fallback for items without images, and picked automatic lookups plus an optional pasted image link.
+
+- **One shape per category.** Songs are square and everything else is tall 2:3, in the editor and on the shared page. Cards in a row line up along the top, so image edges match whatever the text length.
+- **Images of another shape.** An image that would lose more than 20% to cropping sits whole over a blurred copy of itself. Closer shapes fill the card.
+- **Automatic sources.** The lookup runs in the background after an item is added, so adding stays instant.
+
+| Kind | Order tried |
+|---|---|
+| Song | Spotify cover |
+| Movie | Wikipedia poster |
+| Show | TVmaze poster, then the Wikipedia image |
+| Game from a Steam link | Steam tall art, Steam wide art, then the Wikipedia image |
+| Searched game | Wikipedia image |
+| Book | Open Library cover, then the cover of another edition with the same title and author |
+
+- **Matching.** A fallback is used only when its title matches, ignoring case and punctuation, and its year is within one of the item's year when both are known. A wrong poster is worse than none.
+- **Change image.** Every card in the editor has this button. It lists the images found for that item and has a field for an image link. This is also how items added before this change get an image.
+- **Pasted links.** Only `https` links up to 300 characters, on a named site, are accepted, and the image must load before it is saved. The person is told that the image can vanish if that site removes it. The trade-offs accepted are longer share links and that site seeing visitors' IP addresses.
+- **Title cover.** When no image loads, the card shows a designed cover with the item's full title.
+- **Credit.** TVmaze's licence asks for a credit, so the editor and any shared page using its images show "Show posters from TVmaze" with a link.
+
+**Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, Wikipedia page ID, Steam app ID, Open Library key) and every image URL is accepted only from a known image host or as a checked `https` link used solely as an image source; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
 
 **Modes.** `index.html` with a share fragment renders the read-only viewer, and without it the editor. Opening a shared link never reads or writes the visitor's own saved draft.
 

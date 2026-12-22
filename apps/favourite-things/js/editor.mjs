@@ -7,7 +7,7 @@
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
-import { el, renderArt, renderRank, styleKind } from './cards.mjs';
+import { el, renderArt, renderRank } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 
 const LONG_LINK = 4000;
@@ -193,7 +193,7 @@ export function renderEditor(root, actions) {
 
   /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
   const editableCard = (item, position, count) => {
-    const card = el('article', `card card-edit card-${styleKind(item)}`);
+    const card = el('article', `card card-edit card-${item.kind}`);
     const art = renderArt(item);
     if (list.ranked) art.append(renderRank(position + 1));
     card.append(art);

@@ -16,9 +16,19 @@ date: 2026-12-22
 | `game` | Paste a Steam store link in the same box | The link itself, no request | Steam app ID | Empty, image is built from the ID | Steam store |
 | `book` | Search | Open Library | `/works/OL<n>W` | Cover ID | Open Library |
 
-Image prefixes keep links short: each stands for a known host. `compactImage()` creates the key and `imageFor()` expands it, so change them together. A missing or failed image shows a tile with the title's first letter.
+Image prefixes keep links short: each stands for a known host. `compactImage()` creates the key and `imagesFor()` expands it into the URLs to try in order, so change them together. When none load, `renderArt()` shows a cover with the item's title.
 
-`isSearchedGame()` tells the two kinds of game apart by the `w:` prefix. Searched games use the tall `boxart` card style (`styleKind()` in `js/cards.mjs`) with the image uncropped, and Steam games use the wide one. The same game added both ways isn't caught as a duplicate.
+Three more keys can replace the ones above:
+
+| Key | Allowed on | Image |
+|---|---|---|
+| `z:<n>/<n>` | Shows | TVmaze poster |
+| `u:` or `t:` plus Wikimedia path | Steam games too | Wikipedia image, for games whose Steam art is missing |
+| `h:<link without https://>` | Every kind | A pasted link. `customImageKey()` accepts only `https`, a named site and up to 300 characters |
+
+Songs are square and every other kind is 2:3 (`.art` in `css/style.css`). `needsFit()` picks which images are shown whole over a blurred copy instead of being cropped.
+
+`isSearchedGame()` tells the two kinds of game apart by the `w:` prefix, which decides their link and default image. The same game added both ways isn't caught as a duplicate.
 
 Titles and subtitles stay editable after lookup. Movie, show and searched game cards open a search built from the title, so editing the title changes where the card goes.
 
@@ -35,12 +45,12 @@ Titles and subtitles stay editable after lookup. Movie, show and searched game c
 
 ## Add a category
 
-1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imageFor()`, `compactImage()`.
+1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imagesFor()`, `compactImage()`.
 2. `js/codec.mjs`: an unused letter in `KIND_CODES`. Read `docs/share-links.md` first.
 3. `js/providers.mjs`: the lookup or search.
 4. `js/addDialog.mjs`: `SINGULAR`, plus an entry in `PASTE` or `SEARCH`.
 5. `js/editor.mjs`: `SINGULAR` and `SUB_PLACEHOLDER`.
-6. `css/style.css`: the artwork shape, if the default doesn't suit (`.art-<kind>`, `.card-<kind>`).
+6. `css/style.css`: the artwork shape, if 2:3 doesn't suit (`.art-<kind>`, and the ratio in `renderArt()`).
 7. `tests/`: ID and image rules, link, provider mapping and a codec round trip.
 8. The table above, the kind codes in `docs/share-links.md`, and `description` in `app.json`.
 

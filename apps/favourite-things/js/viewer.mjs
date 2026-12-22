@@ -3,7 +3,7 @@
 
 // The read-only landing page a shared link opens.
 
-import { shelvesFor, headerTitle, spotlightItems, titleSize, imageFor } from './items.mjs';
+import { shelvesFor, headerTitle, spotlightItems, titleSize, imagesFor } from './items.mjs';
 import { el, renderArt, renderCard } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
 import { createRotator } from './rotator.mjs';
@@ -38,14 +38,14 @@ function buildSpotlight(list) {
   const items = spotlightItems(list);
   const picks = items.map(({ label, item }) => {
     const pick = el('div', 'spotlight-pick');
-    pick.append(renderArt(item), el('p', 'spotlight-kind', label), el('p', 'spotlight-name', item.title || 'Untitled'));
+    pick.append(renderArt(item, { large: true }), el('p', 'spotlight-kind', label), el('p', 'spotlight-name', item.title || 'Untitled'));
     return pick;
   });
   const pickBox = el('div', 'spotlight-picks');
   pickBox.append(...picks);
   node.append(backdrop.node, el('div', 'stage-fade'), text, pickBox);
   const rotator = createRotator(items.length, (index) => {
-    backdrop.show(imageFor(items[index].item));
+    backdrop.show(imagesFor(items[index].item));
     picks.forEach((pick, i) => pick.classList.toggle('is-on', i === index));
   });
   return { node, rotator, cards: [], count: items.length };
@@ -63,7 +63,7 @@ function buildChapter(shelf, ranked) {
   row.append(...cards);
   node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), row);
   const rotator = createRotator(cards.length, (index) => {
-    backdrop.show(imageFor(shelf.items[index]));
+    backdrop.show(imagesFor(shelf.items[index]));
     cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
   });
   return { node, rotator, cards, count: cards.length };

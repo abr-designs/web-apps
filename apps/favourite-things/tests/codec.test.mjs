@@ -142,3 +142,12 @@ test('a searched game survives a share link', async () => {
   const decoded = sanitizeList(await decodeList(await encodeList({ ...sample, items: [game] }), LINK_VERSION));
   assert.deepEqual(decoded.items, [game]);
 });
+
+test('TVmaze and pasted image keys survive a share link', async () => {
+  const items = [
+    { kind: 'show', id: '456', title: 'Show', sub: '', img: 'z:629/1574642', note: '' },
+    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: '', img: 'h:example.com/a.png?w=1', note: '' },
+  ];
+  const decoded = sanitizeList(await decodeList(await encodeList({ ...sample, items }), LINK_VERSION));
+  assert.deepEqual(decoded.items, items);
+});

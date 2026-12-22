@@ -4,7 +4,7 @@
 // Builds item cards. Every piece of item text goes in through textContent,
 // because a shared list comes from whoever made the link.
 
-import { linkFor, imageFor, isSearchedGame } from './items.mjs';
+import { linkFor, imagesFor, titleSize } from './items.mjs';
 
 /** Creates an element with a class and optional text. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function el(tag, className = '', text = '') {
@@ -21,32 +21,54 @@ function typeLabel(item) {
   return type === 'album' ? 'Album' : type === 'playlist' ? 'Playlist' : '';
 }
 
-/** Names the card and artwork style: the item's kind, or "boxart" for searched games. @created Claude (claude-opus-5-6) — 2026-12-22 */
-export function styleKind(item) {
-  return isSearchedGame(item) ? 'boxart' : item.kind;
+const MAX_CROP = 0.2;
+
+/** True when filling a box of this width/height ratio would crop away too much of an image. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function needsFit(width, height, boxRatio) {
+  if (!width || !height) return false;
+  const ratio = width / height;
+  return 1 - Math.min(ratio / boxRatio, boxRatio / ratio) > MAX_CROP;
 }
 
-/** Builds the artwork box: the image, or a placeholder tile when it is missing or fails. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export function renderArt(item) {
-  const art = el('div', `art art-${styleKind(item)}`);
-  const placeholder = () => {
-    const tile = el('span', 'art-placeholder', (item.title || '?').trim().charAt(0).toUpperCase() || '?');
-    const img = art.querySelector('img');
-    if (img) img.replaceWith(tile);
-    else art.prepend(tile);
-    art.classList.add('is-empty');
-  };
-  const src = imageFor(item);
-  if (!src) {
-    placeholder();
+/** Builds the cover shown when an item has no working image: its title. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function titleCover(item) {
+  const title = item.title || 'Untitled';
+  const cover = el('span', 'title-cover', title);
+  cover.dataset.size = titleSize(title);
+  return cover;
+}
+
+/**
+ * Builds the artwork box. It tries each image in turn and ends at a title cover. An image of another shape
+ * is shown whole over a blurred copy of itself. `large` asks for the sharpest image.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+export function renderArt(item, { large = false } = {}) {
+  const art = el('div', `art art-${item.kind}`);
+  const urls = imagesFor(item, { large });
+  if (urls.length === 0) {
+    art.append(titleCover(item));
     return art;
   }
   const img = el('img');
-  img.src = src;
   img.alt = item.title || '';
   img.loading = 'lazy';
   img.decoding = 'async';
-  img.addEventListener('error', placeholder, { once: true });
+  let tried = 0;
+  img.addEventListener('error', () => {
+    tried += 1;
+    if (tried < urls.length) img.src = urls[tried];
+    else img.replaceWith(titleCover(item));
+  });
+  img.addEventListener('load', () => {
+    if (!needsFit(img.naturalWidth, img.naturalHeight, item.kind === 'song' ? 1 : 2 / 3)) return;
+    const backing = el('img', 'art-backing');
+    backing.src = img.src;
+    backing.alt = '';
+    art.classList.add('is-fitted');
+    art.prepend(backing);
+  }, { once: true });
+  img.src = urls[0];
   art.append(img);
   return art;
 }
@@ -60,7 +82,7 @@ export function renderRank(rank) {
 
 /** Builds the read-only card: a link to the item's source with art, title, subtitle and note, and a rank badge when rank > 0. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderCard(item, rank = 0) {
-  const card = el('a', `card card-${styleKind(item)}`);
+  const card = el('a', `card card-${item.kind}`);
   card.href = linkFor(item);
   card.target = '_blank';
   card.rel = 'noopener noreferrer';
