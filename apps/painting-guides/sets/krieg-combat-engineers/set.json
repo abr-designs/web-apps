@@ -1,0 +1,691 @@
+{
+  "title": "Krieg Combat Engineers",
+  "model": "Death Korps of Krieg",
+  "source": {
+    "credit": "TableTopReady",
+    "title": "How to paint your Death Korps of Krieg",
+    "url": "https://www.youtube.com/watch?v=3ZmeYVV2INU",
+    "length": "10:29",
+    "timecodes": true
+  },
+  "suggestedBrand": "Vallejo",
+  "paints": {
+    "primer": {
+      "id": null,
+      "name": "Mechanicus Standard Grey spray",
+      "hex": "3D4B4D",
+      "metal": false,
+      "brand": "Citadel"
+    },
+    "stegadon": {
+      "id": "citadel-base-stegadon-scale-green",
+      "name": "Stegadon Scale Green",
+      "hex": "074863",
+      "metal": false
+    },
+    "dryad": {
+      "id": "citadel-base-dryad-bark",
+      "name": "Dryad Bark",
+      "hex": "33312D",
+      "metal": false
+    },
+    "ironhands": {
+      "id": "citadel-layer-iron-hands-steel",
+      "name": "Iron Hands Steel",
+      "hex": "A5A6A8",
+      "metal": true
+    },
+    "corax": {
+      "id": "citadel-base-corax-white",
+      "name": "Corax White",
+      "hex": "F2F2F2",
+      "metal": false
+    },
+    "morghast": {
+      "id": "citadel-base-morghast-bone",
+      "name": "Morghast Bone",
+      "hex": "CDB88C",
+      "metal": false
+    },
+    "zandri": {
+      "id": "citadel-base-zandri-dust",
+      "name": "Zandri Dust",
+      "hex": "9E915C",
+      "metal": false
+    },
+    "steellegion": {
+      "id": "citadel-base-steel-legion-drab",
+      "name": "Steel Legion Drab",
+      "hex": "5E5134",
+      "metal": false
+    },
+    "skavenblight": {
+      "id": "citadel-base-skavenblight-dinge",
+      "name": "Skavenblight Dinge",
+      "hex": "47413B",
+      "metal": false,
+      "pick": "citadel-layer-eshin-grey"
+    },
+    "dawnstone": {
+      "id": "citadel-layer-dawnstone",
+      "name": "Dawnstone",
+      "hex": "70756E",
+      "metal": false
+    },
+    "stormvermin": {
+      "id": "citadel-layer-stormvermin-fur",
+      "name": "Stormvermin Fur",
+      "hex": "736B65",
+      "metal": false
+    },
+    "administratum": {
+      "id": "citadel-layer-administratum-grey",
+      "name": "Administratum Grey",
+      "hex": "949B95",
+      "metal": false
+    },
+    "doombull": {
+      "id": "citadel-layer-doombull-brown",
+      "name": "Doombull Brown",
+      "hex": "5D0009",
+      "metal": false
+    },
+    "skrag": {
+      "id": "citadel-layer-skrag-brown",
+      "name": "Skrag Brown",
+      "hex": "8B4806",
+      "metal": false
+    },
+    "screaming": {
+      "id": "citadel-layer-screaming-skull",
+      "name": "Screaming Skull",
+      "hex": "C8CAA0",
+      "metal": false
+    },
+    "firedragon": {
+      "id": "citadel-layer-fire-dragon-bright",
+      "name": "Fire Dragon Bright",
+      "hex": "F4874E",
+      "metal": false
+    },
+    "darkreaper": {
+      "id": "citadel-layer-dark-reaper",
+      "name": "Dark Reaper",
+      "hex": "354D4C",
+      "metal": false,
+      "pick": "citadel-layer-dark-reaper"
+    },
+    "thunderhawk": {
+      "id": "citadel-layer-thunderhawk-blue",
+      "name": "Thunderhawk Blue",
+      "hex": "417074",
+      "metal": false,
+      "pick": "citadel-layer-thunderhawk-blue"
+    },
+    "libgold": {
+      "id": "citadel-layer-liberator-gold",
+      "name": "Liberator Gold",
+      "hex": "D3B587",
+      "metal": true,
+      "pick": "citadel-layer-liberator-gold"
+    },
+    "abaddon": {
+      "id": "citadel-base-abaddon-black",
+      "name": "Abaddon Black",
+      "hex": "231F20",
+      "metal": false,
+      "pick": "citadel-base-abaddon-black"
+    },
+    "fenrisian": {
+      "id": "citadel-layer-fenrisian-grey",
+      "name": "Fenrisian Grey",
+      "hex": "6D94B3",
+      "metal": false,
+      "pick": "citadel-layer-fenrisian-grey"
+    },
+    "retributor": {
+      "id": "citadel-base-retributor-armour",
+      "name": "Retributor Armour",
+      "hex": "B98B40",
+      "metal": true,
+      "pick": "citadel-base-retributor-armour"
+    },
+    "mephiston": {
+      "id": "citadel-base-mephiston-red",
+      "name": "Mephiston Red",
+      "hex": "9A1115",
+      "metal": false,
+      "pick": "citadel-base-mephiston-red"
+    },
+    "reikland": {
+      "id": "citadel-shade-reikland-fleshshade",
+      "name": "Reikland Fleshshade",
+      "hex": "9F5A36",
+      "metal": false,
+      "pick": "citadel-shade-reikland-fleshshade"
+    },
+    "whitescar": {
+      "id": "citadel-layer-white-scar",
+      "name": "White Scar",
+      "hex": "FFFFFF",
+      "metal": false,
+      "pick": "citadel-layer-white-scar"
+    },
+    "stormhost": {
+      "id": "citadel-layer-stormhost-silver",
+      "name": "Stormhost Silver",
+      "hex": "BBC6C9",
+      "metal": true,
+      "pick": "citadel-layer-stormhost-silver"
+    },
+    "nuln": {
+      "id": "citadel-shade-nuln-oil",
+      "name": "Nuln Oil",
+      "hex": "14100E",
+      "metal": false,
+      "pick": "citadel-shade-nuln-oil"
+    }
+  },
+  "phases": [
+    {
+      "short": "Prep and undercoat",
+      "title": "Prep and undercoat",
+      "start": 55,
+      "end": 89,
+      "summary": "Build the model in sub-assemblies and prime everything dark grey, the foundation for the blues and greys on top.",
+      "steps": [
+        {
+          "title": "Build in sub-assemblies",
+          "area": "Body, backpack, arms",
+          "paints": [],
+          "t": 62,
+          "tips": [
+            "Leave the backpack and arms off so you can reach the chest, webbing and the inside of the coat."
+          ]
+        },
+        {
+          "title": "Prime the whole model",
+          "area": "Every part",
+          "techniques": ["priming"],
+          "paints": [
+            "primer"
+          ],
+          "t": 68,
+          "tips": [
+            "A dark grey primer gives the blue coat and grey trousers a strong base, so they cover in fewer coats."
+          ],
+          "note": "Any dark grey spray primer works. With a lighter grey, expect the coat to need an extra layer."
+        }
+      ]
+    },
+    {
+      "short": "Base and shade",
+      "title": "Main colours: base and shade",
+      "start": 89,
+      "end": 233,
+      "summary": "Block in the coat, lining, trousers, gloves and boots, then shade all of them together in one pass.",
+      "tips": [
+        {
+          "n": "Thin your paint",
+          "t": 110,
+          "p": "Mix roughly equal parts paint and water. With dropper bottles, one drop of paint to one drop of water matches this."
+        },
+        {
+          "n": "Unload the brush",
+          "t": 114,
+          "p": "Touch the brush on paper towel to take off the excess before it reaches the model. You get far more control."
+        },
+        {
+          "n": "Keep the brush moving",
+          "t": 125,
+          "p": "Don't go back over paint that has started to dry. Reworking tacky paint is what leaves brush marks and texture."
+        },
+        {
+          "n": "Tidy as you go",
+          "t": 182,
+          "p": "Neat edges between colours make a big difference. Slips can be cleaned up later with the base colour."
+        }
+      ],
+      "steps": [
+        {
+          "title": "Base the greatcoat",
+          "area": "Outside of the coat and sleeves",
+          "techniques": ["base-coat", "thinning"],
+          "paints": [
+            "stegadon"
+          ],
+          "amounts": {
+            "stegadon": "Thinned 1:1, two coats"
+          },
+          "t": 104,
+          "tips": [
+            "Thin coats only. The first won't cover well.",
+            "Let it dry fully, then add a second coat for solid colour without hiding detail."
+          ]
+        },
+        {
+          "title": "Base the coat lining",
+          "area": "Inside of the coat, visible at the front split",
+          "techniques": ["base-coat", "mixing", "thinning"],
+          "paints": [
+            "fenrisian",
+            "darkreaper"
+          ],
+          "mix": true,
+          "amounts": {
+            "fenrisian": "1 part",
+            "darkreaper": "1 part"
+          },
+          "t": 162,
+          "tips": [
+            "Mix equal parts of the two paints on the palette, then thin as before."
+          ]
+        },
+        {
+          "title": "Base the trousers",
+          "area": "Trousers between the coat hem and the leg wraps",
+          "techniques": ["base-coat", "mixing", "thinning"],
+          "paints": [
+            "skavenblight",
+            "darkreaper"
+          ],
+          "mix": true,
+          "amounts": {
+            "skavenblight": "1 part",
+            "darkreaper": "1 part"
+          },
+          "t": 168,
+          "tips": [
+            "Mix equal parts of the two paints."
+          ]
+        },
+        {
+          "title": "Base the gloves and boots",
+          "area": "Gloves and boots",
+          "techniques": ["base-coat", "thinning"],
+          "paints": [
+            "dryad"
+          ],
+          "t": 190,
+          "tips": [
+            "Painting all the main colours before shading lets one shade pass define everything together."
+          ]
+        },
+        {
+          "title": "Shade everything so far",
+          "area": "Coat, lining, trousers, gloves, boots",
+          "techniques": ["shading"],
+          "paints": [
+            "nuln"
+          ],
+          "amounts": {
+            "nuln": "Straight from the pot"
+          },
+          "t": 204,
+          "tips": [
+            "Cover the area comfortably without letting it pool. Lift any puddles with the brush.",
+            "Keep checking as it dries, since the shade keeps settling into recesses."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Highlights",
+      "title": "Main colours: highlights",
+      "start": 233,
+      "end": 305,
+      "summary": "Edge highlight each main colour with fine lines along raised edges and the peaks of folds.",
+      "tips": [
+        {
+          "n": "Line highlighting",
+          "t": 242,
+          "p": "Thin 1:1 and unload on paper towel first so lines stay crisp instead of thick and floppy."
+        },
+        {
+          "n": "Draw where light catches",
+          "t": 261,
+          "p": "Think of it as painting thin lines along edges, seams and fold peaks. Take your time."
+        }
+      ],
+      "steps": [
+        {
+          "title": "Highlight the greatcoat",
+          "area": "Coat edges, seams, sleeve edges, fold peaks",
+          "techniques": ["highlighting", "thinning"],
+          "paints": [
+            "thunderhawk"
+          ],
+          "t": 242,
+          "tips": [
+            "Run the line along the front opening and the hem first, then pick out the biggest folds."
+          ]
+        },
+        {
+          "title": "Highlight the coat lining",
+          "area": "Edges of the lining",
+          "techniques": ["highlighting", "thinning"],
+          "paints": [
+            "fenrisian"
+          ],
+          "t": 286,
+          "tips": [
+            "Use the lining's lighter paint on its own, without the darker paint from the base mix."
+          ]
+        },
+        {
+          "title": "Highlight the trousers",
+          "area": "Trouser creases and edges",
+          "techniques": ["highlighting", "thinning"],
+          "paints": [
+            "dawnstone"
+          ],
+          "t": 290
+        },
+        {
+          "title": "Highlight the gloves and boots",
+          "area": "Knuckles, glove cuffs, boot edges",
+          "techniques": ["highlighting", "thinning"],
+          "paints": [
+            "stormvermin"
+          ],
+          "t": 292
+        }
+      ]
+    },
+    {
+      "short": "Weapons and armour",
+      "title": "Weapons and armour",
+      "start": 305,
+      "end": 406,
+      "summary": "Paint the steel, darken the armour, pick out the gold, and give the black rifle casing a two-stage highlight.",
+      "tips": [
+        {
+          "n": "Pace yourself",
+          "t": 362,
+          "p": "There's a lot of small work here. Split it over a few sittings rather than rushing it."
+        }
+      ],
+      "steps": [
+        {
+          "title": "Base the rifle metal",
+          "area": "Barrel and metal parts of the weapons",
+          "techniques": ["base-coat"],
+          "paints": [
+            "ironhands"
+          ],
+          "t": 317
+        },
+        {
+          "title": "Base the helmet and armour",
+          "area": "Helmet, shoulder plates, mask fittings",
+          "techniques": ["base-coat", "mixing"],
+          "paints": [
+            "abaddon",
+            "ironhands"
+          ],
+          "mix": true,
+          "amounts": {
+            "abaddon": "1 part",
+            "ironhands": "1 part"
+          },
+          "t": 321,
+          "tips": [
+            "Mixing black into the silver gives a darker steel that stands apart from the bright rifle metal."
+          ]
+        },
+        {
+          "title": "Shade all the metal",
+          "area": "Rifle metal, helmet, armour",
+          "techniques": ["shading"],
+          "paints": [
+            "nuln"
+          ],
+          "amounts": {
+            "nuln": "Straight from the pot"
+          },
+          "t": 328,
+          "tips": [
+            "Same as phase 2: cover comfortably and lift any pools."
+          ]
+        },
+        {
+          "title": "Highlight and scratch the metal",
+          "area": "All metal edges and flat armour surfaces",
+          "techniques": ["highlighting", "weathering"],
+          "paints": [
+            "stormhost"
+          ],
+          "t": 334,
+          "tips": [
+            "Edge highlight the metal first.",
+            "Then add a few small scuffs and scratches on the flatter armour areas for wear."
+          ]
+        },
+        {
+          "title": "Base the gold",
+          "area": "Helmet eagle, rifle skull",
+          "techniques": ["base-coat"],
+          "paints": [
+            "retributor"
+          ],
+          "t": 346
+        },
+        {
+          "title": "Shade the gold",
+          "area": "Helmet eagle, rifle skull",
+          "techniques": ["shading"],
+          "paints": [
+            "reikland"
+          ],
+          "t": 348,
+          "tips": [
+            "Let it dry fully before the next layer."
+          ]
+        },
+        {
+          "title": "Layer the gold",
+          "area": "Raised details of the gold",
+          "techniques": ["layering"],
+          "paints": [
+            "libgold"
+          ],
+          "t": 352,
+          "tips": [
+            "Pick out the raised details so the shaded gold stays in the recesses."
+          ]
+        },
+        {
+          "title": "Base the weapon casing",
+          "area": "Rifle body and casing",
+          "techniques": ["base-coat"],
+          "paints": [
+            "abaddon"
+          ],
+          "t": 377,
+          "tips": [
+            "Build up to a solid black before highlighting."
+          ]
+        },
+        {
+          "title": "Chunky highlight the casing",
+          "area": "Casing edges",
+          "techniques": ["highlighting"],
+          "paints": [
+            "darkreaper"
+          ],
+          "t": 382,
+          "tips": [
+            "Paint a thicker line than usual so it still shows once the finer highlight goes on top."
+          ]
+        },
+        {
+          "title": "Fine highlight the casing",
+          "area": "Very edge of the casing",
+          "techniques": ["highlighting"],
+          "paints": [
+            "administratum"
+          ],
+          "t": 394,
+          "tips": [
+            "A thin line right on the apex of the edge, inside the chunky highlight."
+          ]
+        }
+      ]
+    },
+    {
+      "short": "Gear and details",
+      "title": "Gear, webbing and details",
+      "start": 406,
+      "end": 474,
+      "summary": "Webbing, the chest gauge, then the bone-coloured bedroll, leg wraps and gas mask.",
+      "steps": [
+        {
+          "title": "Base the webbing",
+          "area": "Straps, belt and pouches",
+          "techniques": ["base-coat"],
+          "paints": [
+            "doombull"
+          ],
+          "t": 420
+        },
+        {
+          "title": "Paint the gauge face",
+          "area": "Dial on the chest gauge",
+          "techniques": ["base-coat"],
+          "paints": [
+            "corax"
+          ],
+          "t": 424
+        },
+        {
+          "title": "Paint the gauge needle",
+          "area": "Needle on the dial",
+          "paints": [
+            "mephiston"
+          ],
+          "t": 427,
+          "tips": [
+            "A tiny line with just the tip of the brush."
+          ]
+        },
+        {
+          "title": "Paint the gauge details",
+          "area": "Gauge rim and markings",
+          "paints": [
+            "abaddon"
+          ],
+          "t": 429
+        },
+        {
+          "title": "Highlight the webbing",
+          "area": "Strap and pouch edges",
+          "techniques": ["highlighting"],
+          "paints": [
+            "skrag"
+          ],
+          "t": 432,
+          "tips": [
+            "The strap edges are crisp, so drag the side of the brush along them instead of the tip."
+          ]
+        },
+        {
+          "title": "Base the bone areas",
+          "area": "Bedroll, leg wraps, gas mask",
+          "techniques": ["base-coat"],
+          "paints": [
+            "morghast"
+          ],
+          "t": 459
+        },
+        {
+          "title": "Line the bone recesses",
+          "area": "Folds, wraps and mask seams",
+          "techniques": ["lining"],
+          "paints": [
+            "zandri"
+          ],
+          "t": 461,
+          "tips": [
+            "Paint it by hand into the recesses and shallow areas instead of using a wash.",
+            "This brings out detail while the bone stays clean on top."
+          ]
+        },
+        {
+          "title": "Highlight the bone areas",
+          "area": "Raised edges of bedroll, wraps and mask",
+          "techniques": ["highlighting"],
+          "paints": [
+            "screaming"
+          ],
+          "t": 469
+        }
+      ]
+    },
+    {
+      "short": "Weathering and lenses",
+      "title": "Weathering and lenses",
+      "start": 474,
+      "end": 521,
+      "summary": "Glaze mud onto the coat hem, paint glowing lenses, then add transfers.",
+      "steps": [
+        {
+          "title": "Glaze mud on the coat",
+          "area": "Bottom of the greatcoat",
+          "techniques": ["glazing", "thinning", "weathering"],
+          "paints": [
+            "steellegion"
+          ],
+          "amounts": {
+            "steellegion": "Heavily thinned"
+          },
+          "t": 480,
+          "tips": [
+            "Apply it to the lower areas where mud would build up. It adds a bit of story to the model."
+          ]
+        },
+        {
+          "title": "Base the lenses",
+          "area": "Gas mask lenses",
+          "techniques": ["base-coat"],
+          "paints": [
+            "mephiston"
+          ],
+          "t": 494
+        },
+        {
+          "title": "Line the lenses",
+          "area": "Edge of each lens",
+          "techniques": ["lining"],
+          "paints": [
+            "firedragon"
+          ],
+          "t": 499,
+          "tips": [
+            "Paint a line around the edge of each lens."
+          ]
+        },
+        {
+          "title": "Add the lens glint",
+          "area": "Top corner of each lens",
+          "techniques": ["highlighting"],
+          "paints": [
+            "whitescar"
+          ],
+          "t": 506,
+          "tips": [
+            "One small dot per lens."
+          ]
+        },
+        {
+          "title": "Apply transfers",
+          "area": "Shoulder plates and helmet",
+          "paints": [],
+          "t": 511,
+          "tips": [
+            "TableTopReady covers transfers in a separate video."
+          ]
+        }
+      ]
+    }
+  ]
+}
