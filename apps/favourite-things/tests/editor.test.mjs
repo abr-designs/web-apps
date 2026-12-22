@@ -171,3 +171,25 @@ test('the arrow keys on the drag icon move a card and keep the focus on it', () 
   root.querySelector('.card-edit').querySelector('input').enter('Z');
   assert.ok(labelled('Reorder Z, 1 of 3'));
 });
+
+test('Share says when stills are still loading, and stops once they are found', async () => {
+  const answer = deferred();
+  const page = { query: { pages: { 501: { pageid: 501, pageprops: { wikibase_item: 'Q501' } } } } };
+  const claims = { claims: { P345: [{ mainsnak: { datavalue: { value: 'tt0000501' } } }] } };
+  const fetchImpl = async (url) => ({ ok: true, json: async () => (url.includes('wikidata.org') ? answer.promise : page) });
+  const movie = { kind: 'movie', id: '501', title: 'Heat', sub: '1995', img: '', note: '' };
+  const { actions, toast, saved } = start({ fetchImpl, draft: draft(movie) });
+  const share = actions.querySelectorAll('button').find((b) => b.textContent === 'Share');
+  await settle();
+  share.click();
+  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
+  assert.match(toast.textContent, /^Link copied\. Some backgrounds are still loading/);
+  answer.resolve(claims);
+  await settle();
+  assert.equal(saved().items[0].bg, 'tt0000501');
+  toast.textContent = '';
+  share.click();
+  // Packing the link runs outside the event loop, so it can outlast one settle().
+  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
+  assert.equal(toast.textContent, 'Link copied.');
+});

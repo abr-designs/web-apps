@@ -248,7 +248,7 @@ export function renderViewer(root, actions, list) {
   const chapters = shelvesFor(list).map((shelf) => buildChapter(shelf, list.ranked));
   const sections = [buildSpotlight(list, chapters), ...chapters];
   // The credit goes inside the last section, so it doesn't add a strip below the page.
-  if (list.items.some((item) => item.kind === 'show' && (item.bg || item.img.startsWith('z:')))) sections.at(-1).node.append(renderCredit());
+  if (list.items.some((item) => item.kind === 'show' && (item.bg.startsWith('z:') || item.img.startsWith('z:')))) sections.at(-1).node.append(renderCredit());
   const bars = buildSectionBars(sections);
   root.replaceChildren(bars.node, ...sections.map((section) => section.node));
   const motion = startMotion(sections);

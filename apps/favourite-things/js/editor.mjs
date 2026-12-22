@@ -10,11 +10,12 @@ import { loadDraft, saveDraft } from './draft.mjs';
 import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
-import { fillImage, findStill } from './artwork.mjs';
+import { fillImage, findStills } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
 const LONG_LINK = 4000;
 const UNDO_MS = 5000;
+const STILLS_PENDING = ' Some backgrounds are still loading. Share again in a moment to include them.';
 const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Year (optional)', book: 'Author' };
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
 
@@ -83,6 +84,7 @@ async function copyText(text) {
 export function renderEditor(root, actions) {
   const list = loadDraft();
   let warnedSave = false;
+  let stillLookups = 0;
   const heroTitle = el('h1', 'hero-title');
 
   const save = () => {
@@ -105,8 +107,9 @@ export function renderEditor(root, actions) {
     const url = await shareUrl();
     const copied = await copyText(url);
     const long = url.length > LONG_LINK ? ' This link is long. Some chat apps cut long links, so try it before sending.' : '';
-    if (copied) showToast(`Link copied.${long}`, { duration: long ? 6000 : 3000, beside: share });
-    else if (long) showToast(long.trim(), { duration: 6000, beside: share });
+    const extra = `${stillLookups > 0 ? STILLS_PENDING : ''}${long}`;
+    if (copied) showToast(`Link copied.${extra}`, { duration: extra ? 6000 : 3000, beside: share });
+    else if (extra) showToast(extra.trim(), { duration: 6000, beside: share });
   });
   const preview = el('button', 'button', 'Preview');
   preview.type = 'button';
@@ -115,6 +118,7 @@ export function renderEditor(root, actions) {
       showToast('Add something first, then you can share your list.', { beside: preview });
       return;
     }
+    if (stillLookups > 0) showToast('Some backgrounds are still loading. Preview again in a moment to see them.', { duration: 6000, beside: preview });
     window.open(await shareUrl(), '_blank', 'noopener');
   });
   actions.replaceChildren(preview, share);
@@ -175,12 +179,15 @@ export function renderEditor(root, actions) {
     if (img && item.img === before && !handPicked.has(item)) setImage(item, img);
   };
 
-  /** Finds the still for an item's shared page background, unless the editor has been left meanwhile. @created Claude (claude-opus-5-6) — 2026-12-22 */
-  const fillStill = async (item) => {
-    const bg = await findStill(item);
-    if (!bg || !heroTitle.isConnected) return;
-    item.bg = bg;
-    save();
+  /** Finds stills for items' shared page backgrounds. Ones that arrive after the editor is left are dropped. @created Claude (claude-opus-5-6) — 2026-12-22 */
+  const fillStills = async (items) => {
+    stillLookups += 1;
+    await findStills(items, (item, bg) => {
+      if (!heroTitle.isConnected) return;
+      item.bg = bg;
+      save();
+    });
+    stillLookups -= 1;
   };
 
   const renderShelves = () => {
@@ -201,7 +208,7 @@ export function renderEditor(root, actions) {
         save();
         renderShelves();
         autoFill(item);
-        fillStill(item);
+        fillStills([item]);
       });
       row.append(add);
       section.append(row);
@@ -291,11 +298,6 @@ export function renderEditor(root, actions) {
   root.replaceChildren(hero, shelvesBox, renderCredit());
   document.title = 'Favourite Things';
 
-  // Items added before stills existed, or whose lookup failed. One at a time, because the sources limit how fast they are asked.
-  (async () => {
-    for (const item of [...list.items]) {
-      if (!heroTitle.isConnected) return;
-      await fillStill(item);
-    }
-  })();
+  // Items added before stills existed, or whose lookup failed.
+  fillStills(list.items);
 }

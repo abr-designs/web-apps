@@ -148,7 +148,7 @@ test('stills survive a share link, and a key for another kind is dropped', async
   const items = [item('movie', '1', 'tt15239678'), item('show', '2', 'z:384/960581'), item('game', 'w:3', 's:1145350')];
   const open = async (list) => sanitizeList(await decodeList(await encodeList({ ...sample, items: list }), LINK_VERSION)).items;
   assert.deepEqual(await open(items), items);
-  const wrong = [item('movie', '1', '../x'), item('show', '2', 'tt15239678'), item('book', '/works/OL1W', 's:1')];
+  const wrong = [item('movie', '1', '../x'), item('show', '2', 's:15239678'), item('book', '/works/OL1W', 's:1')];
   assert.deepEqual((await open(wrong)).map((i) => i.bg), ['', '', '']);
 });
 

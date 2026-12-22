@@ -4,8 +4,8 @@
 // Finds images for items that are missing one, or whose usual source gives a poor one.
 // A match needs the same title, and a close year or the same author, because a wrong image is worse than none.
 
-import { compactImage, imagesFor, isSearchedGame, linkFor, needsStill } from './items.mjs';
-import { getJson, lookupSpotify, searchBooks, searchScreen } from './providers.mjs';
+import { compactImage, imagesFor, imdbStill, isSearchedGame, linkFor, needsStill } from './items.mjs';
+import { getJson, loadEntities, lookupSpotify, patientFetch, searchBooks, searchScreen, wikidataValue } from './providers.mjs';
 
 const MAX_IMAGES = 8;
 const LOAD_TIMEOUT_MS = 10000;
@@ -151,10 +151,11 @@ export async function fillImage(item, { fetchImpl = fetch, loads = imageLoads } 
 
 const MIN_STILL_WIDTH = 1280;
 
+const IMDB_ID = 'P345';
+const STEAM_APP_ID = 'P1733';
+
 /** Finds a show's background image on TVmaze, taking the smallest that is wide enough because they run up to 4K. @created Claude (claude-opus-5-6) — 2026-12-22 */
-async function tvmazeStill(item, fetchImpl) {
-  const show = await certainTvmazeShow(item, fetchImpl);
-  if (!show) return '';
+async function tvmazeStill(show, fetchImpl) {
   const images = await getJson(`https://api.tvmaze.com/shows/${show.id}/images`, fetchImpl);
   const stills = images
     .filter((image) => image.type === 'background' && image.resolutions.original.width >= MIN_STILL_WIDTH)
@@ -163,31 +164,42 @@ async function tvmazeStill(item, fetchImpl) {
   return stills.length ? compactImage('show', stills[0].url) : '';
 }
 
-/** Reads one property of a Wikipedia page's Wikidata entry, or "" when it has none. @created Claude (claude-opus-5-6) — 2026-12-22 */
-async function wikidataValue(pageId, property, fetchImpl) {
-  const page = await getJson(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageprops&ppprop=wikibase_item&pageids=${pageId}`, fetchImpl);
-  const entity = page.query?.pages?.[pageId]?.pageprops?.wikibase_item;
-  if (!entity) return '';
-  const json = await getJson(`https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&entity=${entity}&property=${property}`, fetchImpl);
-  return json.claims?.[property]?.[0]?.mainsnak?.datavalue?.value ?? '';
+/** Finds a show's still on TVmaze, or on Metahub when TVmaze has none. @created Claude (claude-opus-5-6) — 2026-12-22 */
+async function showStill(item, fetchImpl) {
+  const show = await certainTvmazeShow(item, fetchImpl);
+  const still = show ? await tvmazeStill(show, fetchImpl) : '';
+  return still || imdbStill(show?.externals?.imdb || await wikidataValue(item.id, IMDB_ID, fetchImpl));
 }
-
-const IMDB_ID = 'P345';
-const STEAM_APP_ID = 'P1733';
 
 /**
  * Finds the key of the still shown behind an item on the shared page, or "" when there is none.
  * It isn't checked for loading: the shared page falls back to the cover.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
-export async function findStill(item, fetchImpl = fetch) {
-  if (!needsStill(item)) return '';
+async function findStill(item, fetchImpl) {
   try {
-    if (item.kind === 'show') return await tvmazeStill(item, fetchImpl);
-    if (item.kind === 'movie') return await wikidataValue(item.id, IMDB_ID, fetchImpl);
+    if (item.kind === 'show') return await showStill(item, fetchImpl);
+    if (item.kind === 'movie') return imdbStill(await wikidataValue(item.id, IMDB_ID, fetchImpl));
     const appId = await wikidataValue(item.id.slice(2), STEAM_APP_ID, fetchImpl);
     return appId && `s:${appId}`;
   } catch {
     return '';
+  }
+}
+
+/**
+ * Finds stills for the items that lack one, calling found(item, key) for each. One item at a time, waiting when a
+ * source asks for it, because Wikipedia refuses after about ten quick requests.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+export async function findStills(items, found, { fetchImpl = fetch, wait } = {}) {
+  const lacking = items.filter(needsStill);
+  const patient = patientFetch(fetchImpl, wait);
+  const pageIds = lacking.filter((item) => item.kind !== 'show').map((item) => item.id.replace('w:', ''));
+  // When this fails, each item asks for its own.
+  await loadEntities(pageIds, patient).catch(() => {});
+  for (const item of lacking) {
+    const key = await findStill(item, patient);
+    if (key) found(item, key);
   }
 }

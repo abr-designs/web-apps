@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sameTitle, findImages, fillImage, findStill } from '../js/artwork.mjs';
+import { sameTitle, findImages, fillImage, findStills } from '../js/artwork.mjs';
 
 const poster = (n) => ({ medium: `https://static.tvmaze.com/uploads/images/medium_portrait/${n}/${n}.jpg` });
 const tv = (name, premiered, n) => ({ show: { name, premiered, image: n ? poster(n) : null } });
@@ -100,13 +100,20 @@ test('findImages offers the original source again for songs and Steam games', as
   assert.deepEqual(await findImages(item('game', 'Portal 2', '', 'h:example.com/a.png', '620'), web({}).fetchImpl), ['']);
 });
 
+/** Runs findStills() for one item and returns its key. @created Claude (claude-opus-5-6) — 2026-12-22 */
+async function findStill(item, fetchImpl, wait) {
+  let key = '';
+  await findStills([item], (_, found) => { key = found; }, { fetchImpl, wait });
+  return key;
+}
+
 /** Answers each request with the first body whose key is in the URL. @created Claude (claude-opus-5-6) — 2026-12-22 */
 const answers = (byText) => async (url) => {
   const key = Object.keys(byText).find((text) => url.includes(text));
   return key ? { ok: true, json: async () => byText[key] } : { ok: false, status: 404 };
 };
 const claims = (property, value) => ({ claims: { [property]: [{ mainsnak: { datavalue: { value } } }] } });
-const page = { query: { pages: { 77: { pageprops: { wikibase_item: 'Q5' } } } } };
+const page = { query: { pages: { 77: { pageid: 77, pageprops: { wikibase_item: 'Q5' } } } } };
 
 test('movies and searched games find their still through Wikidata', async () => {
   const movie = answers({ 'pageids=77': page, 'entity=Q5&property=P345': claims('P345', 'tt15239678') });
@@ -121,7 +128,7 @@ test('a show takes its smallest wide enough TVmaze background', async () => {
   const found = [{ show: { ...tv('Severance', '2022-02-18', 1).show, id: 9 } }];
   const images = [image('poster', 1, 1400), image('background', 2, 3840), image('background', 3, 1920), image('background', 4, 640)];
   assert.equal(await findStill(item('show', 'Severance', '2022'), answers({ 'search/shows': found, 'shows/9/images': images })), 'z:1/3');
-  assert.equal(await findStill(item('show', 'Severance', '2022'), answers({ 'search/shows': found, 'shows/9/images': [] })), '');
+  assert.equal(await findStill(item('show', 'Severance', '2022'), answers({ 'search/shows': found, 'shows/9/images': [], 'pageids=1': { query: {} } })), '');
 });
 
 test('items without stills ask nothing, and a failed lookup finds none', async () => {
@@ -129,4 +136,34 @@ test('items without stills ask nothing, and a failed lookup finds none', async (
   for (const kind of ['song', 'book', 'game']) assert.equal(await findStill(item(kind, 'X', '', '', '620'), never), '');
   assert.equal(await findStill({ ...item('movie', 'X'), bg: 'tt1234567' }, never), '');
   assert.equal(await findStill(item('movie', 'X'), web({}).fetchImpl), '');
+});
+
+test('a show without a TVmaze background takes the Metahub one by its IMDb ID', async () => {
+  const show = { ...tv('Hal & Harper', '2025-06-26', 1).show, id: 9, externals: { imdb: 'tt30895499' } };
+  const onTvmaze = answers({ 'search/shows': [{ show }], 'shows/9/images': [] });
+  assert.equal(await findStill(item('show', 'Hal & Harper', '2025'), onTvmaze), 'tt30895499');
+  const wikidataOnly = answers({ 'search/shows': [], 'pageids=78': { query: { pages: { 78: { pageid: 78, pageprops: { wikibase_item: 'Q6' } } } } }, 'entity=Q6&property=P345': claims('P345', 'tt1234567') });
+  assert.equal(await findStill(item('show', 'Obscure', '2025', '', '78'), wikidataOnly), 'tt1234567');
+});
+
+test('stills for many items share one Wikipedia request, and a refusal is waited out', async () => {
+  const pages = Object.fromEntries([901, 902, 903].map((n) => [n, { pageid: n, pageprops: { wikibase_item: `Q${n}` } }]));
+  const [calls, waits, found] = [[], [], []];
+  const fetchImpl = async (url) => {
+    calls.push(new URL(url).host);
+    if (calls.length === 1) return { ok: false, status: 429, headers: new Headers({ 'Retry-After': '6' }) };
+    return { ok: true, json: async () => (url.includes('wikidata') ? claims('P345', `tt0000${url.match(/Q(\d+)/)[1]}`) : { query: { pages } }) };
+  };
+  const items = [901, 902, 903].map((n) => item('movie', `Film ${n}`, '', '', String(n)));
+  await findStills(items, (_, key) => found.push(key), { fetchImpl, wait: async (ms) => { waits.push(ms); } });
+  assert.deepEqual(found, ['tt0000901', 'tt0000902', 'tt0000903']);
+  assert.deepEqual(waits, [6000]);
+  assert.equal(calls.filter((host) => host === 'en.wikipedia.org').length, 2);
+});
+
+test('a source that keeps refusing is given up on', async () => {
+  const waits = [];
+  const refuse = async () => ({ ok: false, status: 429 });
+  assert.equal(await findStill(item('show', 'The Bear'), refuse, async (ms) => { waits.push(ms); }), '');
+  assert.deepEqual(waits, [5000, 5000, 5000]);
 });

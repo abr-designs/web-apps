@@ -83,6 +83,56 @@ export function lookupSteam(text) {
   return makeItem('game', parsed.id, parsed.title);
 }
 
+// Wikidata IDs by Wikipedia page ID, kept from searches so finding a still needs one request less.
+const entityIds = new Map();
+
+/** @created Claude (claude-opus-5-6) — 2026-12-22 */
+function rememberEntities(json) {
+  for (const page of Object.values(json?.query?.pages || {})) {
+    if (page?.pageprops?.wikibase_item) entityIds.set(String(page.pageid), page.pageprops.wikibase_item);
+  }
+}
+
+const PAGES_PER_REQUEST = 50;
+
+/** Looks up the Wikidata IDs of Wikipedia pages not seen yet, many per request. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export async function loadEntities(pageIds, fetchImpl = fetch) {
+  const missing = pageIds.filter((id) => !entityIds.has(id));
+  for (let i = 0; i < missing.length; i += PAGES_PER_REQUEST) {
+    const ids = missing.slice(i, i + PAGES_PER_REQUEST).join('%7C');
+    rememberEntities(await getJson(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&prop=pageprops&ppprop=wikibase_item&pageids=${ids}`, fetchImpl));
+  }
+}
+
+/** Reads one property of a Wikipedia page's Wikidata entry, or "" when it has none. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export async function wikidataValue(pageId, property, fetchImpl = fetch) {
+  await loadEntities([pageId], fetchImpl);
+  const entity = entityIds.get(pageId);
+  if (!entity) return '';
+  const json = await getJson(`https://www.wikidata.org/w/api.php?action=wbgetclaims&format=json&origin=*&entity=${entity}&property=${property}`, fetchImpl);
+  return json.claims?.[property]?.[0]?.mainsnak?.datavalue?.value ?? '';
+}
+
+const MAX_TRIES = 4;
+const DEFAULT_WAIT_S = 5;
+const MAX_WAIT_S = 30;
+
+/**
+ * Wraps fetch for background lookups: when a source says it was asked too often, it waits as long as the source
+ * asks and tries again. Each try gets its own time limit, so the wait doesn't use it up.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+export function patientFetch(fetchImpl, wait = (ms) => new Promise((done) => { setTimeout(done, ms); })) {
+  return async (url) => {
+    for (let tries = 1; ; tries += 1) {
+      const response = await fetchImpl(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      if (response.status !== 429 || tries === MAX_TRIES) return response;
+      const seconds = Number(response.headers?.get('Retry-After')) || DEFAULT_WAIT_S;
+      await wait(Math.min(seconds, MAX_WAIT_S) * 1000);
+    }
+  };
+}
+
 const KEEP = {
   movie: (d) => /\bfilm\b/i.test(d) && !/filmmaker|soundtrack/i.test(d),
   show: (d) => /(television|TV) (series|miniseries|show)|miniseries/i.test(d) && !/episode|season of|soundtrack/i.test(d),
@@ -117,8 +167,10 @@ export function mapWikipedia(json, kind) {
 export async function searchScreen(term, kind, fetchImpl = fetch, { timeoutMs } = {}) {
   const url = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search'
     + `&gsrsearch=${encodeURIComponent(`${term} ${SEARCH_HINT[kind]}`)}&gsrlimit=12`
-    + '&prop=pageimages%7Cdescription&piprop=thumbnail&pithumbsize=500&pilicense=any';
-  return mapWikipedia(await getJson(url, fetchImpl, timeoutMs), kind);
+    + '&prop=pageimages%7Cdescription%7Cpageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=500&pilicense=any';
+  const json = await getJson(url, fetchImpl, timeoutMs);
+  rememberEntities(json);
+  return mapWikipedia(json, kind);
 }
 
 /** The movie and show source the editor uses; a TMDB provider can replace it later. */

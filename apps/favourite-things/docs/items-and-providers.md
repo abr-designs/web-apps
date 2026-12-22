@@ -58,17 +58,19 @@ Sources ruled out: Apple Books (artwork allowed only beside a store badge), Goog
 
 ## Stills behind items
 
-The shared page puts a wide still behind each item, blurred and faded. `findStill()` in `js/artwork.mjs` finds its key (`bg`) in the editor, after an item is added and again on opening a draft for items without one. Visitors never run a lookup. Links shared before stills existed, and items without one, use the cover.
+The shared page puts a wide still behind each item, blurred and faded. `findStills()` in `js/artwork.mjs` finds its key (`bg`) in the editor, after an item is added and again on opening a draft for items without one. Visitors never run a lookup. Links shared before stills existed, and items without one, use the cover.
 
 | Kind | Source | `bg` key |
 |---|---|---|
 | `movie` | Metahub, by the IMDb ID on the page's Wikidata entry (P345) | `tt<digits>` |
-| `show` | TVmaze background, the smallest at least 1280 pixels wide | `z:<n>/<n>` |
+| `show` | TVmaze background, the smallest at least 1280 pixels wide, or Metahub when TVmaze has none | `z:<n>/<n>`, or `tt<digits>` |
 | `game` from search | Steam's wide library art, by the Steam ID on Wikidata (P1733) | `s:<app ID>` |
 | `game` from a Steam link | The same art, from the item's own ID | Empty |
 | `song`, `book` | None | Empty |
 
-Metahub is an unofficial, keyless host. If it goes away, movies fall back to their covers, and TMDB is the replacement to consider.
+Wikipedia refuses requests after about ten quick ones. Searches therefore keep each result's Wikidata ID, a draft's missing IDs are looked up together (`loadEntities()`), and still lookups wait and retry when refused (`patientFetch()`). Share and Preview say so while lookups are running.
+
+Metahub is an unofficial, keyless host. If it goes away, movies and some shows fall back to their covers, and TMDB is the replacement to consider.
 
 ## Add a category
 

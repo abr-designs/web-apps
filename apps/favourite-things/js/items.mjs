@@ -30,9 +30,10 @@ const VALID_IMG = {
 
 const TVMAZE_KEY = /^z:(\d{1,6}\/\d{1,10})$/;
 // The still behind an item on the shared page. Steam link games need no key: theirs comes from the app ID.
+const IMDB_KEY = /^tt\d{7,10}$/;
 const VALID_BG = {
-  movie: /^tt\d{7,10}$/,
-  show: TVMAZE_KEY,
+  movie: IMDB_KEY,
+  show: /^(z:\d{1,6}\/\d{1,10}|tt\d{7,10})$/,
   game: /^s:\d{1,10}$/,
 };
 const CUSTOM_URL_MAX = 300;
@@ -192,15 +193,20 @@ function stillsFor(item) {
     const appId = isSearchedGame(item) ? key.slice(2) : item.id;
     return appId ? [steamAsset(appId, 'library_hero.jpg')] : [];
   }
-  if (item.kind === 'show' && key) return [`https://static.tvmaze.com/uploads/images/original_untouched/${key.slice(2)}.jpg`];
+  if (key.startsWith('z:')) return [`https://static.tvmaze.com/uploads/images/original_untouched/${key.slice(2)}.jpg`];
   // The small size is 480 pixels wide, which is enough under the blur and about 2% of the next size's download.
-  if (item.kind === 'movie' && key) return [`https://images.metahub.space/background/small/${key}/img`];
+  if (key.startsWith('tt')) return [`https://images.metahub.space/background/small/${key}/img`];
   return [];
 }
 
 /** Lists the image URLs to try behind an item on the shared page: its still, then its cover. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function backdropsFor(item) {
   return [...stillsFor(item), ...imagesFor(item)];
+}
+
+/** Returns a still key for an IMDb ID, or "" when it isn't one. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function imdbStill(id) {
+  return IMDB_KEY.test(id) ? id : '';
 }
 
 /** True when an item could have a still but none has been found yet. @created Claude (claude-opus-5-6) — 2026-12-22 */
