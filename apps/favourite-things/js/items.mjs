@@ -6,6 +6,7 @@
 
 export const KINDS = ['song', 'movie', 'show', 'game', 'book'];
 export const KIND_LABELS = { song: 'Songs', movie: 'Movies', show: 'Shows', game: 'Games', book: 'Books' };
+const KIND_SINGULAR = { song: 'Song', movie: 'Movie', show: 'Show', game: 'Game', book: 'Book' };
 
 const LIMITS = { name: 60, title: 120, intro: 160, itemTitle: 120, sub: 120, note: 500 };
 
@@ -116,6 +117,12 @@ export function moveWithinKind(items, item, steps) {
 /** True for a game added by search, false for one from a Steam link. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function isSearchedGame(item) {
   return item.kind === 'game' && item.id.startsWith('w:');
+}
+
+/** Builds the address of the Spotify player for a song item. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function playerFor(item) {
+  const [type, id] = item.id.split(':');
+  return `https://open.spotify.com/embed/${type}/${id}`;
 }
 
 /** Builds the link a viewer opens for an item. @created Claude (claude-opus-5-5) — 2026-12-21 */
@@ -250,9 +257,9 @@ export function shelvesFor(list) {
     .filter((shelf) => shelf.items.length > 0);
 }
 
-/** Picks the first item of each shelf, with the shelf's label, for the top of the shared page. @created Claude (claude-opus-5-6) — 2026-12-22 */
+/** Picks the first item of each shelf, with the shelf's label and its singular form, for the top of the shared page. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function spotlightItems(list) {
-  return shelvesFor(list).map(({ label, items }) => ({ label, item: items[0] }));
+  return shelvesFor(list).map(({ kind, label, items }) => ({ label, singular: KIND_SINGULAR[kind], item: items[0] }));
 }
 
 /** Sorts a heading into a type size by its length. @created Claude (claude-opus-5-6) — 2026-12-22 */

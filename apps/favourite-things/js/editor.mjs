@@ -154,7 +154,18 @@ export function renderEditor(root, actions) {
   ranked.checked = list.ranked;
   ranked.addEventListener('change', () => { list.ranked = ranked.checked; save(); renderShelves(); });
   rankedLabel.append(ranked, el('span', '', 'Show as ranked (#1, #2, #3 in each category, in the order of your cards)'));
-  fields.append(name.label, yearLabel, title.label, intro.label, rankedLabel);
+  const rankedRow = el('div', 'toggle-row');
+  const help = el('span', 'help');
+  const helpButton = el('button', 'icon-button help-button', '?');
+  helpButton.type = 'button';
+  helpButton.setAttribute('aria-label', 'What ranking adds');
+  helpButton.setAttribute('aria-describedby', 'ranked-help');
+  const tip = el('span', 'tooltip', 'Also adds a “The best of the best” section to the top of your shared page, with your #1 from each category.');
+  tip.id = 'ranked-help';
+  tip.setAttribute('role', 'tooltip');
+  help.append(helpButton, tip);
+  rankedRow.append(rankedLabel, help);
+  fields.append(name.label, yearLabel, title.label, intro.label, rankedRow);
   hero.append(fields);
 
   const shelvesBox = el('div', 'shelves');

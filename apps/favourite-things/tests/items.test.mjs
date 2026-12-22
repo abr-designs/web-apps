@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeList, backdropsFor, linkFor, imagesFor, customImageKey, compactImage, moveWithinKind, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
+import { sanitizeList, backdropsFor, linkFor, playerFor, imagesFor, customImageKey, compactImage, moveWithinKind, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
 
 /** The first image URL tried for an item. @created Claude (claude-opus-5-6) — 2026-12-22 */
 const imageFor = (item) => imagesFor(item)[0] ?? '';
@@ -40,6 +40,11 @@ test('linkFor builds each kind', () => {
   assert.equal(linkFor({ kind: 'show', id: '1', title: 'Severance', sub: '2022' }), 'https://www.imdb.com/find/?q=Severance%202022&s=tt&ttype=tv');
   assert.equal(linkFor({ kind: 'game', id: '620' }), 'https://store.steampowered.com/app/620/');
   assert.equal(linkFor({ kind: 'book', id: '/works/OL45804W' }), 'https://openlibrary.org/works/OL45804W');
+});
+
+test('playerFor builds the Spotify player address for each type', () => {
+  assert.equal(playerFor({ kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC' }), 'https://open.spotify.com/embed/track/4uLU6hMCjMI75M1A2tKUQC');
+  assert.equal(playerFor({ kind: 'song', id: 'album:4aawyAB9vmqN3uQ7FjRGTy' }), 'https://open.spotify.com/embed/album/4aawyAB9vmqN3uQ7FjRGTy');
 });
 
 test('compactImage and imageFor round trip Wikipedia images', () => {
@@ -114,7 +119,7 @@ test('bad searched game ids and images are dropped', () => {
 
 test('spotlight takes the first item of each category in shelf order', () => {
   const items = [{ kind: 'game', id: '1' }, { kind: 'game', id: '2' }, { kind: 'song', id: 'track:a' }];
-  assert.deepEqual(spotlightItems({ items }).map((s) => [s.label, s.item.id]), [['Songs', 'track:a'], ['Games', '1']]);
+  assert.deepEqual(spotlightItems({ items }).map((s) => [s.label, s.singular, s.item.id]), [['Songs', 'Song', 'track:a'], ['Games', 'Game', '1']]);
   assert.deepEqual(spotlightItems({ items: [] }), []);
 });
 

@@ -10,25 +10,37 @@ import { installFakeDom } from './fakeDom.mjs';
 const item = (kind, id, title) => ({ kind, id, title, sub: '', img: '', note: '' });
 const all = [item('movie', '1', 'Dune'), item('movie', '2', 'Heat'), item('song', 'track:aaaaaaaaaaaa', 'Time'), item('book', '/works/OL1W', 'Emma')];
 
-/** Shows a list with its opening section on screen. @created Claude (claude-opus-5-6) — 2026-12-22 */
-function show(items, options) {
+/** Shows a list, ranked unless told otherwise, with its opening section on screen. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function show(items, { ranked = true, ...options } = {}) {
   mock.timers.reset();
   mock.timers.enable({ apis: ['setTimeout'] });
   const { scrollTo } = installFakeDom(options);
   const root = document.createElement('main');
-  renderViewer(root, document.createElement('div'), { name: 'Sam', year: 2026, title: '', intro: '', ranked: false, items });
+  renderViewer(root, document.createElement('div'), { name: 'Sam', year: 2026, title: '', intro: '', ranked, items });
   const opening = root.querySelector('.spotlight');
   scrollTo(opening);
   const picks = opening.querySelectorAll('.spotlight-pick');
   return { root, opening, picks, focused: () => picks.map((pick) => (pick.classList.contains('is-on') ? 1 : 0)).join('') };
 }
 
-test('the opening shows the first item of every category with its category name', () => {
+test('the opening shows the first item of every category with its singular category name', () => {
   const { opening, picks } = show(all);
-  assert.deepEqual(picks.map((pick) => pick.querySelector('.spotlight-kind').textContent), ['Songs', 'Movies', 'Books']);
+  assert.deepEqual(picks.map((pick) => pick.querySelector('.spotlight-kind').textContent), ['Song', 'Movie', 'Book']);
   assert.deepEqual(picks.map((pick) => pick.querySelector('.spotlight-name').textContent), ['Time', 'Dune', 'Emma']);
   assert.equal(opening.querySelector('.spotlight-lead-title').textContent, 'The best of the best');
   assert.ok(picks.every((pick) => pick.querySelector('.progress')));
+  resetViewer();
+});
+
+test('an unranked list opens with only its title, and still leads to every category', () => {
+  const { root, opening, picks } = show(all, { ranked: false });
+  assert.equal(opening.querySelector('.spotlight-highlights'), null);
+  assert.equal(picks.length, 0);
+  assert.ok(opening.querySelector('.spotlight-title'));
+  assert.deepEqual(root.querySelectorAll('.section-bar').map((bar) => bar.textContent), ['Start', 'Songs', 'Movies', 'Books']);
+  mock.timers.tick(STEP_MS);
+  opening.querySelector('.see-more').click();
+  assert.ok(root.querySelectorAll('.stage')[1].scrolledTo);
   resetViewer();
 });
 
@@ -105,9 +117,24 @@ test('the large view follows the focused item and leads to its category', () => 
   const features = opening.querySelectorAll('.spotlight-feature');
   const state = () => features.map((feature) => (feature.classList.contains('is-on') ? 1 : 0) + feature.querySelectorAll('.progress-fill').length).join('');
   assert.equal(state(), '200');
+  assert.equal(features[1].querySelector('.spotlight-feature-kind').textContent, 'Movie');
   mock.timers.tick(STEP_MS);
   assert.equal(state(), '020');
   features[1].click();
   assert.ok(root.querySelectorAll('.stage')[2].scrolledTo);
+  resetViewer();
+});
+
+test('songs show a Spotify player that may not autoplay, with their note, and other kinds stay links', () => {
+  const { root } = show([{ ...item('song', 'track:aaaaaaaaaaaa', 'Time'), note: 'On repeat' }, item('movie', '1', 'Dune')]);
+  const [songs, movies] = root.querySelectorAll('.chapter');
+  const player = songs.querySelector('iframe');
+  assert.equal(player.src, 'https://open.spotify.com/embed/track/aaaaaaaaaaaa');
+  assert.equal(player.title, 'Spotify player: Time');
+  assert.equal(player.loading, 'lazy');
+  assert.doesNotMatch(player.allow, /autoplay/);
+  assert.equal(songs.querySelector('.card-note').textContent, 'On repeat');
+  assert.equal(movies.querySelector('iframe'), null);
+  assert.ok(movies.querySelector('.card').href);
   resetViewer();
 });

@@ -33,10 +33,10 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
-| `js/viewer.mjs` | Shared page (Spotlight opening with "The best of the best" row and See more prompt, one chapter per category, section bars down the left edge), when its motion runs, and the message pages |
+| `js/viewer.mjs` | Shared page (Spotlight opening with the title, "The best of the best" row on ranked lists and See more prompt, one chapter per category, section bars down the left edge), when its motion runs, and the message pages |
 | `js/rotator.mjs` | Steps through items on a timer, with no DOM code |
 | `js/backdrop.mjs` | Cross-fading banner behind each shared page section |
-| `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card |
+| `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card, song card with Spotify's player |
 | `js/theme.mjs` | Light and dark toggle |
 | `css/style.css` | Colour tokens, and styles for the editor, cards and message pages |
 | `css/viewer.css` | Shared page layout and motion |
@@ -51,7 +51,7 @@ The draft, the editor and the viewer all use this object. `sanitizeList()` defin
 
 - `title` replaces the default heading, "{Name}'s Favourites of {Year}", when filled in (`headerTitle()`).
 - `items` is one flat array. Shelves filter it by `kind`, so order within a category is order in the array.
-- `ranked` shows #1, #2, #3 per category, taken from that order.
+- `ranked` shows #1, #2, #3 per category, taken from that order, and adds "The best of the best" to the shared page's opening. An unranked list opens with its title alone.
 - `img` is a compact key. `imagesFor()` turns it into the URLs to try.
 - `bg` is the key of the still shown behind the item on the shared page, empty when there is none. `backdropsFor()` lists the still, then the cover.
 - Text length limits are in `LIMITS` in `js/items.mjs`. The editor repeats them as `max` values in `js/editor.mjs`, so change both.
@@ -75,7 +75,7 @@ A share link can be written by anyone. Three rules keep it safe:
 
 - Colours are tokens at the top of `css/style.css`. Light tokens are in `:root`. Dark tokens appear **twice**: in `:root[data-theme="dark"]` and in the `prefers-color-scheme: dark` block. Edit both.
 - An inline script in `index.html` applies the saved theme before first paint. It repeats the storage key from `js/theme.mjs`.
-- At 720px and narrower the shared page switches to its phone layout: the opening shows the focused item large (`.spotlight-features`) over a strip of thumbnails, and each category is a two-column grid. Wider screens hide the large view.
+- At 720px and narrower the shared page switches to its phone layout: a ranked list's opening shows the focused item large (`.spotlight-features`) over a strip of thumbnails, and each category is a two-column grid, with songs one per row in Spotify's short player. Wider screens hide the large view.
 - The font is Outfit, set by the Google Fonts link in `index.html` and the `--font` token.
 
 ## Run and test

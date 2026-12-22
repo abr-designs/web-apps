@@ -172,6 +172,13 @@ test('the arrow keys on the drag icon move a card and keep the focus on it', () 
   assert.ok(labelled('Reorder Z, 1 of 3'));
 });
 
+test('a tooltip beside the ranked toggle says it adds The best of the best', () => {
+  const row = start().root.querySelector('.toggle-row');
+  const tip = row.querySelector('.tooltip');
+  assert.match(tip.textContent, /The best of the best/);
+  assert.equal(row.querySelector('.help-button').getAttribute('aria-describedby'), tip.id);
+});
+
 test('Share says when stills are still loading, and stops once they are found', async () => {
   const answer = deferred();
   const page = { query: { pages: { 501: { pageid: 501, pageprops: { wikibase_item: 'Q501' } } } } };

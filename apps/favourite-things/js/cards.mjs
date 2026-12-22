@@ -4,7 +4,7 @@
 // Builds item cards. Every piece of item text goes in through textContent,
 // because a shared list comes from whoever made the link.
 
-import { linkFor, imagesFor, titleSize } from './items.mjs';
+import { linkFor, imagesFor, playerFor, titleSize } from './items.mjs';
 
 /** Creates an element with a class and optional text. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function el(tag, className = '', text = '') {
@@ -12,13 +12,6 @@ export function el(tag, className = '', text = '') {
   if (className) node.className = className;
   if (text) node.textContent = text;
   return node;
-}
-
-/** Returns "Album" or "Playlist" for non-track songs, else "". @created Claude (claude-opus-5-5) — 2026-12-21 */
-function typeLabel(item) {
-  if (item.kind !== 'song') return '';
-  const type = item.id.split(':')[0];
-  return type === 'album' ? 'Album' : type === 'playlist' ? 'Playlist' : '';
 }
 
 const MAX_CROP = 0.2;
@@ -101,11 +94,32 @@ export function renderCard(item, rank = 0) {
   if (rank > 0) art.append(renderRank(rank));
   card.append(art);
   const body = el('div', 'card-body');
-  const label = typeLabel(item);
-  if (label) body.append(el('span', 'card-type', label));
   body.append(el('h3', 'card-title', item.title || 'Untitled'));
   if (item.sub) body.append(el('p', 'card-sub', item.sub));
   if (item.note) body.append(el('p', 'card-note', item.note));
   card.append(body);
+  return card;
+}
+
+/**
+ * Builds a song's read-only card: Spotify's player, which shows the cover, title and artist itself, with the note
+ * below. The player isn't allowed to autoplay, so it only starts from a click inside it.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+export function renderSongCard(item, rank = 0) {
+  const card = el('div', 'card card-song');
+  const player = el('iframe', 'player');
+  player.title = `Spotify player: ${item.title || 'Untitled'}`;
+  player.loading = 'lazy';
+  // Leaves out "autoplay", which Spotify's own embed code includes. Set before src, which starts the load.
+  player.allow = 'encrypted-media; clipboard-write; fullscreen; picture-in-picture';
+  player.src = playerFor(item);
+  card.append(player);
+  if (rank > 0) card.append(renderRank(rank));
+  if (item.note) {
+    const body = el('div', 'card-body');
+    body.append(el('p', 'card-note', item.note));
+    card.append(body);
+  }
   return card;
 }

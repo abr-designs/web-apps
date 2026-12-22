@@ -4,9 +4,11 @@
 // The read-only landing page a shared link opens.
 
 import { shelvesFor, headerTitle, spotlightItems, titleSize, backdropsFor } from './items.mjs';
-import { el, renderArt, renderCard, renderCredit } from './cards.mjs';
+import { el, renderArt, renderCard, renderCredit, renderSongCard } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
 import { createRotator, STEP_MS } from './rotator.mjs';
+
+const BEST = 'The best of the best';
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function createOwnLink() {
@@ -56,11 +58,11 @@ function buildProgress() {
  * keyboard, because the row's button for the same item says and does the same.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
-function buildFeature({ label, item }, bar, chapter) {
+function buildFeature({ singular, item }, bar, chapter) {
   const feature = el('div', 'spotlight-feature');
   feature.setAttribute('aria-hidden', 'true');
   const text = el('div', 'spotlight-feature-text');
-  text.append(el('span', 'spotlight-feature-kind', label), el('span', 'spotlight-feature-name', item.title || 'Untitled'));
+  text.append(el('span', 'spotlight-feature-kind', singular), el('span', 'spotlight-feature-name', item.title || 'Untitled'));
   if (item.sub) text.append(el('span', 'spotlight-feature-sub', item.sub));
   if (bar) text.append(bar);
   feature.append(renderArt(item, { large: true }), text);
@@ -69,9 +71,47 @@ function buildFeature({ label, item }, bar, chapter) {
 }
 
 /**
- * Builds the opening section: the list title above a row with the first item of each category. Focus moves along
- * the row, enlarging one item at a time, and the bar under that item fills up until it moves on.
- * Each item leads to its category's section in `chapters`, and the See more prompt to the first one.
+ * Builds "The best of the best": a row with the first item of each category. Focus moves along the row, enlarging
+ * one item at a time, and the bar under that item fills up until it moves on. Each item leads to its category's
+ * section in `chapters`. focus(index) moves the focus.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildHighlights(items, chapters) {
+  const lead = el('div', 'spotlight-lead');
+  lead.append(el('h2', 'spotlight-lead-title', BEST));
+  if (items.length > 1) lead.append(el('p', 'spotlight-lead-sub', 'Top pick from each category'));
+  // Each item has a bar in the row and one in its large view; the layout shows one of the two.
+  const bars = items.map(() => (items.length > 1 ? [buildProgress(), buildProgress()] : []));
+  const features = items.map((pick, i) => buildFeature(pick, bars[i][1], chapters[i]));
+  const featureBox = el('div', 'spotlight-features');
+  featureBox.append(...features);
+  const picks = items.map(({ label, singular, item }, i) => {
+    const pick = el('button', 'spotlight-pick');
+    pick.type = 'button';
+    pick.setAttribute('aria-label', `Go to ${label}. Top pick: ${item.title || 'Untitled'}`);
+    pick.addEventListener('click', () => scrollToSection(chapters[i].node));
+    pick.append(renderArt(item, { large: true }), ...bars[i].slice(0, 1), el('span', 'spotlight-kind', singular), el('span', 'spotlight-name', item.title || 'Untitled'));
+    return pick;
+  });
+  const pickBox = el('div', 'spotlight-picks');
+  pickBox.style.setProperty('--count', items.length);
+  // Keeps room for the tallest cover, so the page doesn't move when a square one has the focus.
+  pickBox.style.setProperty('--tallest', items.some(({ item }) => item.kind !== 'song') ? 1.5 : 1);
+  pickBox.append(...picks);
+  const node = el('div', 'spotlight-highlights');
+  node.style.setProperty('--step', `${STEP_MS}ms`);
+  node.append(lead, featureBox, pickBox);
+  const focus = (index) => {
+    for (const nodes of [picks, features]) nodes.forEach((pick, i) => pick.classList.toggle('is-on', i === index));
+    // A new element starts the fill animation again.
+    bars.forEach((pair, i) => pair.forEach((bar) => bar.replaceChildren(...(i === index ? [el('div', 'progress-fill')] : []))));
+  };
+  return { node, picks, focus };
+}
+
+/**
+ * Builds the opening section: the list title over a banner that steps through the first item of each category, and
+ * a See more prompt to the first of `chapters`. A ranked list also gets "The best of the best" under its title.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 function buildSpotlight(list, chapters) {
@@ -83,38 +123,13 @@ function buildSpotlight(list, chapters) {
   text.append(title);
   if (list.intro) text.append(el('p', 'spotlight-intro', list.intro));
   const items = spotlightItems(list);
-  const lead = el('div', 'spotlight-lead');
-  lead.append(el('h2', 'spotlight-lead-title', 'The best of the best'));
-  if (items.length > 1) lead.append(el('p', 'spotlight-lead-sub', 'Top pick from each category'));
-  // Each item has a bar in the row and one in its large view; the layout shows one of the two.
-  const bars = items.map(() => (items.length > 1 ? [buildProgress(), buildProgress()] : []));
-  const features = items.map((pick, i) => buildFeature(pick, bars[i][1], chapters[i]));
-  const featureBox = el('div', 'spotlight-features');
-  featureBox.append(...features);
-  const picks = items.map(({ label, item }, i) => {
-    const pick = el('button', 'spotlight-pick');
-    pick.type = 'button';
-    pick.setAttribute('aria-label', `Go to ${label}. Top pick: ${item.title || 'Untitled'}`);
-    pick.addEventListener('click', () => scrollToSection(chapters[i].node));
-    pick.append(renderArt(item, { large: true }), ...bars[i].slice(0, 1), el('span', 'spotlight-kind', label), el('span', 'spotlight-name', item.title || 'Untitled'));
-    return pick;
-  });
-  const pickBox = el('div', 'spotlight-picks');
-  pickBox.style.setProperty('--count', items.length);
-  // Keeps room for the tallest cover, so the page doesn't move when a square one has the focus.
-  pickBox.style.setProperty('--tallest', items.some(({ item }) => item.kind !== 'song') ? 1.5 : 1);
-  pickBox.append(...picks);
-  const highlights = el('div', 'spotlight-highlights');
-  highlights.style.setProperty('--step', `${STEP_MS}ms`);
-  highlights.append(lead, featureBox, pickBox);
-  node.append(backdrop.node, el('div', 'stage-fade'), text, highlights, buildSeeMore(items[0].label, chapters[0].node));
+  const highlights = list.ranked ? buildHighlights(items, chapters) : null;
+  node.append(backdrop.node, el('div', 'stage-fade'), text, ...(highlights ? [highlights.node] : []), buildSeeMore(items[0].label, chapters[0].node));
   const rotator = createRotator(items.length, (index) => {
     backdrop.show(backdropsFor(items[index].item));
-    for (const nodes of [picks, features]) nodes.forEach((node, i) => node.classList.toggle('is-on', i === index));
-    // A new element starts the fill animation again.
-    bars.forEach((pair, i) => pair.forEach((bar) => bar.replaceChildren(...(i === index ? [el('div', 'progress-fill')] : []))));
+    highlights?.focus(index);
   });
-  return { node, label: 'The best of the best', rotator, cards: picks, count: items.length };
+  return { node, label: highlights ? BEST : 'Start', rotator, cards: highlights?.picks ?? [], count: items.length };
 }
 
 /**
@@ -124,7 +139,8 @@ function buildSpotlight(list, chapters) {
 function buildChapter(shelf, ranked) {
   const node = el('section', 'stage chapter');
   const backdrop = createBackdrop();
-  const cards = shelf.items.map((item, i) => renderCard(item, ranked ? i + 1 : 0));
+  const render = shelf.kind === 'song' ? renderSongCard : renderCard;
+  const cards = shelf.items.map((item, i) => render(item, ranked ? i + 1 : 0));
   const row = el('div', 'chapter-row');
   row.append(...cards);
   node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), row);

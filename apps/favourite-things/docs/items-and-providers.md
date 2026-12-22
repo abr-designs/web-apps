@@ -9,7 +9,7 @@ date: 2026-12-22
 
 | Kind | Added by | Source | `id` | `img` key | Card opens |
 |---|---|---|---|---|---|
-| `song` | Paste a Spotify track, album or playlist link | Spotify oEmbed | `track:<id>`, `album:<id>` or `playlist:<id>` | `i:` or `m:` plus image ID | Spotify |
+| `song` | Paste a Spotify track, album or playlist link | Spotify oEmbed | `track:<id>`, `album:<id>` or `playlist:<id>` | `i:` or `m:` plus image ID | Spotify's player, inside the card |
 | `movie` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | Letterboxd search for the title |
 | `show` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | IMDb search for the title and year |
 | `game` | Search | Wikipedia | `w:` plus page ID | `u:` or `t:` plus Wikimedia path | Backloggd search for the title |
@@ -29,6 +29,8 @@ Three more keys can replace the ones above:
 Songs are square and every other kind is 2:3 (`.art` in `css/style.css`). `needsFit()` picks which images are shown whole over a blurred copy instead of being cropped.
 
 `isSearchedGame()` tells the two kinds of game apart by the `w:` prefix, which decides their link and default image. The same game added both ways isn't caught as a duplicate.
+
+On the shared page a song's card is Spotify's embedded player (`renderSongCard()`, address from `playerFor()`) with the note below. The player shows Spotify's own cover, title and artist, so an edited title or a changed image appears only in the editor and in "The best of the best" on ranked lists. Its `allow` list leaves out `autoplay`, so music starts only from a click in the player. Spotify plays short previews to visitors who aren't signed in.
 
 Titles and subtitles stay editable after lookup. Movie, show and searched game cards open a search built from the title, so editing the title changes where the card goes.
 
@@ -74,7 +76,7 @@ Metahub is an unofficial, keyless host. If it goes away, movies and some shows f
 
 ## Add a category
 
-1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imagesFor()`, `compactImage()`, plus `VALID_BG`, `stillsFor()` and `needsStill()` if it has stills.
+1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `KIND_SINGULAR`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imagesFor()`, `compactImage()`, plus `VALID_BG`, `stillsFor()` and `needsStill()` if it has stills.
 2. `js/codec.mjs`: an unused letter in `KIND_CODES`. Read `docs/share-links.md` first.
 3. `js/providers.mjs`: the lookup or search.
 4. `js/addDialog.mjs`: `SINGULAR`, plus an entry in `PASTE` or `SEARCH`.
