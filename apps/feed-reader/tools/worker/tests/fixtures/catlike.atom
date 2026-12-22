@@ -1,0 +1,905 @@
+<?xml version="1.0" encoding="utf-8"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xml:lang="en">
+	<title>Catlike Coding Unity Tutorials</title>
+	<subtitle>C# and Shader Tutorials for the Unity Engine</subtitle>
+	<author>
+		<name>Jasper Flick</name>
+		<uri>https://catlikecoding.com/jasper-flick/</uri>
+	</author>
+	<icon>http://catlikecoding.com/favicon.ico</icon>
+	<id>https://catlikecoding.com/unity/tutorials/feed.atom</id>
+	<link rel="self" href="https://catlikecoding.com/unity/tutorials/feed.atom"/>
+	<category term="gamedev"/>
+	<category term="programming"/>
+	<category term="tutorials"/>
+	<updated>2026-11-25T00:00:00Z</updated>
+	
+	<entry>
+		<title>Hex Map 5.8 Create Rivers Burst Job</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-8/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-8/"/>
+		<updated>2026-11-25T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-8/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.8 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.7 Set Terrain Type Burst Job</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-7/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-7/"/>
+		<updated>2026-10-22T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-7/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.7 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 7.3 Raster Shadow Passes</title>
+		<id>https://catlikecoding.com/unity/custom-srp/7-3/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/7-3/"/>
+		<updated>2026-10-08T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/7-3/tutorial-image.jpg" width="512" height="256">
+			<p>Version 7.3 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.6 Create Climate Burst Job</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-6/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-6/"/>
+		<updated>2026-10-02T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-6/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.6 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 7.2 Separate Shadow Passes</title>
+		<id>https://catlikecoding.com/unity/custom-srp/7-2/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/7-2/"/>
+		<updated>2026-09-18T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/7-2/tutorial-image.jpg" width="512" height="256">
+			<p>Version 7.2 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.5.0 The First Burst Job</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-5-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-5-0/"/>
+		<updated>2026-08-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-5-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.5.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 7.1.0 Splitting Shadow Code</title>
+		<id>https://catlikecoding.com/unity/custom-srp/7-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/7-1-0/"/>
+		<updated>2026-08-19T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/7-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 7.1.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.4.0 New Map Generator</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-4-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-4-0/"/>
+		<updated>2026-07-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-4-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.4.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 7.0.0 Unity 6.5</title>
+		<id>https://catlikecoding.com/unity/custom-srp/7-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/7-0-0/"/>
+		<updated>2026-06-26T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/7-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 7.0.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.3.0 Storing the Found Path</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-3-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-3-0/"/>
+		<updated>2026-06-10T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-3-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.3.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 6.2.0 3D Color LUT</title>
+		<id>https://catlikecoding.com/unity/custom-srp/6-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/6-2-0/"/>
+		<updated>2026-04-10T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/6-2-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 6.2.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 6.1.0 Showing Color LUT</title>
+		<id>https://catlikecoding.com/unity/custom-srp/6-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/6-1-0/"/>
+		<updated>2026-03-27T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/6-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 6.1.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.2.0 New Map Menu</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-2-0/"/>
+		<updated>2026-02-26T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-2-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.2.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.1.0 New Map Menu</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-1-0/"/>
+		<updated>2026-02-20T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.1.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 5.0.0 New Input System</title>
+		<id>https://catlikecoding.com/unity/hex-map/5-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/5-0-0/"/>
+		<updated>2026-01-19T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/5-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.0.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 6.0.0 Unity 6.3</title>
+		<id>https://catlikecoding.com/unity/custom-srp/6-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/6-0-0/"/>
+		<updated>2025-12-22T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/6-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 6.0.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 5.1.0 Windows</title>
+		<id>https://catlikecoding.com/unity/maze/5-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/5-1-0/"/>
+		<updated>2025-10-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/maze/5-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.1.0 of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 5.1.0 Raster Render Passes</title>
+		<id>https://catlikecoding.com/unity/custom-srp/5-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/5-1-0/"/>
+		<updated>2025-09-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/5-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.1.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 4.1.0 UI Toolkit</title>
+		<id>https://catlikecoding.com/unity/hex-map/4-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/4-1-0/"/>
+		<updated>2025-08-28T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/4-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 4.1.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 5.0.0 Cell Ornaments</title>
+		<id>https://catlikecoding.com/unity/maze/5-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/5-0-0/"/>
+		<updated>2025-07-26T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/maze/5-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.0.0 of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 5.0.0 Unity Unsafe Passes</title>
+		<id>https://catlikecoding.com/unity/custom-srp/5-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/5-0-0/"/>
+		<updated>2025-05-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/5-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 5.0.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 4.0.0 UI Toolkit</title>
+		<id>https://catlikecoding.com/unity/hex-map/4-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/4-0-0/"/>
+		<updated>2025-03-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/4-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 4.0.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 4.0.0 UI Toolkit</title>
+		<id>https://catlikecoding.com/unity/maze/4-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/4-0-0/"/>
+		<updated>2025-01-24T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/maze/4-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 4.0.0 of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 4.0.0 Unity 6</title>
+		<id>https://catlikecoding.com/unity/custom-srp/4-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/4-0-0/"/>
+		<updated>2024-11-22T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/4-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 4.0.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 3.2.0 Simplification</title>
+		<id>https://catlikecoding.com/unity/custom-srp/3-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/3-2-0/"/>
+		<updated>2024-10-10T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/3-2-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.2.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 3.0.0 Building Cells</title>
+		<id>https://catlikecoding.com/unity/maze/3-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/3-0-0/"/>
+		<updated>2024-08-29T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/maze/3-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.0.0 of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 3.1.0 Forward+ Settings</title>
+		<id>https://catlikecoding.com/unity/custom-srp/3-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/3-1-0/"/>
+		<updated>2024-08-27T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/3-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.1.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 3.4.0 Cell Struct</title>
+		<id>https://catlikecoding.com/unity/hex-map/3-4-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/3-4-0/"/>
+		<updated>2024-07-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/3-4-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.4.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 3.0.0 Simple Tiled Forward+</title>
+		<id>https://catlikecoding.com/unity/custom-srp/3-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/3-0-0/"/>
+		<updated>2024-05-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/3-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.0.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 3.3.0 Hex Cell Data</title>
+		<id>https://catlikecoding.com/unity/hex-map/3-3-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/3-3-0/"/>
+		<updated>2024-04-09T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/3-3-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.3.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.5.0 Structured Buffers</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-5-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-5-0/"/>
+		<updated>2024-03-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/2-5-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 2.5.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 3.2.0 Separating Search Data</title>
+		<id>https://catlikecoding.com/unity/hex-map/3-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/3-2-0/"/>
+		<updated>2024-02-29T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/3-2-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.2.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.4.0 Post FX Passes and Textures</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-4-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-4-0/"/>
+		<updated>2024-01-13T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/2-4-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 2.4.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 3.1.0 Condensing Hex Values</title>
+		<id>https://catlikecoding.com/unity/hex-map/3-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/3-1-0/"/>
+		<updated>2023-12-14T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/3-1-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.1.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.3.0 Shadow Textures</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-3-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-3-0/"/>
+		<updated>2023-11-21T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/custom-srp/2-3-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 2.3.0 of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 3.0.0 No More Cell Game Objects</title>
+		<id>https://catlikecoding.com/unity/hex-map/3-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/3-0-0/"/>
+		<updated>2023-11-09T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<img src="https://catlikecoding.com/unity/hex-map/3-0-0/tutorial-image.jpg" width="512" height="256">
+			<p>Version 3.0.0 of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.2.0 Camera Textures</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-2-0/"/>
+		<updated>2023-10-12T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/custom-srp/2-2-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Showing off the Tone Mapping scene.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/custom-srp/2-2-0/">Version 2.2.0</a> of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 2.2.0 Cutting Corners</title>
+		<id>https://catlikecoding.com/unity/maze/2-2-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/2-2-0/"/>
+		<updated>2023-10-07T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/maze/2-2-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Red guarding yellow. Some wall corners are beveled.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/maze/2-2-0/">Version 2.2.0</a> of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map 2.3.0 Leaner Cells</title>
+		<id>https://catlikecoding.com/unity/hex-map/2-3-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/2-3-0/"/>
+		<updated>2023-10-04T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/hex-map/2-3-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>When maps get multiple continents you start caring about memory usage.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/custom-srp/2-3-0/">Version 2.3.0</a> of the Hex Map project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.1.0 Renderer Lists</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-1-0/"/>
+		<updated>2023-09-29T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/custom-srp/2-1-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>How it all started.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/custom-srp/2-1-0/">Version 2.1.0</a> of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Maze 2.1.0 Occlusion Culling</title>
+		<id>https://catlikecoding.com/unity/maze/2-1-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/maze/2-1-0/"/>
+		<updated>2023-09-25T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/maze/2-1-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Determining which cells to render, skipping most of the maze.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/maze/2-1-0/">Version 2.1.0</a> of the Maze project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map Project Tutorials</title>
+		<id>https://catlikecoding.com/unity/hex-map/2-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/hex-map/2-0-0/"/>
+		<updated>2023-09-09T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/hex-map/2-2-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Showing off improved visuals.</figcaption>
+			</figure>
+			<p>The <a href="https://catlikecoding.com/unity/hex-map/">Hex Map project</a> has gotten its own webpage and each release its own tutorial.</p>
+			<p><a href="https://catlikecoding.com/unity/hex-map/2-0-0/">Version 2.0.0 URP</a>.</p>
+			<p><a href="https://catlikecoding.com/unity/hex-map/2-1-0/">Version 2.1.0 Code Cleanup</a>.</p>
+			<p><a href="https://catlikecoding.com/unity/hex-map/2-2-0/">Version 2.2.0 Cell Visuals Upgrade</a>.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 2.0.0 Render Graph</title>
+		<id>https://catlikecoding.com/unity/custom-srp/2-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/2-0-0/"/>
+		<updated>2023-08-21T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/custom-srp/2-0-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>The Particles scene demonstrates reading color and depth.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/custom-srp/2-0-0/">Version 2.0.0</a> of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Custom SRP 1.0.0 Modernization</title>
+		<id>https://catlikecoding.com/unity/custom-srp/1-0-0/#feed</id>
+		<link href="https://catlikecoding.com/unity/custom-srp/1-0-0/"/>
+		<updated>2023-08-15T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/custom-srp/1-0-0/tutorial-image.jpg" width="512" height="256">
+				<figcaption>FXAA was the last feature covered by the tutorial series.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/custom-srp/1-0-0/">Version 1.0.0</a> of the Custom SRP project.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 07: Bouncy Ball Shooter</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/bouncy-ball-shooter/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/bouncy-ball-shooter/"/>
+		<updated>2023-07-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/bouncy-ball-shooter/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Navigating through bouncing and exploding balls.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/bouncy-ball-shooter/">This is the seventh tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a simple 2D ball-shooting action game.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 06: Match 3</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/match-3/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/match-3/"/>
+		<updated>2023-06-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/match-3/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Tiles waiting to be matched.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/match-3/">This is the sixth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a single match-3 game.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 05: Serpensquares</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/serpensquares/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/serpensquares/"/>
+		<updated>2023-05-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/serpensquares/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Creating and walking along paths.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/serpensquares/">This is the fifth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a game about constructing paths by placing square tiles.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 04: Maze 2</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/maze-2/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/maze-2/"/>
+		<updated>2023-04-29T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/maze-2/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Navigating a maze while being chased by glowing cubes.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/maze-2/">This is the fourth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a grid-based maze which we'll navigate via a first-person point of view, while being chased by agents and seeking a goal.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 03: Runner 2</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/runner-2/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/runner-2/"/>
+		<updated>2023-03-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/runner-2/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Running across a skyline.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/runner-2/">This is the third tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a side-scrolling endless runner game.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map Project 2.2.0</title>
+		<id>https://bitbucket.org/catlikecoding-projects/hex-map-project/src/665c9a8069420d3646369a9854177392f676a0f0/?at=release%2F2.2.0</id>
+		<link href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/665c9a8069420d3646369a9854177392f676a0f0/?at=release%2F2.2.0"/>
+		<updated>2023-03-10T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/hex-map/part-26/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Hex Map Project.</figcaption>
+			</figure>
+			<p>The <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/master/">Hex Map project</a> has reached <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/665c9a8069420d3646369a9854177392f676a0f0/?at=release%2F2.2.0">version 2.2.0</a>, which introduces a few visual improvements.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 02: Minecomb</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/minecomb/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/minecomb/"/>
+		<updated>2023-02-28T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/minecomb/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Revealing all cells while trying to avoid mines.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/minecomb/">This is the second tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a game about sweeping mines.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Prototypes 01: Paddle Square</title>
+		<id>https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/"/>
+		<updated>2023-01-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Hitting a square ball with paddles in a square arena.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/prototypes/paddle-square/">This is the first tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/prototypes/">prototypes</a>. In it we will create a simple Pong clone.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map Project 2.1.0</title>
+		<id>https://bitbucket.org/catlikecoding-projects/hex-map-project/src/3686557af812dcb6bfe90238f1eacb8e65b00bd3/?at=release%2F2.1.0</id>
+		<link href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/3686557af812dcb6bfe90238f1eacb8e65b00bd3/?at=release%2F2.1.0"/>
+		<updated>2022-12-28T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/hex-map/part-26/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Hex Map Project.</figcaption>
+			</figure>
+			<p>The <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/master/">Hex Map project</a> has reached <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/3686557af812dcb6bfe90238f1eacb8e65b00bd3/?at=release%2F2.1.0">version 2.1.0</a>, which has refactored code and new code documentation. It brings the code up to more modern standards and paves the way for future changes.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 06: Surface Flow</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/"/>
+		<updated>2022-12-14T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/tutorial-image.jpg" width="512" height="256">
+				<figcaption>3D simplex noise applied to a geo icosphere with particles flowing across its surface.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-flow/">This is the sixth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. In it we will add a particle system that flows across our surfaces.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 05: Spherical Elevation</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/"/>
+		<updated>2022-11-14T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/tutorial-image.jpg" width="512" height="256">
+				<figcaption>3D simplex noise deforming a geo icosphere.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/spherical-elevation/">This is the fifth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. In it we will add support for deformed spherical surfaces, using noise to adjust the sphere radius.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Hex Map Project 2.0.0</title>
+		<id>https://bitbucket.org/catlikecoding-projects/hex-map-project/src/dd281b44a663c9bc0334e1f53c7107c0893d4d16/?at=release%2F2.0.0</id>
+		<link href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/dd281b44a663c9bc0334e1f53c7107c0893d4d16/?at=release%2F2.0.0"/>
+		<updated>2022-11-10T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/hex-map/part-26/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Hex Map Project.</figcaption>
+			</figure>
+			<p>The <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/master/">Hex Map project</a> has reached <a href="https://bitbucket.org/catlikecoding-projects/hex-map-project/src/dd281b44a663c9bc0334e1f53c7107c0893d4d16/?at=release%2F2.0.0">version 2.0.0</a>, which switches from Built-in RP to URP.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 04: Voronoi Derivatives</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/"/>
+		<updated>2022-10-14T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/tutorial-image.jpg" width="512" height="256">
+				<figcaption>One octave of 2D smooth Voronoi Worley noise.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/voronoi-derivatives/">This is the fourth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. In it we will calculate derivatives of Voronoi noise.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 03: Perlin Derivatives</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/"/>
+		<updated>2022-09-15T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/tutorial-image.jpg" width="512" height="256">
+				<figcaption>2D Perlin noise with analytical normal vectors.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/perlin-derivatives/">This is the third tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. In it we will calculate derivatives of value and Perlin noise.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 02: Simplex Derivatives</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/"/>
+		<updated>2022-08-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/tutorial-image.jpg" width="512" height="256">
+				<figcaption>Rotated 3D smooth turbulence simplex noise with analytical normal vectors.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/simplex-derivatives/">This is the second tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. In it we will calculate derivatives of simplex noise and use them to generate normal and tangent vectors.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Pseudorandom Surfaces 01: Surface Elevation</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/"/>
+		<updated>2022-07-28T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A flattened sphere displaced with 2D Perlin noise.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/surface-elevation/">This is the first tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-surfaces/">pseudorandom surfaces</a>. It takes what we made in the Pseudorandom Noise and Procedural Meshes series and uses it to create a mesh with varying elevation.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 10: Icosphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/"/>
+		<updated>2022-06-29T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A geodesic icosphere.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/icosphere/">This is the tenth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we take our octasphere as a starting point and transform it into an icosphere.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 09: Geodesic Octasphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/"/>
+		<updated>2022-05-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>An octasphere with vertices placed on geodesic lines.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/geodesic-octasphere/">This is the ninth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we use geodesic lines to position the vertices of an octasphere.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 08: Octasphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/"/>
+		<updated>2022-04-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>An octasphere with a lat/lon texture applied to it.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/octasphere/">This is the eighth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we create an octahedron sphere as an alternative to the UV sphere.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 07: Seamless Cube Sphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/seamless-cube-sphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/seamless-cube-sphere/"/>
+		<updated>2022-03-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/seamless-cube-sphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A seamless cube sphere showing triangle draw order.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/seamless-cube-sphere/">This is the seventh tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we create a cube sphere with shared vertices, without any seams.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 06: Cube Sphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/"/>
+		<updated>2022-02-18T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A cube transformed into a sphere.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/cube-sphere/">This is the sixth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we first create a cube and then transform it into a sphere.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 05: UV Sphere</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/"/>
+		<updated>2022-01-31T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A sphere made by deforming a square grid.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/uv-sphere/">This is the fifth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. This time we bend and deform a square grid to create a sphere.</p>
+		]]></content>
+	</entry>
+	
+	<entry>
+		<title>Procedural Meshes 04: Triangle Grid</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/"/>
+		<updated>2021-12-18T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A sphere made by deforming a square grid.</figcaption>
+			</figure>
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/triangle-grid/">This is the fourth tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. It introduces a grid based on equilateral triangles, then moves on to hexagons.</p>
+		]]></content>
+	</entry>
+	<entry>
+		<title>Procedural Meshes 03: Modified Grid</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/"/>
+		<updated>2021-12-07T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/">This is the third tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. It introduces a second way to generate a square grid and a way to animate it via a shader.</p>
+				
+				<figure>
+					<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/modified-grid/tutorial-image.jpg" width="512" height="256">
+					<figcaption>A rippling square grid with shared vertices.</figcaption>
+				</figure>
+		]]></content>
+	</entry>
+	<entry>
+		<title>Procedural Meshes 02: Square Grid</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/"/>
+		<updated>2021-11-23T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/">This is the second tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. The <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/">previous tutorial</a> introduced the advanced Mesh API. This time we'll use that API to make a Burst job that generates a square grid consisting of multiple quads.</p>
+				
+				<figure>
+					<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/square-grid/tutorial-image.jpg" width="512" height="256">
+					<figcaption>A 3&times;3 square grid.</figcaption>
+				</figure>
+		]]></content>
+	</entry>
+	<entry>
+		<title>Procedural Meshes 01: Creating a Mesh</title>
+		<id>https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/"/>
+		<updated>2021-10-30T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<p><a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/">This is the first tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/procedural-meshes/">procedural meshes</a>. It comes after the <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-noise/">Pseudorandom Noise</a> series. It introduces multiple ways to create a mesh via code, via the simple and advanced Mesh API.</p>
+				
+				<figure>
+					<img src="https://catlikecoding.com/unity/tutorials/procedural-meshes/creating-a-mesh/tutorial-image.jpg" width="512" height="256">
+					<figcaption>A custom quad made with two triangles.</figcaption>
+				</figure>
+		]]></content>
+	</entry>
+	<entry>
+		<title>Pseudorandom Noise 07: Simplex Noise</title>
+		<id>https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/#feed</id>
+		<link href="https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/"/>
+		<updated>2021-09-23T00:00:00Z</updated>
+		<content type="html"><![CDATA[
+			<p><a href="https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/">This is the seventh tutorial</a> in a series about <a href="https://catlikecoding.com/unity/tutorials/pseudorandom-noise/">pseudorandom noise</a>. It adds support for a vectorized version of the simplex noise algorithm.</p>
+			
+			<figure>
+				<img src="https://catlikecoding.com/unity/tutorials/pseudorandom-noise/simplex-noise/tutorial-image.jpg" width="512" height="256">
+				<figcaption>A sphere showing 3D simplex noise.</figcaption>
+			</figure>
+		]]></content>
+	</entry>
+</feed>

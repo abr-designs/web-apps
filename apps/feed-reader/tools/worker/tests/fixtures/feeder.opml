@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<opml version="1.0">
+  <head>
+    <title>Feeder - RSS Feed Reader</title>
+    <dateCreated>2026-12-17T11:54:20Z</dateCreated>
+  </head>
+  <body>
+    <outline text="PC Games, Wikis, Cheats, Walkthroughs, News, Reviews &amp; Videos [Popular] - IGN" title="PC Games, Wikis, Cheats, Walkthroughs, News, Reviews &amp; Videos [Popular] - IGN" type="rss" xmlUrl="https://fetchrss.com/feed/1w4GygFueDII1w4H3M4CWC6U.rss" htmlUrl="https://www.ign.com/pc?filter=popular" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.ign.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="Game Developer" title="Game Developer" type="rss" xmlUrl="https://www.gamedeveloper.com/rss.xml" htmlUrl="https://www.gamedeveloper.com" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.gamedeveloper.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="News – VGC" title="News – VGC" type="rss" xmlUrl="https://www.videogameschronicle.com/category/news/feed/" htmlUrl="https://www.videogameschronicle.com" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.videogameschronicle.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="top scoring links : Unity3D" title="top scoring links : Unity3D" type="rss" xmlUrl="https://www.reddit.com/r/Unity3D/top/.rss?t=week" htmlUrl="https://www.reddit.com/r/Unity3D/top/?t=week" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.reddit.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="top scoring links : gamedev" title="top scoring links : gamedev" type="rss" xmlUrl="https://www.reddit.com/r/gamedev/top/.rss?t=week" htmlUrl="https://www.reddit.com/r/gamedev/top/?t=week" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.reddit.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="80 Level Articles" title="80 Level Articles" type="rss" xmlUrl="https://80.lv/articles/gamedev,tech" htmlUrl="https://80.lv/articles/gamedev,tech" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/80.lv" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="GDC" title="GDC" type="rss" xmlUrl="https://www.youtube.com/feeds/videos.xml?channel_id=UC0JB7TSe49lg56u6qH8y_MQ" htmlUrl="https://www.youtube.com/channel/UC0JB7TSe49lg56u6qH8y_MQ" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/www.youtube.com" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="Posts - itch.io" title="Posts - itch.io" type="rss" xmlUrl="https://fetchrss.com/feed/1w4GygFueDII1w51MB68hApX.rss" htmlUrl="https://itch.io/featured-games-feed?filter=posts" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/itch.io" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="Catlike Coding Unity Tutorials" title="Catlike Coding Unity Tutorials" type="rss" xmlUrl="https://catlikecoding.com/unity/tutorials/feed.atom" htmlUrl="https://catlikecoding.com/unity/tutorials/" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/catlikecoding.com" rssfr-useNotifications="0" rssfr-updateInterval="86400000"/>
+    <outline text="Game Dev" title="Game Dev" type="rss" xmlUrl="" htmlUrl="" rssfr-numPosts="0" rssfr-favicon="https://assets.feedercdn.com/collection-icons/globe-red.svg" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+    <outline text="80 Level" title="80 Level" type="rss" xmlUrl="https://80.lv/feed" htmlUrl="https://80.lv/" rssfr-numPosts="0" rssfr-favicon="https://icons.feedercdn.com/80.lv" rssfr-useNotifications="0" rssfr-updateInterval=""/>
+  </body>
+</opml>

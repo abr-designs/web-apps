@@ -1,0 +1,108 @@
+<!-- Created by Claude (claude-opus-5-5) -->
+<!-- Date: 2026-12-17 -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https: data:; media-src https:; frame-src https://www.youtube-nocookie.com; connect-src https: http://localhost:8787 http://127.0.0.1:8787">
+  <title>Feed Reader</title>
+  <script src="js/theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="logo/logo.css">
+</head>
+<body>
+  <img class="app-logo" src="logo/senor_claude.png" alt="">
+
+  <header class="topbar">
+    <button id="btn-drawer" class="icon-btn" aria-label="Sources" aria-expanded="false">&#9776;</button>
+    <h1>Feed Reader</h1>
+    <span class="spacer"></span>
+    <button id="btn-refresh" class="icon-btn" aria-label="Check feeds now" title="Check feeds now">&#8635;</button>
+    <button id="btn-theme" class="icon-btn" aria-label="Switch to light mode" title="Switch theme">&#9790;</button>
+    <button id="btn-settings" class="icon-btn" aria-label="Settings" title="Settings">&#9881;</button>
+  </header>
+
+  <aside id="drawer" class="drawer" hidden>
+    <h2>Sources</h2>
+    <ul id="source-list" class="source-list"></ul>
+  </aside>
+
+  <main class="page">
+    <div id="reader" class="reader" hidden>
+      <button id="btn-close-edition" type="button">&larr; Back</button>
+      <article id="edition" class="edition"></article>
+    </div>
+
+    <div id="lists">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="unread" aria-selected="true">Unread <span id="count-unread" class="count"></span></button>
+      <button role="tab" data-tab="saved" aria-selected="false">Saved</button>
+      <button role="tab" data-tab="read" aria-selected="false">Read</button>
+      <button role="tab" data-tab="digests" aria-selected="false">Digests</button>
+    </nav>
+
+    <section id="digest-panel" class="digest-panel">
+      <div class="digest-head">
+        <div>
+          <div class="digest-title">Catch-up digest</div>
+          <div id="digest-meta" class="muted small">No digest yet</div>
+        </div>
+        <div class="digest-actions">
+          <button id="btn-make-digest" class="btn-accent" title="Build a front page from your unread items, without AI">Make digest</button>
+          <button id="btn-copy-prompt" title="Copy your unread items and the digest instructions, then paste them into Claude">Copy for Claude</button>
+          <button id="btn-summarize" hidden>Summarize unread</button>
+        </div>
+      </div>
+      <form id="paste-box" class="paste-box" hidden>
+        <div id="manual-copy" hidden>
+          <label for="prompt-text" class="muted small">Copying was blocked. Select all of this text, copy it, and paste it into Claude.</label>
+          <textarea id="prompt-text" rows="4" readonly></textarea>
+        </div>
+        <label for="paste-digest" class="muted small">Paste Claude's digest here. Saving marks the <span id="paste-count">copied</span> items read.</label>
+        <textarea id="paste-digest" rows="6" required></textarea>
+        <div class="paste-actions">
+          <button type="button" id="btn-cancel-paste">Cancel</button>
+          <button type="submit" class="btn-accent">Save digest</button>
+        </div>
+      </form>
+      <button id="btn-digest-toggle" class="link-btn" hidden>Read digest</button>
+    </section>
+
+    <div id="filter-note" class="filter-note" hidden></div>
+    <div id="list-actions" class="list-actions" hidden>
+      <button id="btn-export">Export saved as Markdown</button>
+    </div>
+    <ul id="list" class="item-list"></ul>
+    <p id="empty" class="empty" hidden></p>
+    </div>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden>
+    <span id="toast-text"></span>
+    <button id="toast-action" class="link-btn" hidden>Undo</button>
+  </div>
+
+  <dialog id="settings" class="settings">
+    <form id="settings-form" method="dialog">
+      <h2>Settings</h2>
+      <p id="settings-error" class="error" hidden></p>
+      <label>Worker URL <input id="set-url" type="url" placeholder="https://feed-reader.example.workers.dev" required></label>
+      <label>Passphrase <input id="set-pass" type="password" autocomplete="current-password" required></label>
+      <div class="row-end"><button id="btn-save-settings" class="btn-accent" value="save">Connect</button></div>
+    </form>
+    <section id="feed-admin" class="feed-admin">
+      <h3>Feeds</h3>
+      <ul id="feed-list" class="feed-list"></ul>
+      <form id="add-feed" class="add-feed">
+        <input id="add-feed-url" type="url" placeholder="https://example.com/feed.xml" required>
+        <button>Add feed</button>
+      </form>
+      <label class="file-label">Import OPML <input id="opml-file" type="file" accept=".opml,.xml,text/xml"></label>
+    </section>
+    <div class="row-end"><button id="btn-close-settings">Close</button></div>
+  </dialog>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
