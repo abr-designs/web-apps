@@ -3,7 +3,7 @@
 
 // The read-only landing page a shared link opens.
 
-import { shelvesFor, headerTitle, spotlightItems, titleSize, imagesFor } from './items.mjs';
+import { shelvesFor, headerTitle, spotlightItems, titleSize, backdropsFor } from './items.mjs';
 import { el, renderArt, renderCard, renderCredit } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
 import { createRotator, STEP_MS } from './rotator.mjs';
@@ -24,11 +24,57 @@ export function resetViewer() {
 }
 
 /**
- * Builds the opening section: the list title above a row with the first item of each category. Focus moves along
- * the row, enlarging one item at a time, and a bar below fills up until it moves on.
+ * Scrolls to a section, gliding unless the visitor prefers less motion.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
-function buildSpotlight(list) {
+function scrollToSection(node) {
+  node.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+}
+
+/** Builds the prompt at the bottom of the opening: "See more" over the top of the next category's name. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function buildSeeMore(label, next) {
+  const button = el('button', 'see-more');
+  button.type = 'button';
+  const prompt = el('span', 'see-more-prompt', 'See more ');
+  const arrow = el('span', 'see-more-arrow', '↓');
+  arrow.setAttribute('aria-hidden', 'true');
+  prompt.append(arrow);
+  button.append(prompt, el('span', 'see-more-peek', label));
+  button.addEventListener('click', () => scrollToSection(next));
+  return button;
+}
+
+/** Builds a bar that shows how long the focused item has left. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function buildProgress() {
+  const bar = el('div', 'progress');
+  bar.setAttribute('aria-hidden', 'true');
+  return bar;
+}
+
+/**
+ * Builds the large view of an opening item that phones show above the row. Hidden from screen readers and the
+ * keyboard, because the row's button for the same item says and does the same.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildFeature({ label, item }, bar, chapter) {
+  const feature = el('div', 'spotlight-feature');
+  feature.setAttribute('aria-hidden', 'true');
+  const text = el('div', 'spotlight-feature-text');
+  text.append(el('span', 'spotlight-feature-kind', label), el('span', 'spotlight-feature-name', item.title || 'Untitled'));
+  if (item.sub) text.append(el('span', 'spotlight-feature-sub', item.sub));
+  if (bar) text.append(bar);
+  feature.append(renderArt(item, { large: true }), text);
+  feature.addEventListener('click', () => scrollToSection(chapter.node));
+  return feature;
+}
+
+/**
+ * Builds the opening section: the list title above a row with the first item of each category. Focus moves along
+ * the row, enlarging one item at a time, and the bar under that item fills up until it moves on.
+ * Each item leads to its category's section in `chapters`, and the See more prompt to the first one.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildSpotlight(list, chapters) {
   const node = el('section', 'stage spotlight');
   const backdrop = createBackdrop();
   const text = el('div', 'spotlight-text');
@@ -37,9 +83,20 @@ function buildSpotlight(list) {
   text.append(title);
   if (list.intro) text.append(el('p', 'spotlight-intro', list.intro));
   const items = spotlightItems(list);
-  const picks = items.map(({ label, item }) => {
-    const pick = el('div', 'spotlight-pick');
-    pick.append(renderArt(item, { large: true }), el('p', 'spotlight-kind', label), el('p', 'spotlight-name', item.title || 'Untitled'));
+  const lead = el('div', 'spotlight-lead');
+  lead.append(el('h2', 'spotlight-lead-title', 'The best of the best'));
+  if (items.length > 1) lead.append(el('p', 'spotlight-lead-sub', 'Top pick from each category'));
+  // Each item has a bar in the row and one in its large view; the layout shows one of the two.
+  const bars = items.map(() => (items.length > 1 ? [buildProgress(), buildProgress()] : []));
+  const features = items.map((pick, i) => buildFeature(pick, bars[i][1], chapters[i]));
+  const featureBox = el('div', 'spotlight-features');
+  featureBox.append(...features);
+  const picks = items.map(({ label, item }, i) => {
+    const pick = el('button', 'spotlight-pick');
+    pick.type = 'button';
+    pick.setAttribute('aria-label', `Go to ${label}. Top pick: ${item.title || 'Untitled'}`);
+    pick.addEventListener('click', () => scrollToSection(chapters[i].node));
+    pick.append(renderArt(item, { large: true }), ...bars[i].slice(0, 1), el('span', 'spotlight-kind', label), el('span', 'spotlight-name', item.title || 'Untitled'));
     return pick;
   });
   const pickBox = el('div', 'spotlight-picks');
@@ -47,18 +104,17 @@ function buildSpotlight(list) {
   // Keeps room for the tallest cover, so the page doesn't move when a square one has the focus.
   pickBox.style.setProperty('--tallest', items.some(({ item }) => item.kind !== 'song') ? 1.5 : 1);
   pickBox.append(...picks);
-  node.append(backdrop.node, el('div', 'stage-fade'), text, pickBox);
-  const progress = el('div', 'progress');
-  progress.setAttribute('aria-hidden', 'true');
-  progress.style.setProperty('--step', `${STEP_MS}ms`);
-  if (items.length > 1) node.append(progress);
+  const highlights = el('div', 'spotlight-highlights');
+  highlights.style.setProperty('--step', `${STEP_MS}ms`);
+  highlights.append(lead, featureBox, pickBox);
+  node.append(backdrop.node, el('div', 'stage-fade'), text, highlights, buildSeeMore(items[0].label, chapters[0].node));
   const rotator = createRotator(items.length, (index) => {
-    backdrop.show(imagesFor(items[index].item));
-    picks.forEach((pick, i) => pick.classList.toggle('is-on', i === index));
+    backdrop.show(backdropsFor(items[index].item));
+    for (const nodes of [picks, features]) nodes.forEach((node, i) => node.classList.toggle('is-on', i === index));
     // A new element starts the fill animation again.
-    progress.replaceChildren(el('div', 'progress-fill'));
+    bars.forEach((pair, i) => pair.forEach((bar) => bar.replaceChildren(...(i === index ? [el('div', 'progress-fill')] : []))));
   });
-  return { node, rotator, cards: picks, count: items.length };
+  return { node, label: 'The best of the best', rotator, cards: picks, count: items.length };
 }
 
 /**
@@ -73,15 +129,15 @@ function buildChapter(shelf, ranked) {
   row.append(...cards);
   node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), row);
   const rotator = createRotator(cards.length, (index) => {
-    backdrop.show(imagesFor(shelf.items[index]));
+    backdrop.show(backdropsFor(shelf.items[index]));
     cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
   });
-  return { node, rotator, cards, count: cards.length };
+  return { node, label: shelf.label, rotator, cards, count: cards.length };
 }
 
 /**
  * Runs each section's rotation while it is on screen, the tab is visible, motion isn't paused and no card in it
- * is hovered or focused. Returns the pause button, or null when nothing rotates.
+ * is hovered or focused. Returns the pause button, or null when nothing rotates, and a function that stops it all.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 function startMotion(sections) {
@@ -128,13 +184,13 @@ function startMotion(sections) {
   }
   document.addEventListener('visibilitychange', syncAll, { signal });
 
-  teardown = () => {
+  const stop = () => {
     listeners.abort();
     observer.disconnect();
     states.forEach((state) => state.rotator.stop());
   };
 
-  if (!states.some((state) => state.count > 1)) return null;
+  if (!states.some((state) => state.count > 1)) return { button: null, stop };
   const button = el('button', 'button');
   button.type = 'button';
   const label = () => { button.textContent = paused ? 'Play motion' : 'Pause motion'; };
@@ -144,19 +200,64 @@ function startMotion(sections) {
     syncAll();
   }, { signal });
   label();
-  return button;
+  return { button, stop };
+}
+
+/**
+ * Builds the bars down the left edge, one per section. Each fills as its section scrolls into view, and a click
+ * goes to the section. start() begins following the scroll position and returns a function that stops it.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildSectionBars(sections) {
+  const node = el('nav', 'section-bars');
+  node.setAttribute('aria-label', 'Sections');
+  const bars = sections.map((section) => {
+    const bar = el('button', 'section-bar');
+    bar.type = 'button';
+    bar.append(el('span', 'section-bar-label', section.label));
+    bar.addEventListener('click', () => scrollToSection(section.node));
+    return bar;
+  });
+  node.append(...bars);
+  const update = () => {
+    const height = window.innerHeight;
+    const boxes = sections.map((section) => section.node.getBoundingClientRect());
+    const current = boxes.findLastIndex((box) => box.top <= height / 2);
+    bars.forEach((bar, i) => {
+      const seen = (height - boxes[i].top) / boxes[i].height;
+      bar.style.setProperty('--seen', Math.min(1, Math.max(0, seen)));
+      bar.setAttribute('aria-current', String(i === current));
+      sections[i].node.classList.toggle('is-current', i === current);
+    });
+  };
+  return {
+    node,
+    start() {
+      const listeners = new AbortController();
+      window.addEventListener('scroll', update, { signal: listeners.signal, passive: true });
+      window.addEventListener('resize', update, { signal: listeners.signal });
+      update();
+      return () => listeners.abort();
+    },
+  };
 }
 
 /** Renders the opening section and one section per category that has items. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function renderViewer(root, actions, list) {
   resetViewer();
   const chapters = shelvesFor(list).map((shelf) => buildChapter(shelf, list.ranked));
-  const sections = [buildSpotlight(list), ...chapters];
+  const sections = [buildSpotlight(list, chapters), ...chapters];
   // The credit goes inside the last section, so it doesn't add a strip below the page.
-  if (list.items.some((item) => item.kind === 'show' && item.img.startsWith('z:'))) sections.at(-1).node.append(renderCredit());
-  root.replaceChildren(...sections.map((section) => section.node));
-  const pause = startMotion(sections);
-  actions.replaceChildren(...(pause ? [pause] : []), createOwnLink());
+  if (list.items.some((item) => item.kind === 'show' && (item.bg || item.img.startsWith('z:')))) sections.at(-1).node.append(renderCredit());
+  const bars = buildSectionBars(sections);
+  root.replaceChildren(bars.node, ...sections.map((section) => section.node));
+  const motion = startMotion(sections);
+  const stopBars = bars.start();
+  teardown = () => {
+    motion.stop();
+    stopBars();
+  };
+  actions.replaceChildren(...(motion.button ? [motion.button] : []), createOwnLink());
   document.title = headerTitle(list);
 }
 

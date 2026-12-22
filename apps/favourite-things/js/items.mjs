@@ -29,6 +29,12 @@ const VALID_IMG = {
 };
 
 const TVMAZE_KEY = /^z:(\d{1,6}\/\d{1,10})$/;
+// The still behind an item on the shared page. Steam link games need no key: theirs comes from the app ID.
+const VALID_BG = {
+  movie: /^tt\d{7,10}$/,
+  show: TVMAZE_KEY,
+  game: /^s:\d{1,10}$/,
+};
 const CUSTOM_URL_MAX = 300;
 // A named site (so no IP address, localhost or name under it), an optional port, then the path. No user name or password.
 const CUSTOM_REST = /^(?![^/]*\.localhost[:/])([a-z0-9-]+\.)+[a-z][a-z0-9-]*(:\d{1,5})?\/[^\s"<>\\]*$/;
@@ -68,12 +74,14 @@ function sanitizeItem(raw) {
   const id = typeof raw.id === 'string' ? raw.id : '';
   if (!VALID_ID[raw.kind].test(id)) return null;
   const img = typeof raw.img === 'string' && isValidImage(raw.kind, raw.img) ? raw.img : '';
+  const bg = typeof raw.bg === 'string' && VALID_BG[raw.kind]?.test(raw.bg) ? raw.bg : '';
   return {
     kind: raw.kind,
     id,
     title: cleanText(raw.title, LIMITS.itemTitle),
     sub: cleanText(raw.sub, LIMITS.sub),
     img,
+    bg,
     note: cleanText(raw.note, LIMITS.note),
   };
 }
@@ -162,8 +170,7 @@ export function imagesFor(item, { large = false } = {}) {
       return wikiImages(key);
     case 'game': {
       if (key || isSearchedGame(item)) return wikiImages(key);
-      const base = `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${item.id}`;
-      return [`${base}/library_600x900${large ? '_2x' : ''}.jpg`, `${base}/header.jpg`];
+      return [steamAsset(item.id, `library_600x900${large ? '_2x' : ''}.jpg`), steamAsset(item.id, 'header.jpg')];
     }
     case 'book':
       // Without default=false, a missing cover comes back as a blank image instead of an error.
@@ -171,6 +178,34 @@ export function imagesFor(item, { large = false } = {}) {
     default:
       return [];
   }
+}
+
+/** @created Claude (claude-opus-5-6) — 2026-12-22 */
+function steamAsset(appId, file) {
+  return `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/${appId}/${file}`;
+}
+
+/** Expands an item's still to its URL; empty when it has none. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function stillsFor(item) {
+  const key = item.bg || '';
+  if (item.kind === 'game') {
+    const appId = isSearchedGame(item) ? key.slice(2) : item.id;
+    return appId ? [steamAsset(appId, 'library_hero.jpg')] : [];
+  }
+  if (item.kind === 'show' && key) return [`https://static.tvmaze.com/uploads/images/original_untouched/${key.slice(2)}.jpg`];
+  // The small size is 480 pixels wide, which is enough under the blur and about 2% of the next size's download.
+  if (item.kind === 'movie' && key) return [`https://images.metahub.space/background/small/${key}/img`];
+  return [];
+}
+
+/** Lists the image URLs to try behind an item on the shared page: its still, then its cover. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function backdropsFor(item) {
+  return [...stillsFor(item), ...imagesFor(item)];
+}
+
+/** True when an item could have a still but none has been found yet. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function needsStill(item) {
+  return !item.bg && (item.kind === 'movie' || item.kind === 'show' || isSearchedGame(item));
 }
 
 /** Shrinks a source image URL (or Open Library cover id) to the compact key stored in a list; "" when the host is not known. @created Claude (claude-opus-5-5) — 2026-12-21 */

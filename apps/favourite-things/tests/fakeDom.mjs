@@ -5,7 +5,7 @@
 // It covers only what this app uses.
 
 const CARD_STEP = 236;
-const BOX = { left: 100, right: 300, top: 100, bottom: 300 };
+const BOX = { left: 100, right: 300, top: 100, bottom: 300, height: 200 };
 
 /** @created Claude (claude-opus-5-6) — 2026-12-22 */
 class FakeNode {
@@ -68,6 +68,7 @@ class FakeNode {
   /** Lays siblings out in a row of equal cards. */
   get offsetLeft() { return (this.parent?.children.indexOf(this) ?? 0) * CARD_STEP; }
   setPointerCapture() {}
+  scrollIntoView() { this.scrolledTo = true; }
   removeEventListener(type, run) { this.listeners[type] = (this.listeners[type] ?? []).filter((other) => other !== run); }
   getBoundingClientRect() { return BOX; }
   showModal() { this.open = true; }
@@ -105,6 +106,8 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null, re
     constructor() { super('img'); }
     set src(url) { Promise.resolve(loads(url)).then((ok) => this.fire(ok ? 'load' : 'error')); }
   };
+  const view = new FakeNode('window');
+  globalThis.window = { innerHeight: 800, addEventListener: (type, run) => view.addEventListener(type, run), fire: (type) => view.fire(type) };
   globalThis.location = { origin: 'https://example.com', pathname: '/' };
   Object.defineProperty(globalThis, 'navigator', { value: { clipboard: { writeText: async () => {} } }, configurable: true });
   const stored = new Map(draft ? [['favourite-things:draft', JSON.stringify(draft)]] : []);

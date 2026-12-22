@@ -21,7 +21,7 @@ export class LookupError extends Error {
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function makeItem(kind, id, title, sub = '', img = '') {
-  return { kind, id, title, sub, img, note: '' };
+  return { kind, id, title, sub, img, bg: '', note: '' };
 }
 
 /** Reads a Spotify track, album, or playlist link into its type and ID, or null. @created Claude (claude-opus-5-5) — 2026-12-21 */

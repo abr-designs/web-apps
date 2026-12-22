@@ -10,7 +10,7 @@
 export const LINK_VERSION = 1;
 
 const LIST_KEYS = { v: 'v', name: 'n', year: 'y', title: 't', intro: 'i' };
-const ITEM_KEYS = { kind: 'k', id: 'd', title: 'ti', sub: 's', img: 'im', note: 'no' };
+const ITEM_KEYS = { kind: 'k', id: 'd', title: 'ti', sub: 's', img: 'im', bg: 'bg', note: 'no' };
 const KIND_CODES = { song: 's', movie: 'm', show: 't', game: 'g', book: 'b' };
 // A hostile link can be short yet expand hugely; stop reading past this.
 const MAX_DECODED_BYTES = 256 * 1024;

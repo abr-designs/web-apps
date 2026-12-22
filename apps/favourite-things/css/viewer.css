@@ -53,8 +53,9 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   display: flex;
   flex-direction: column;
   justify-content: space-evenly;
-  gap: 24px;
-  padding: 72px var(--gutter) 60px;
+  gap: 20px;
+  --see-more: clamp(84px, 14svh, 124px);
+  padding: 64px var(--gutter) calc(var(--see-more) + 8px);
 }
 .spotlight-title {
   margin: 0;
@@ -67,12 +68,15 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 .spotlight-title[data-size="medium"] { font-size: clamp(34px, min(6vw, 9svh), 104px); }
 .spotlight-title[data-size="long"] { font-size: clamp(28px, min(5vw, 7svh), 72px); }
 .spotlight-intro { margin: 16px 0 0; font-size: clamp(18px, 2vw, 26px); line-height: 1.4; overflow-wrap: anywhere; }
+.spotlight-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-bottom: 14px; }
+.spotlight-lead-title { margin: 0; font-weight: 700; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.2; color: var(--accent); }
+.spotlight-lead-sub { margin: 0; font-size: clamp(14px, 1.4vw, 18px); }
 /* Every item is --unit wide and the focused one --grow times that, so the row's total width never changes. */
 .spotlight-picks {
   --gap: clamp(8px, 2vw, 28px);
   --grow: 1.7;
-  --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / (var(--count) - 1 + var(--grow)), 15svh);
-  --caption: 76px;
+  --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / (var(--count) - 1 + var(--grow)), 14.5svh);
+  --caption: 88px;
   display: flex;
   align-items: flex-end;
   gap: var(--gap);
@@ -83,19 +87,25 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   flex: 0 1 auto;
   min-width: 0;
   width: var(--unit);
-  padding-bottom: var(--caption);
+  padding: 0 0 var(--caption);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
   text-align: center;
+  cursor: pointer;
   transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
+.spotlight-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
 .spotlight-pick.is-on { width: calc(var(--unit) * var(--grow)); }
 .spotlight-pick .art { border-radius: var(--radius); text-align: left; opacity: 0.7; transition: opacity 0.7s ease; }
 .spotlight-pick.is-on .art { opacity: 1; box-shadow: 0 16px 40px rgba(10, 20, 14, 0.35); }
-.spotlight-kind { position: absolute; left: 0; right: 0; bottom: calc(var(--caption) - 32px); margin: 0; font-weight: 600; font-size: clamp(12px, 1.5vw, 18px); line-height: 24px; }
+.spotlight-kind { position: absolute; left: 0; right: 0; bottom: calc(var(--caption) - 44px); margin: 0; font-weight: 600; font-size: clamp(12px, 1.5vw, 18px); line-height: 24px; }
 .is-on .spotlight-kind { color: var(--accent); }
 /* Full width from the start, so the name doesn't rewrap while its item grows. */
 .spotlight-name {
   position: absolute;
-  top: calc(100% - var(--caption) + 34px);
+  top: calc(100% - var(--caption) + 46px);
   left: 50%;
   width: calc(var(--unit) * var(--grow));
   margin: 0;
@@ -113,20 +123,104 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 }
 .is-on .spotlight-name { opacity: 1; transition-delay: 0.3s; }
 
-/* Fills while the focused item has the time it has left. It ends short of the logo. */
+/* The large view above the row, on phones only. */
+.spotlight-features { display: none; }
+
+/* Under the focused item only, filling while it has time left. */
 .progress {
   position: absolute;
-  left: var(--gutter);
-  right: max(var(--gutter), 144px);
-  bottom: 28px;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--caption) + 10px);
   height: 4px;
   border-radius: 4px;
   overflow: hidden;
   background: color-mix(in srgb, var(--text) 22%, transparent);
 }
+.spotlight-pick:not(.is-on) .progress { visibility: hidden; }
 .progress-fill { height: 100%; background: var(--accent); transform-origin: left; animation: progress-fill var(--step) linear both paused; }
 .is-running .progress-fill { animation-play-state: running; }
 @keyframes progress-fill { from { transform: scaleX(0); } }
+
+/* The next category's name shows its top half here, and fades once that category takes over. */
+.see-more {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 0;
+  height: var(--see-more);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.is-current .see-more, .see-more:focus-visible { opacity: 1; }
+.see-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.see-more-prompt { display: block; font-weight: 600; font-size: 18px; line-height: 28px; }
+.see-more-arrow { display: inline-block; color: var(--accent); animation: see-more-bob 1.6s ease-in-out infinite paused; }
+.is-running .see-more-arrow { animation-play-state: running; }
+@keyframes see-more-bob { 50% { transform: translateY(6px); } }
+.see-more-peek {
+  display: block;
+  font-weight: 700;
+  font-size: calc((var(--see-more) - 28px) * 1.7);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--text) 55%, transparent);
+  transition: color 0.2s ease;
+}
+.see-more:hover .see-more-peek { color: var(--accent); }
+
+/* Section bars, down the left edge */
+.section-bars {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+.section-bar { position: relative; width: 16px; height: clamp(36px, 9svh, 72px); padding: 0; border: 0; background: none; cursor: pointer; }
+.section-bar::before, .section-bar::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  bottom: 3px;
+  width: 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+.section-bar::after { background: var(--accent); clip-path: inset(0 0 calc(100% - var(--seen, 0) * 100%) 0 round 5px); }
+.section-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 4px; }
+.section-bar-label {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px/1.4 var(--font);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.section-bar:hover .section-bar-label, .section-bar:focus-visible .section-bar-label { opacity: 1; }
+@media (min-width: 900px) {
+  .section-bar { width: 32px; }
+  .section-bar::before, .section-bar::after { left: 13px; }
+  .section-bar-label { left: 34px; }
+}
 
 /* Categories */
 .chapter { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-top: 88px; }
@@ -161,12 +255,57 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name { transition: none; }
+  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name, .spotlight-feature, .see-more { transition: none; }
 }
 
+/* Phones: a feature cover over a strip of thumbnails, then a two-column grid per category. */
 @media (max-width: 720px) {
-  .spotlight { padding-bottom: 128px; }
-  .spotlight-picks { --grow: 2.4; }
+  .spotlight { justify-content: flex-start; padding-top: 84px; }
+  .spotlight-highlights { margin-block: auto; }
+  .spotlight-features { display: grid; margin-bottom: 20px; }
+  .spotlight-feature {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: clamp(96px, 45svh - 188px, 48vw) minmax(0, 1fr);
+    align-items: end;
+    gap: 16px;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0.6s;
+  }
+  .spotlight-feature.is-on { opacity: 1; visibility: visible; }
+  .spotlight-feature .art { border-radius: var(--radius); box-shadow: 0 16px 40px rgba(10, 20, 14, 0.35); }
+  .spotlight-feature-text { display: flex; flex-direction: column; gap: 4px; }
+  .spotlight-feature-kind { font-weight: 600; font-size: 16px; color: var(--accent); }
+  .spotlight-feature-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .spotlight-feature-sub { font-size: 15px; overflow-wrap: anywhere; }
+  .spotlight-feature .progress { position: static; margin-top: 10px; }
+
+  .spotlight-picks { --grow: 1; --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / var(--count), 9svh); --caption: 0px; }
+  .spotlight-pick .art { border-radius: 8px; }
+  .spotlight-pick.is-on .art { box-shadow: 0 0 0 2px var(--accent); }
+  .spotlight-pick .progress, .spotlight-kind, .spotlight-name, .spotlight-pick:only-child { display: none; }
+
+  /* A category can be many screens tall, so its banner covers the first screen instead of stretching. */
+  .chapter .backdrop, .chapter .stage-fade { bottom: auto; height: 100svh; overflow: hidden; }
+  .chapter { justify-content: flex-start; gap: 20px; padding-top: 84px; }
+  .chapter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 14px; overflow: visible; }
+  .chapter-row .card { width: auto; }
+}
+
+/* Keeps the top buttons on one line on the narrowest phones. */
+@media (max-width: 360px) {
+  body:has(.spotlight) .topbar .button { padding: 8px 10px; font-size: 13px; }
 }
 
 /* Sits in the space the last row leaves above the logo. */

@@ -40,7 +40,7 @@ test('parseSteamUrl with and without slug', () => {
 
 test('lookupSteam rejects non-Steam links', () => {
   assert.throws(() => lookupSteam('https://example.com/app/1'), (e) => e instanceof LookupError && e.code === 'unsupported-link');
-  assert.deepEqual(lookupSteam('https://store.steampowered.com/app/620/Portal_2/'), { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: '' });
+  assert.deepEqual(lookupSteam('https://store.steampowered.com/app/620/Portal_2/'), { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', bg: '', note: '' });
 });
 
 test('mapWikipedia filters by kind and cleans titles', () => {
@@ -53,12 +53,12 @@ test('mapWikipedia filters by kind and cleans titles', () => {
 
 test('mapOpenLibrary maps cover and author', () => {
   const [book] = mapOpenLibrary({ docs: [{ key: '/works/OL1W', title: 'Dune', author_name: ['Frank Herbert'], cover_i: 8231856 }] });
-  assert.deepEqual(book, { kind: 'book', id: '/works/OL1W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', note: '' });
+  assert.deepEqual(book, { kind: 'book', id: '/works/OL1W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', bg: '', note: '' });
 });
 
 test('mapSpotifyOembed keeps title and compact cover', () => {
   const item = mapSpotifyOembed({ title: 'Never Gonna Give You Up', thumbnail_url: 'https://image-cdn-ak.spotifycdn.com/image/ab67616d00001e02255e' }, { type: 'track', id: '4uLU6hMCjMI75M1A2tKUQC' });
-  assert.deepEqual(item, { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Never Gonna Give You Up', sub: '', img: 'i:ab67616d00001e02255e', note: '' });
+  assert.deepEqual(item, { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Never Gonna Give You Up', sub: '', img: 'i:ab67616d00001e02255e', bg: '', note: '' });
 });
 
 test('lookup failures reject with LookupError', async () => {
@@ -135,12 +135,12 @@ test('searchGames asks Wikipedia and keeps box art', async () => {
     return { ok: true, json: async () => ({ query: { pages: { 9: { pageid: 9, index: 1, title: 'Balatro', description: '2024 video game', thumbnail: { source: 'https://upload.wikimedia.org/wikipedia/en/a/a6/Balatro_cover.png?utm_source=x' } } } } }) };
   });
   assert.match(seen, /gsrsearch=Balatro%20video%20game/);
-  assert.deepEqual(game, { kind: 'game', id: 'w:9', title: 'Balatro', sub: '2024', img: 'u:en/a/a6/Balatro_cover.png', note: '' });
+  assert.deepEqual(game, { kind: 'game', id: 'w:9', title: 'Balatro', sub: '2024', img: 'u:en/a/a6/Balatro_cover.png', bg: '', note: '' });
 });
 
 test('searchGames reads a Steam link without a request and refuses other links', async () => {
   const noFetch = () => assert.fail('should not fetch');
-  assert.deepEqual(await searchGames('https://store.steampowered.com/app/620/Portal_2/', noFetch), [{ kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: '' }]);
+  assert.deepEqual(await searchGames('https://store.steampowered.com/app/620/Portal_2/', noFetch), [{ kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', bg: '', note: '' }]);
   for (const link of ['https://example.com/app/1', 'store.steampowered.com/bundle/232', 'www.gog.com/game/hades']) {
     await assert.rejects(searchGames(link, noFetch), (e) => e instanceof LookupError && e.code === 'unsupported-link', link);
   }

@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sameTitle, findImages, fillImage } from '../js/artwork.mjs';
+import { sameTitle, findImages, fillImage, findStill } from '../js/artwork.mjs';
 
 const poster = (n) => ({ medium: `https://static.tvmaze.com/uploads/images/medium_portrait/${n}/${n}.jpg` });
 const tv = (name, premiered, n) => ({ show: { name, premiered, image: n ? poster(n) : null } });
@@ -98,4 +98,35 @@ test('findImages offers the original source again for songs and Steam games', as
   const { fetchImpl } = web({ 'open.spotify.com': { title: 'Song', thumbnail_url: 'https://i.scdn.co/image/abc' } });
   assert.deepEqual(await findImages(song, fetchImpl), ['i:abc']);
   assert.deepEqual(await findImages(item('game', 'Portal 2', '', 'h:example.com/a.png', '620'), web({}).fetchImpl), ['']);
+});
+
+/** Answers each request with the first body whose key is in the URL. @created Claude (claude-opus-5-6) — 2026-12-22 */
+const answers = (byText) => async (url) => {
+  const key = Object.keys(byText).find((text) => url.includes(text));
+  return key ? { ok: true, json: async () => byText[key] } : { ok: false, status: 404 };
+};
+const claims = (property, value) => ({ claims: { [property]: [{ mainsnak: { datavalue: { value } } }] } });
+const page = { query: { pages: { 77: { pageprops: { wikibase_item: 'Q5' } } } } };
+
+test('movies and searched games find their still through Wikidata', async () => {
+  const movie = answers({ 'pageids=77': page, 'entity=Q5&property=P345': claims('P345', 'tt15239678') });
+  assert.equal(await findStill(item('movie', 'Dune', '', '', '77'), movie), 'tt15239678');
+  const game = answers({ 'pageids=77': page, 'entity=Q5&property=P1733': claims('P1733', '1145350') });
+  assert.equal(await findStill(item('game', 'Hades II', '', '', 'w:77'), game), 's:1145350');
+  assert.equal(await findStill(item('game', 'Zelda', '', '', 'w:77'), answers({ 'pageids=77': page, 'entity=Q5': { claims: {} } })), '', 'not on Steam');
+});
+
+test('a show takes its smallest wide enough TVmaze background', async () => {
+  const image = (type, n, width) => ({ type, resolutions: { original: { url: `https://static.tvmaze.com/uploads/images/original_untouched/1/${n}.jpg`, width } } });
+  const found = [{ show: { ...tv('Severance', '2022-02-18', 1).show, id: 9 } }];
+  const images = [image('poster', 1, 1400), image('background', 2, 3840), image('background', 3, 1920), image('background', 4, 640)];
+  assert.equal(await findStill(item('show', 'Severance', '2022'), answers({ 'search/shows': found, 'shows/9/images': images })), 'z:1/3');
+  assert.equal(await findStill(item('show', 'Severance', '2022'), answers({ 'search/shows': found, 'shows/9/images': [] })), '');
+});
+
+test('items without stills ask nothing, and a failed lookup finds none', async () => {
+  const never = async () => { throw new Error('asked'); };
+  for (const kind of ['song', 'book', 'game']) assert.equal(await findStill(item(kind, 'X', '', '', '620'), never), '');
+  assert.equal(await findStill({ ...item('movie', 'X'), bg: 'tt1234567' }, never), '');
+  assert.equal(await findStill(item('movie', 'X'), web({}).fetchImpl), '');
 });

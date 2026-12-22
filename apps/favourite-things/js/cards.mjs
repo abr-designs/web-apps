@@ -73,9 +73,9 @@ export function renderArt(item, { large = false } = {}) {
   return art;
 }
 
-/** Builds the credit TVmaze's licence asks for wherever its posters are used. @created Claude (claude-opus-5-6) — 2026-12-22 */
+/** Builds the credit TVmaze's licence asks for wherever its images are used. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function renderCredit() {
-  const credit = el('p', 'credit', 'Show posters from ');
+  const credit = el('p', 'credit', 'Show images from ');
   const link = el('a', '', 'TVmaze');
   link.href = 'https://www.tvmaze.com/';
   link.target = '_blank';

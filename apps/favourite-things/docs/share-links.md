@@ -25,7 +25,7 @@ The version sits outside the payload, so a new version can change everything aft
 | Level | Keys |
 |---|---|
 | List | `v` always 1, `n` name, `y` year, `t` title, `i` intro, `r` 1 when ranked, `it` items |
-| Item | `k` kind, `d` id, `ti` title, `s` sub, `im` img, `no` note |
+| Item | `k` kind, `d` id, `ti` title, `s` sub, `im` img, `bg` still, `no` note |
 | Kind codes | `s` song, `m` movie, `t` show, `g` game, `b` book |
 
 Empty strings and an off `ranked` are left out.
@@ -47,7 +47,7 @@ Limits: decoding stops at 256 KB of expanded data and keeps 200 items. The edito
 
 | Change | New version? |
 |---|---|
-| Add an optional key whose absence means the old behaviour (as `r` did) | No |
+| Add an optional key whose absence means the old behaviour (as `r` and `bg` did) | No |
 | Add a category with an unused kind code | No. An out-of-date page leaves those items out until it is refreshed |
 | Add an image key prefix (as `z:` and `h:` did) | No. An out-of-date page shows the item without its image until it is refreshed |
 | Rename, remove or reuse a key or kind code, or change what a value means | Yes |

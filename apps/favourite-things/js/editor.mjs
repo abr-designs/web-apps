@@ -10,7 +10,7 @@ import { loadDraft, saveDraft } from './draft.mjs';
 import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
-import { fillImage } from './artwork.mjs';
+import { fillImage, findStill } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
 const LONG_LINK = 4000;
@@ -175,6 +175,14 @@ export function renderEditor(root, actions) {
     if (img && item.img === before && !handPicked.has(item)) setImage(item, img);
   };
 
+  /** Finds the still for an item's shared page background, unless the editor has been left meanwhile. @created Claude (claude-opus-5-6) — 2026-12-22 */
+  const fillStill = async (item) => {
+    const bg = await findStill(item);
+    if (!bg || !heroTitle.isConnected) return;
+    item.bg = bg;
+    save();
+  };
+
   const renderShelves = () => {
     const scrolled = [...shelvesBox.querySelectorAll('.shelf-row')].map((row) => row.scrollLeft);
     shelvesBox.replaceChildren(...KINDS.map((kind) => {
@@ -193,6 +201,7 @@ export function renderEditor(root, actions) {
         save();
         renderShelves();
         autoFill(item);
+        fillStill(item);
       });
       row.append(add);
       section.append(row);
@@ -281,4 +290,12 @@ export function renderEditor(root, actions) {
   renderShelves();
   root.replaceChildren(hero, shelvesBox, renderCredit());
   document.title = 'Favourite Things';
+
+  // Items added before stills existed, or whose lookup failed. One at a time, because the sources limit how fast they are asked.
+  (async () => {
+    for (const item of [...list.items]) {
+      if (!heroTitle.isConnected) return;
+      await fillStill(item);
+    }
+  })();
 }

@@ -10,8 +10,8 @@ import { sanitizeList } from '../js/items.mjs';
 const sample = {
   v: 1, name: 'Alex', year: 2026, title: '', intro: '',
   items: [
-    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: '', img: 'i:abc', note: '' },
-    { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: 'Co-op night' },
+    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: '', img: 'i:abc', bg: '', note: '' },
+    { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', bg: '', note: 'Co-op night' },
   ],
 };
 
@@ -35,7 +35,7 @@ async function deflateRaw(obj) {
 
 test('round trips a list with unicode notes', async () => {
   const list = { v: 1, name: 'Zoë', year: 2026, title: '', intro: 'Année 🎉', ranked: false, items: [
-    { kind: 'book', id: '/works/OL45804W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', note: 'Spice ✨' }] };
+    { kind: 'book', id: '/works/OL45804W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', bg: '', note: 'Spice ✨' }] };
   assert.deepEqual(await decodeList(await encodeList(list), LINK_VERSION), list);
 });
 
@@ -93,11 +93,11 @@ const FROZEN_LINKS = {
 };
 const FROZEN_LIST = {
   v: 1, name: 'Zoë', year: 2026, title: 'Best of', intro: 'Année 🎉', ranked: true, items: [
-    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: 'Artist', img: 'i:abc', note: '' },
-    { kind: 'movie', id: '123', title: 'Film', sub: '2026', img: '', note: '' },
-    { kind: 'show', id: '456', title: 'Show', sub: '', img: '', note: '' },
-    { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', note: 'Co-op night' },
-    { kind: 'book', id: '/works/OL45804W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', note: 'Spice ✨' }] };
+    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: 'Artist', img: 'i:abc', bg: '', note: '' },
+    { kind: 'movie', id: '123', title: 'Film', sub: '2026', img: '', bg: '', note: '' },
+    { kind: 'show', id: '456', title: 'Show', sub: '', img: '', bg: '', note: '' },
+    { kind: 'game', id: '620', title: 'Portal 2', sub: '', img: '', bg: '', note: 'Co-op night' },
+    { kind: 'book', id: '/works/OL45804W', title: 'Dune', sub: 'Frank Herbert', img: '8231856', bg: '', note: 'Spice ✨' }] };
 
 test('every released version has a frozen link that still opens', async () => {
   for (let version = 1; version <= LINK_VERSION; version++) {
@@ -110,7 +110,7 @@ test('every released version has a frozen link that still opens', async () => {
 const FROZEN_V1_FORMATS = 'Xc1RS8MwFAXg_3JAcBBN23Qtu28ro8OHilPBqYik23SZia023VZG_7uEtUN9Pffc7xywBfkMDSjwgohBWdDzAR8gVGBYgiB1XhsKpdw142S0NV_Xop7F6eZ2et-AwSoQxq4DBmVAUCTzhR8ItOyvVGrZaFVZErEaLWdPqT-ZL5KHq2nxmGTDrMcyte8pQ1Ho8X-c6TiXdS-p0qf5mlafXHKZ85uisqvv1_M3pc3gclO-nwjbEeEw6om7dbHrCesIu65NfoTc7SyIK2dwIbxyf_E7QvvS_gA';
 
 test('version 1 image and ID formats still open', async () => {
-  const item = (kind, id, title, img) => ({ kind, id, title, sub: '', img, note: '' });
+  const item = (kind, id, title, img) => ({ kind, id, title, sub: '', img, bg: '', note: '' });
   const list = sanitizeList(await decodeList(FROZEN_V1_FORMATS, 1));
   assert.deepEqual(list.items, [
     item('song', 'album:4aawyAB9vmqN3uQ7FjRGTy', 'Album', 'i:abc123'),
@@ -138,15 +138,24 @@ test('decodeList tells a newer version apart from a broken link', async () => {
 });
 
 test('a searched game survives a share link', async () => {
-  const game = { kind: 'game', id: 'w:77', title: 'Silksong', sub: '2025', img: 'u:en/a/a6/Cover.png', note: 'Hard' };
+  const game = { kind: 'game', id: 'w:77', title: 'Silksong', sub: '2025', img: 'u:en/a/a6/Cover.png', bg: '', note: 'Hard' };
   const decoded = sanitizeList(await decodeList(await encodeList({ ...sample, items: [game] }), LINK_VERSION));
   assert.deepEqual(decoded.items, [game]);
 });
 
+test('stills survive a share link, and a key for another kind is dropped', async () => {
+  const item = (kind, id, bg) => ({ kind, id, title: 'T', sub: '', img: '', bg, note: '' });
+  const items = [item('movie', '1', 'tt15239678'), item('show', '2', 'z:384/960581'), item('game', 'w:3', 's:1145350')];
+  const open = async (list) => sanitizeList(await decodeList(await encodeList({ ...sample, items: list }), LINK_VERSION)).items;
+  assert.deepEqual(await open(items), items);
+  const wrong = [item('movie', '1', '../x'), item('show', '2', 'tt15239678'), item('book', '/works/OL1W', 's:1')];
+  assert.deepEqual((await open(wrong)).map((i) => i.bg), ['', '', '']);
+});
+
 test('TVmaze and pasted image keys survive a share link', async () => {
   const items = [
-    { kind: 'show', id: '456', title: 'Show', sub: '', img: 'z:629/1574642', note: '' },
-    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: '', img: 'h:example.com/a.png?w=1', note: '' },
+    { kind: 'show', id: '456', title: 'Show', sub: '', img: 'z:629/1574642', bg: '', note: '' },
+    { kind: 'song', id: 'track:4uLU6hMCjMI75M1A2tKUQC', title: 'Song', sub: '', img: 'h:example.com/a.png?w=1', bg: '', note: '' },
   ];
   const decoded = sanitizeList(await decodeList(await encodeList({ ...sample, items }), LINK_VERSION));
   assert.deepEqual(decoded.items, items);

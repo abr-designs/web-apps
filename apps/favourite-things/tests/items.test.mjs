@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeList, linkFor, imagesFor, customImageKey, compactImage, moveWithinKind, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
+import { sanitizeList, backdropsFor, linkFor, imagesFor, customImageKey, compactImage, moveWithinKind, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
 
 /** The first image URL tried for an item. @created Claude (claude-opus-5-6) — 2026-12-22 */
 const imageFor = (item) => imagesFor(item)[0] ?? '';
@@ -173,4 +173,15 @@ test('moving an item keeps other categories in place and stops at the ends', () 
   assert.equal(moved(3, -2), 'CxAB');
   assert.equal(moved(3, 5), 'AxBC');
   assert.equal(moved(1, -1), 'AxBC');
+});
+
+test('a still goes before the cover behind an item', () => {
+  const steam = 'https://shared.akamai.steamstatic.com/store_item_assets/steam/apps';
+  const cover = 'https://upload.wikimedia.org/wikipedia/en/a/a6/C.png';
+  const img = 'u:en/a/a6/C.png';
+  assert.deepEqual(backdropsFor({ kind: 'movie', id: '1', img, bg: 'tt15239678' }), ['https://images.metahub.space/background/small/tt15239678/img', cover]);
+  assert.deepEqual(backdropsFor({ kind: 'show', id: '1', img, bg: 'z:384/960581' }), ['https://static.tvmaze.com/uploads/images/original_untouched/384/960581.jpg', cover]);
+  assert.deepEqual(backdropsFor({ kind: 'game', id: 'w:1', img, bg: 's:620' }), [`${steam}/620/library_hero.jpg`, cover]);
+  assert.equal(backdropsFor({ kind: 'game', id: '620', img: '', bg: '' })[0], `${steam}/620/library_hero.jpg`);
+  assert.deepEqual(backdropsFor({ kind: 'game', id: 'w:1', img, bg: '' }), [cover]);
 });
