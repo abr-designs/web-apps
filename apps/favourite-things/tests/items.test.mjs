@@ -3,7 +3,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { sanitizeList, linkFor, imageFor, compactImage, headerTitle, shelvesFor, KINDS } from '../js/items.mjs';
+import { sanitizeList, linkFor, imageFor, compactImage, headerTitle, shelvesFor, spotlightItems, titleSize, KINDS } from '../js/items.mjs';
 
 test('drops items with unknown kind or bad id', () => {
   const l = sanitizeList({ v: 1, items: [{ kind: 'game', id: 'javascript:alert(1)' }, { kind: 'virus', id: '1' }, { kind: 'game', id: '620', title: 'Portal 2' }] });
@@ -103,4 +103,17 @@ test('searched games link to Backloggd and use a Wikipedia image', () => {
 test('bad searched game ids and images are dropped', () => {
   assert.deepEqual(sanitizeList({ v: 1, items: [{ kind: 'game', id: 'w:' }, { kind: 'game', id: 'w:1/../x' }, { kind: 'movie', id: 'w:1' }] }).items, []);
   assert.equal(sanitizeList({ v: 1, items: [{ kind: 'game', id: 'w:1', img: 'u:../../x' }] }).items[0].img, '');
+});
+
+test('spotlight takes the first item of each category in shelf order', () => {
+  const items = [{ kind: 'game', id: '1' }, { kind: 'game', id: '2' }, { kind: 'song', id: 'track:a' }];
+  assert.deepEqual(spotlightItems({ items }).map((s) => [s.label, s.item.id]), [['Songs', 'track:a'], ['Games', '1']]);
+  assert.deepEqual(spotlightItems({ items: [] }), []);
+});
+
+test('title size follows length', () => {
+  assert.equal(titleSize('x'.repeat(30)), 'short');
+  assert.equal(titleSize('x'.repeat(31)), 'medium');
+  assert.equal(titleSize('x'.repeat(60)), 'medium');
+  assert.equal(titleSize('x'.repeat(61)), 'long');
 });

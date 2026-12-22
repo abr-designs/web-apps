@@ -53,6 +53,8 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 **Game search (added on 2026-12-22 at the requester's ask).** Considered: (A) Wikipedia search, keyless, covers console and PC games and reuses the movie search, though a very small game may have no page or image; (B) RAWG, a dedicated games database, but its key would be public and it needs a backlink; (C) CheapShark, keyless but with no console exclusives. Picked A, keeping the Steam link paste as the fallback for games Wikipedia lacks. For the card link, a Backloggd search was picked over the Wikipedia article and a Steam search because it mirrors movies opening Letterboxd.
 
+**Shared page look (added on 2026-12-22).** Considered: (A) Spotlight, one large cross-fading banner per category, strongest for artwork but with less identity per category; (B) Chapters, a full screen per category, dramatic but with no real opening for the list title; (C) Countdown, a faded banner per item, too long to scroll for big lists; (D) Living shelf, the old shelves with a changing backdrop, the smallest change. Picked A for the top of the page and B for the categories, which covers the gap in each.
+
 **App structure.** Considered: (A) one `index.html` with two modes, chosen by the URL fragment; (B) separate `index.html` editor and `view.html` viewer. Picked A: fewest files, shortest link, card rendering shared in one place, and "Create your own" is the same URL with the fragment removed. A third idea, a bundled compression library, was dropped because the built-in `CompressionStream` works in all current browsers and compresses better.
 
 ## Decided
@@ -61,7 +63,17 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 - **Palette.** P3 Evergreen. Light: background `#F3F6F2`, surface `#FFFFFF`, text `#1E2B24`, muted `#66756C`, accent `#2E7D5B`, accent 2 `#B08A12`. Dark: background `#111A15`, surface `#1A261F`, text `#E7EFE9`, muted `#93A399`, accent `#5CC092`, accent 2 `#E2BE4A`.
 - **Typeface.** Outfit (Google Fonts, weights 400, 600, 700) for all text, chosen after the build to replace a Georgia serif heading that read as too close to Claude's own look.
-- **Layout.** A, category shelves. The top bar holds the theme toggle on the left and "Create your own" on the right. Below it sits a centred hero with the title and an optional intro. Then comes one labelled row of cards per category, hiding empty categories, with the logo fixed bottom-right. The editor uses the same shelves, with editing controls on each card.
+- **Layout.** The editor uses category shelves: a top bar, a centred hero with the title and header fields, then one labelled row of editable cards per category. The shared page used the same shelves at first and now uses the layout under "Shared page". The logo stays fixed bottom-right on both.
+
+**Shared page (redesigned on 2026-12-22 at the requester's ask).** The first version was too plain. The requester asked for bigger titles, faded banners, and cross-fades or slides, and picked a mix of two mockups: Spotlight for the top of the page and Chapters for the categories.
+
+- **Spotlight opening.** It fills the first screen. The list title is the giant text and stays put, with the intro below it. Behind it a faded banner cross-fades through one favourite per category, using the first item in each. The sharp cover, category and item name change with the banner.
+- **Category chapters.** Each category with items gets a section at least one screen tall, with its name in giant type over a faded banner and its cards below. The name and cards slide up the first time the section scrolls into view. The banner cross-fades through that category's artwork. Hovering or focusing a card shows that card's artwork and holds it there.
+- **Cards.** They keep their artwork, link, note and rank badge. A category with more cards than fit scrolls sideways.
+- **Scrolling.** It settles gently onto each section without trapping the visitor. A section grows past one screen when its notes are long, so no text is cut off.
+- **Banners.** The artwork is enlarged and blurred, because many source images are small. An item with no artwork, or whose image fails, leaves the plain background.
+- **Motion control.** A "Pause motion" button in the top bar stops the cross-fades. Visitors with reduced motion set start paused, with no slides or fades.
+- **Scope.** Preview shows the new page because it opens the share link. The editor, drafts, share link format and message pages (bad link, old browser) stay as they are.
 
 **Header.** It has a name field, a year field (defaulting to the current year), and an optional one-line intro. The title defaults to "{Name}'s Favourites of {Year}", and a title override field, when filled in, replaces that text completely.
 

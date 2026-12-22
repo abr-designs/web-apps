@@ -153,3 +153,14 @@ export function shelvesFor(list) {
     .map((kind) => ({ kind, label: KIND_LABELS[kind], items: list.items.filter((i) => i.kind === kind) }))
     .filter((shelf) => shelf.items.length > 0);
 }
+
+/** Picks the first item of each shelf, with the shelf's label, for the top of the shared page. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function spotlightItems(list) {
+  return shelvesFor(list).map(({ label, items }) => ({ label, item: items[0] }));
+}
+
+/** Sorts a heading into a type size by its length. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function titleSize(title) {
+  if (title.length <= 30) return 'short';
+  return title.length <= 60 ? 'medium' : 'long';
+}
