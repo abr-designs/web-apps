@@ -45,3 +45,9 @@ export function renderViewerError(root, actions) {
   renderMessage(root, actions, 'This link looks incomplete',
     'It may have been cut off when it was shared. Ask for the link again, or make your own list.');
 }
+
+/** Shown when an out-of-date copy of the app opens a link from a newer one. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function renderNewerLinkError(root, actions) {
+  renderMessage(root, actions, 'This link needs a newer version of the page',
+    'It was made with a newer version of Favourite Things. Refresh the page and it should open.');
+}

@@ -4,7 +4,7 @@
 // The editor: header fields, a shelf per category with editable cards, autosave,
 // and the Share and Preview actions.
 
-import { encodeList } from './codec.mjs';
+import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
 import { el, renderArt, renderRank } from './cards.mjs';
@@ -83,7 +83,7 @@ export function renderEditor(root, actions) {
     }
   };
 
-  const shareUrl = async () => `${location.origin}${location.pathname}#d=${await encodeList(list)}`;
+  const shareUrl = async () => `${location.origin}${location.pathname}${await shareHash(list)}`;
 
   const share = el('button', 'button button-primary', 'Share');
   share.type = 'button';

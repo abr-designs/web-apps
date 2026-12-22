@@ -11,8 +11,12 @@ function memoryStorage(initial = {}) {
   return { data, getItem: (k) => (k in data ? data[k] : null), setItem: (k, v) => { data[k] = String(v); } };
 }
 
-test('modeFor picks view only for #d= with a payload', () => {
-  assert.deepEqual(modeFor('#d=abc'), { mode: 'view', payload: 'abc' });
+test('modeFor picks view for #v<N>= and the original #d= links, with a payload', () => {
+  assert.deepEqual(modeFor('#v1=abc'), { mode: 'view', version: 1, payload: 'abc' });
+  assert.deepEqual(modeFor('#v12=abc'), { mode: 'view', version: 12, payload: 'abc' });
+  assert.deepEqual(modeFor('#d=abc'), { mode: 'view', version: 1, payload: 'abc' });
+  assert.deepEqual(modeFor('#v1='), { mode: 'edit' });
+  assert.deepEqual(modeFor('#v=abc'), { mode: 'edit' });
   assert.deepEqual(modeFor('#d='), { mode: 'edit' });
   assert.deepEqual(modeFor(''), { mode: 'edit' });
   assert.deepEqual(modeFor('#other'), { mode: 'edit' });

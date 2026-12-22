@@ -3,11 +3,11 @@
 
 // Boots the page in viewer or editor mode from the URL fragment.
 
-import { decodeList } from './codec.mjs';
+import { decodeList, NewerVersionError } from './codec.mjs';
 import { sanitizeList } from './items.mjs';
 import { modeFor } from './draft.mjs';
 import { initTheme } from './theme.mjs';
-import { renderViewer, renderViewerError, renderMessage } from './viewer.mjs';
+import { renderViewer, renderViewerError, renderNewerLinkError, renderMessage } from './viewer.mjs';
 
 const root = document.getElementById('app');
 const actions = document.getElementById('actions');
@@ -22,9 +22,10 @@ async function boot() {
   document.body.dataset.mode = route.mode;
   if (route.mode === 'view') {
     try {
-      renderViewer(root, actions, sanitizeList(await decodeList(route.payload)));
-    } catch {
-      renderViewerError(root, actions);
+      renderViewer(root, actions, sanitizeList(await decodeList(route.payload, route.version)));
+    } catch (error) {
+      if (error instanceof NewerVersionError) renderNewerLinkError(root, actions);
+      else renderViewerError(root, actions);
     }
     window.scrollTo(0, 0);
     return;

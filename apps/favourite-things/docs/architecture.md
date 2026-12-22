@@ -1,0 +1,79 @@
+---
+created_by: Claude (claude-opus-5-6)
+date: 2026-12-22
+---
+
+# Architecture
+
+One page (`index.html`), plain ES modules, no build step and no server. Paths are relative to `apps/favourite-things/`; run commands from the repo root.
+
+## Modes
+
+`boot()` in `js/main.mjs` runs on load and on every `hashchange`. `modeFor()` in `js/draft.mjs` picks the mode from the URL fragment.
+
+| URL | Mode | What happens |
+|---|---|---|
+| No share fragment | Editor | `renderEditor()` loads the draft and saves it on every change |
+| `#v<N>=<payload>` or the older `#d=<payload>` | Viewer | `decodeList()`, then `sanitizeList()`, then `renderViewer()` |
+
+The viewer never reads or writes the visitor's own draft. The editor module is only downloaded in editor mode. A browser without `CompressionStream` gets a message page in both modes.
+
+## File map
+
+| File | Owns |
+|---|---|
+| `js/main.mjs` | Startup, mode switch, choice of error page |
+| `js/codec.mjs` | Share link format and versions (`docs/share-links.md`) |
+| `js/items.mjs` | Categories, cleaning of untrusted lists, item links and images, page heading, shelf grouping |
+| `js/draft.mjs` | Saved draft, `modeFor()` |
+| `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
+| `js/addDialog.mjs` | Add dialog: paste a link or search |
+| `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
+| `js/viewer.mjs` | Shared page and its message pages |
+| `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card |
+| `js/theme.mjs` | Light and dark toggle |
+| `css/style.css` | All styles and colour tokens |
+
+## List shape
+
+The draft, the editor and the viewer all use this object. `sanitizeList()` defines it.
+
+```js
+{ v: 1, name, year, title, intro, ranked, items: [{ kind, id, title, sub, img, note }] }
+```
+
+- `title` replaces the default heading, "{Name}'s Favourites of {Year}", when filled in (`headerTitle()`).
+- `items` is one flat array. Shelves filter it by `kind`, so order within a category is order in the array.
+- `ranked` shows #1, #2, #3 per category, taken from that order.
+- `img` is a compact key. `imageFor()` turns it into a URL.
+- Text length limits are in `LIMITS` in `js/items.mjs`. The editor repeats them as `max` values in `js/editor.mjs`, so change both.
+
+## Untrusted input
+
+A share link can be written by anyone. Three rules keep it safe:
+
+- Everything decoded passes through `sanitizeList()`, which drops items whose kind or ID is invalid and clears invalid image keys.
+- Links and image URLs are rebuilt from the kind, ID and image key. A URL from the payload is never used directly.
+- Item text reaches the page through `textContent` (`el()`), never `innerHTML`.
+
+## Browser storage
+
+| `localStorage` key | Holds |
+|---|---|
+| `favourite-things:draft` | The list as JSON, cleaned by `sanitizeList()` on load |
+| `favourite-things:theme` | `light` or `dark`; absent means follow the system |
+
+## Theme and CSS
+
+- Colours are tokens at the top of `css/style.css`. Light tokens are in `:root`. Dark tokens appear **twice**: in `:root[data-theme="dark"]` and in the `prefers-color-scheme: dark` block. Edit both.
+- An inline script in `index.html` applies the saved theme before first paint. It repeats the storage key from `js/theme.mjs`.
+- The font is Outfit, set by the Google Fonts link in `index.html` and the `--font` token.
+
+## Run and test
+
+```bash
+node --test apps/favourite-things/tests/*.test.mjs
+npx --yes http-server apps/favourite-things -p 8137 -c-1
+```
+
+CI does not run this app's tests, so run them before pushing. The page needs a server because browsers block ES modules on `file://`. The site build leaves out `docs/` and `tests/` by exact name, so keep both lowercase.

@@ -2,7 +2,12 @@
 // Date: 2026-12-21
 
 // Turns a list into a compact, URL-safe share payload and back.
-// Wire format: JSON with short keys, deflate-raw compressed, base64url encoded.
+// Links are "#v<N>=<payload>"; each version N has its own decoder, kept forever.
+// Version 1: JSON with short keys, deflate-raw compressed, base64url encoded.
+// To change the format, follow docs/share-links.md.
+
+/** The version new links are written in. */
+export const LINK_VERSION = 1;
 
 const LIST_KEYS = { v: 'v', name: 'n', year: 'y', title: 't', intro: 'i' };
 const ITEM_KEYS = { kind: 'k', id: 'd', title: 'ti', sub: 's', img: 'im', note: 'no' };
@@ -16,6 +21,14 @@ export class CodecError extends Error {
   constructor(message = 'Invalid share payload') {
     super(message);
     this.name = 'CodecError';
+  }
+}
+
+/** The link was made by a newer version of the app than this one. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export class NewerVersionError extends CodecError {
+  constructor() {
+    super('Share link is from a newer version');
+    this.name = 'NewerVersionError';
   }
 }
 
@@ -81,7 +94,7 @@ async function inflateCapped(bytes) {
   return out;
 }
 
-/** Encodes a list into a base64url share payload. @created Claude (claude-opus-5-5) — 2026-12-21 */
+/** Encodes a list into a share payload in the LINK_VERSION format. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export async function encodeList(list) {
   const wire = toWire(list, LIST_KEYS);
   if (list.ranked === true) wire.r = 1;
@@ -90,8 +103,13 @@ export async function encodeList(list) {
   return bytesToBase64Url(await pipeBytes(json, new CompressionStream('deflate-raw')));
 }
 
-/** Decodes a share payload into a raw (unsanitised) list; throws CodecError on any bad input. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export async function decodeList(payload) {
+/** Builds the URL fragment for a share link. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export async function shareHash(list) {
+  return `#v${LINK_VERSION}=${await encodeList(list)}`;
+}
+
+/** Decodes a version 1 payload. @created Claude (claude-opus-5-5) — 2026-12-21 */
+async function decodeV1(payload) {
   let wire;
   try {
     const bytes = await inflateCapped(base64UrlToBytes(payload));
@@ -108,4 +126,15 @@ export async function decodeList(payload) {
     .filter((w) => w && typeof w === 'object')
     .map((w) => ({ ...fromWire(w, ITEM_KEYS), kind: CODE_KINDS[w.k] || '' }));
   return list;
+}
+
+// One decoder per released version, each returning the current list shape.
+const DECODERS = { 1: decodeV1 };
+
+/** Decodes a share payload into a raw (unsanitised) list; throws NewerVersionError for a version this app doesn't know yet, CodecError on any other bad input. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export async function decodeList(payload, version) {
+  if (version > LINK_VERSION) throw new NewerVersionError();
+  const decode = DECODERS[version];
+  if (!decode) throw new CodecError();
+  return decode(payload);
 }

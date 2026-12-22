@@ -33,8 +33,8 @@ export function saveDraft(list, storage = globalThis.localStorage) {
   }
 }
 
-/** Picks the read-only view for "#d=<payload>", else the editor. @created Claude (claude-opus-5-5) — 2026-12-21 */
+/** Picks the read-only view for "#v<N>=<payload>", else the editor. Links made before versions were added use "#d=" and are version 1. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function modeFor(hash) {
-  const match = String(hash).match(/^#d=(.+)$/);
-  return match ? { mode: 'view', payload: match[1] } : { mode: 'edit' };
+  const match = String(hash).match(/^#(?:d|v(\d+))=(.+)$/);
+  return match ? { mode: 'view', version: Number(match[1] ?? 1), payload: match[2] } : { mode: 'edit' };
 }

@@ -1,0 +1,70 @@
+---
+created_by: Claude (claude-opus-5-6)
+date: 2026-12-22
+---
+
+# Share links
+
+A share link holds the whole list in the URL fragment, which browsers never send to the server. Links people have already sent can't be updated, so every released version must keep opening.
+
+## Format
+
+```
+https://<site>/favourite-things/#v1=<payload>
+                                 ^^ version
+```
+
+The version sits outside the payload, so a new version can change everything after the `=`, compression included.
+
+| Version | Fragment | Payload |
+|---|---|---|
+| 1 | `#v1=`, or `#d=` on links made before versions were added | JSON with short keys, deflate-raw, base64url |
+
+### Version 1 keys
+
+| Level | Keys |
+|---|---|
+| List | `v` always 1, `n` name, `y` year, `t` title, `i` intro, `r` 1 when ranked, `it` items |
+| Item | `k` kind, `d` id, `ti` title, `s` sub, `im` img, `no` note |
+| Kind codes | `s` song, `m` movie, `t` show, `g` game, `b` book |
+
+Empty strings and an off `ranked` are left out.
+
+## How it works
+
+- **Write:** `shareHash()` builds the fragment, always in the version set by `LINK_VERSION`.
+- **Read:** `modeFor()` splits the version from the payload, and `decodeList(payload, version)` picks that version's decoder from `DECODERS`.
+- Every decoder returns the current list shape (`docs/architecture.md`), so the rest of the app never sees a version.
+
+| Problem | Error | Page shown |
+|---|---|---|
+| Version above `LINK_VERSION` (an out-of-date cached page) | `NewerVersionError` | "This link needs a newer version of the page" |
+| Cut off, corrupt or too large | `CodecError` | "This link looks incomplete" |
+
+Limits: decoding stops at 256 KB of expanded data and keeps 200 items. The editor warns when a link passes 4,000 characters.
+
+## Does my change need a new version?
+
+| Change | New version? |
+|---|---|
+| Add an optional key whose absence means the old behaviour (as `r` did) | No |
+| Add a category with an unused kind code | No. An out-of-date page leaves those items out until it is refreshed |
+| Rename, remove or reuse a key or kind code, or change what a value means | Yes |
+| Change the compression, encoding or JSON structure | Yes |
+
+**Rules in `js/items.mjs` affect old links and saved drafts.** Tightening `VALID_ID` or `VALID_IMG`, lowering a limit or removing a kind makes both lose items, images or text under any version. Only loosen them, or convert old values both in the old version's decoder and in `loadDraft()`, because drafts pass through no decoder.
+
+## Add a version
+
+Example: version 2, in `js/codec.mjs` unless noted.
+
+1. Keep every version 1 link decoding to the same content. Give version 2 its own copies of any constant or helper whose meaning differs. Adding an unused kind code is safe.
+2. Write `decodeV2()`, returning the current list shape. Keep the size and item limits.
+3. Change `encodeList()` to write the new format. The old encoder can go.
+4. Add `2: decodeV2` to `DECODERS` and set `LINK_VERSION` to 2.
+5. If the list shape changed, add each new field to `sanitizeList()` or `sanitizeItem()` in `js/items.mjs`, which drop any key they don't list, and give it a default there. That covers older links and saved drafts. Add it to `emptyList()` in `js/draft.mjs` too.
+6. In `tests/codec.test.mjs`, add a version 2 link to `FROZEN_LINKS`. The test fails until every version has one. Never edit or regenerate an existing entry; if a new version can hold something older ones can't, give it its own expected list.
+7. Tests that inspect the version 1 wire format through `encodeList()` need updating for the new format.
+8. Add a row to the table under Format.
+
+The `v` inside the list object and the version 1 payload is separate from `LINK_VERSION`. `decodeV1()` requires it to be 1, so leave it at 1.

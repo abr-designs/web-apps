@@ -1,0 +1,42 @@
+---
+created_by: Claude (claude-opus-5-6)
+date: 2026-12-22
+---
+
+# Items and providers
+
+## Categories
+
+| Kind | Added by | Source | `id` | `img` key | Card opens |
+|---|---|---|---|---|---|
+| `song` | Paste a Spotify track, album or playlist link | Spotify oEmbed | `track:<id>`, `album:<id>` or `playlist:<id>` | `i:` or `m:` plus image ID | Spotify |
+| `movie` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | Letterboxd search for the title |
+| `show` | Search | Wikipedia | Page ID | `u:` or `t:` plus Wikimedia path | IMDb search for the title and year |
+| `game` | Paste a Steam store link | The link itself, no request | Steam app ID | Empty, image is built from the ID | Steam store |
+| `book` | Search | Open Library | `/works/OL<n>W` | Cover ID | Open Library |
+
+Image prefixes keep links short: each stands for a known host. `compactImage()` creates the key and `imageFor()` expands it, so change them together. A missing or failed image shows a tile with the title's first letter.
+
+Titles and subtitles stay editable after lookup. Movie and show cards open a search built from the title, so editing the title changes where the card goes.
+
+## Provider rules
+
+- Sources must be free of API keys and callable from the browser (CORS). The app has no server. Steam's store API and Letterboxd block browser requests, which is why games read the pasted link and movies open a Letterboxd search.
+- A lookup returns items from `makeItem()`. It throws `LookupError` with `unsupported-link`, `not-found` or `network`; `errorText()` in `js/addDialog.mjs` turns the code into a message.
+- Lookups take `fetchImpl` as a parameter so tests run without the network.
+- Requests time out after 10 seconds. Searches show at most 8 results.
+
+**Movies and shows** go through `screenProvider` in `js/providers.mjs`. Wikipedia results are filtered by their description (`KEEP`), so a missing title usually means its description doesn't match. TMDB is the agreed backup: replace `screenProvider`, and note that its IDs and images need new rules in `js/items.mjs` while the Wikipedia ones keep working for old links.
+
+## Add a category
+
+1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imageFor()`, `compactImage()`.
+2. `js/codec.mjs`: an unused letter in `KIND_CODES`. Read `docs/share-links.md` first.
+3. `js/providers.mjs`: the lookup or search.
+4. `js/addDialog.mjs`: `SINGULAR`, plus an entry in `PASTE` or `SEARCH`.
+5. `js/editor.mjs`: `SINGULAR` and `SUB_PLACEHOLDER`.
+6. `css/style.css`: the artwork shape, if the default doesn't suit (`.art-<kind>`, `.card-<kind>`).
+7. `tests/`: ID and image rules, link, provider mapping and a codec round trip.
+8. The table above, the kind codes in `docs/share-links.md`, and `description` in `app.json`.
+
+Removing or renaming a kind drops those items from links already shared.

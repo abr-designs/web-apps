@@ -74,7 +74,7 @@ The person never uploads an image or types metadata by hand. They paste a link o
 
 Songs and games are paste-only because Spotify and Steam search need a login or a server.
 
-**Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#d=...`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
+**Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#v1=...`, where the number is the format version (changed on 2026-12-22 from `#d=...`, which still opens as version 1). Every released version keeps its own decoder; see `apps/favourite-things/docs/share-links.md`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
 
 **Ranked order (added during the build at the requester's ask).** An optional "Show as ranked" switch in the editor puts #1, #2, #3 badges on each category's cards, numbered per category in the card order set with the move buttons. The setting travels in the share link (wire key `r: 1`, omitted when off) and defaults to off.
 
@@ -82,7 +82,7 @@ Songs and games are paste-only because Spotify and Steam search need a login or 
 
 **Untrusted links.** A shared link is input from anyone. On decode, every viewer link is rebuilt from the item's kind and ID (Spotify URL, Wikipedia page ID, Steam app ID, Open Library key) and every image URL is accepted only from that kind's known image host; anything else is dropped. Names, titles, and notes are rendered as text, never as HTML.
 
-**Modes.** `index.html` with `#d=` renders the read-only viewer, and without it the editor. Opening a shared link never reads or writes the visitor's own saved draft.
+**Modes.** `index.html` with a share fragment renders the read-only viewer, and without it the editor. Opening a shared link never reads or writes the visitor's own saved draft.
 
 ## Builder check calls (designer's calls, open to correction)
 
