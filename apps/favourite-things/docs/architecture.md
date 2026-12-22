@@ -14,7 +14,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | URL | Mode | What happens |
 |---|---|---|
 | No share fragment | Editor | `renderEditor()` loads the draft and saves it on every change |
-| `#v<N>=<payload>` or the older `#d=<payload>` | Viewer | `decodeList()`, then `sanitizeList()`, then `renderViewer()` |
+| `#v<N>=<payload>` or the older `#d=<payload>` | Viewer | `decodeList()`, then `sanitizeList()`, then `renderViewer()`, or the bad link page when no valid items are left |
 
 `boot()` starts by calling `resetViewer()`, which stops the timers and observers of the shared page it replaces. The viewer never reads or writes the visitor's own draft. The editor module is only downloaded in editor mode. A browser without `CompressionStream` gets a message page in both modes.
 

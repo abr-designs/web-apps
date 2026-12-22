@@ -93,11 +93,12 @@ function startMotion(sections) {
       state.onScreen = entry.isIntersecting;
       if (state.onScreen && !state.node.classList.contains('is-in')) {
         state.node.classList.add('is-in');
-        state.rotator.goTo(0);
+        // Tabbing backwards can focus a card before its section has appeared.
+        if (!state.hovered && !state.focused) state.rotator.goTo(0);
       }
       sync(state);
     }
-  }, { rootMargin: '0px 0px -20% 0px' });
+  }, { rootMargin: '-1px 0px -20% 0px' });
 
   for (const state of states) {
     observer.observe(state.node);

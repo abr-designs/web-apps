@@ -23,7 +23,9 @@ async function boot() {
   document.body.dataset.mode = route.mode;
   if (route.mode === 'view') {
     try {
-      renderViewer(root, actions, sanitizeList(await decodeList(route.payload, route.version)));
+      const list = sanitizeList(await decodeList(route.payload, route.version));
+      if (list.items.length === 0) renderViewerError(root, actions);
+      else renderViewer(root, actions, list);
     } catch (error) {
       if (error instanceof NewerVersionError) renderNewerLinkError(root, actions);
       else renderViewerError(root, actions);

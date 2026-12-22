@@ -117,3 +117,10 @@ test('title size follows length', () => {
   assert.equal(titleSize('x'.repeat(60)), 'medium');
   assert.equal(titleSize('x'.repeat(61)), 'long');
 });
+
+test('a title cut off in the middle of an emoji still gives a working link', () => {
+  const item = sanitizeList({ v: 1, items: [{ kind: 'movie', id: '5', title: 'a'.repeat(119) + '\u{1F600}' }] }).items[0];
+  assert.equal(item.title, 'a'.repeat(119));
+  assert.ok(linkFor(item).startsWith('https://letterboxd.com/'));
+  assert.equal(sanitizeList({ v: 1, name: 'Sam \u{1F600}' }).name, 'Sam \u{1F600}');
+});

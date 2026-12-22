@@ -30,7 +30,8 @@ const VALID_IMG = {
 
 /** Trims and caps a value, returning "" for non-strings. @created Claude (claude-opus-5-5) — 2026-12-21 */
 function cleanText(value, max) {
-  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+  // The cut can split an emoji; the leftover half would make encodeURIComponent() throw.
+  return typeof value === 'string' ? value.trim().slice(0, max).replace(/\p{Surrogate}/gu, '') : '';
 }
 
 /** Cleans one raw item, or returns null when its kind or ID is not valid. @created Claude (claude-opus-5-5) — 2026-12-21 */
