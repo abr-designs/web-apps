@@ -241,37 +241,39 @@ export function renderEditor(root, actions) {
     });
     const noteField = textField('Note', { value: item.note, max: 500, placeholder: 'Add a note (optional)', multiline: true, onInput: (v) => { item.note = v.trim(); save(); } });
     const tools = el('div', 'card-tools');
-    const button = (text, label, onClick, disabled = false) => {
-      const b = el('button', 'icon-button small', text);
-      b.type = 'button';
-      b.setAttribute('aria-label', label);
-      b.disabled = disabled;
-      b.addEventListener('click', onClick);
-      return b;
-    };
-    const removeButton = button('✕', '', () => remove(item));
-    /** Puts the title on the button labels, and on the title cover when there is no image. @created Claude (claude-opus-5-6) — 2026-12-22 */
-    const showTitle = () => {
-      const name = item.title || SINGULAR[item.kind];
-      changeImage.setAttribute('aria-label', `Change image for ${name}`);
-      removeButton.setAttribute('aria-label', `Remove ${name}`);
-      artOf.get(item).querySelector('.title-cover')?.replaceWith(titleCover(item));
-    };
-    showTitle();
-    tools.append(
-      button('←', 'Move earlier', () => move(item, -1), position === 0),
-      button('→', 'Move later', () => move(item, 1), position === count - 1),
-      removeButton,
-    );
-    body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
-    card.append(body);
+    const removeButton = el('button', 'icon-button small', '✕');
+    removeButton.type = 'button';
+    removeButton.addEventListener('click', () => remove(item));
+    tools.append(removeButton);
+    let grip = null;
     if (count > 1) {
-      const grip = el('span', 'drag-grip');
+      grip = el('span', 'drag-grip');
       grip.title = 'Drag to reorder';
+      grip.tabIndex = 0;
+      grip.setAttribute('role', 'button');
+      grip.addEventListener('keydown', (event) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
+        if (!step) return;
+        event.preventDefault();
+        move(item, step);
+        // Moving redraws the card, so the focus has to follow it.
+        artOf.get(item).closest('.card-edit').querySelector('.drag-grip').focus();
+      });
       tools.prepend(grip);
       card.classList.add('is-sortable');
       enableDrag(card, (steps) => move(item, steps));
     }
+    /** Puts the title on the control labels, and on the title cover when there is no image. @created Claude (claude-opus-5-6) — 2026-12-22 */
+    const showTitle = () => {
+      const name = item.title || SINGULAR[item.kind];
+      changeImage.setAttribute('aria-label', `Change image for ${name}`);
+      removeButton.setAttribute('aria-label', `Remove ${name}`);
+      grip?.setAttribute('aria-label', `Reorder ${name}, ${position + 1} of ${count}. Use the left and right arrow keys.`);
+      artOf.get(item).querySelector('.title-cover')?.replaceWith(titleCover(item));
+    };
+    showTitle();
+    body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
+    card.append(body);
     return card;
   };
 

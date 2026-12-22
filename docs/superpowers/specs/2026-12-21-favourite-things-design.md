@@ -96,7 +96,7 @@ Songs are paste-only because Spotify search needs a login.
 
 **Share link.** List JSON, deflate-raw compressed with `CompressionStream`, base64url encoded, placed in the fragment as `#v1=...`, where the number is the format version (changed on 2026-12-22 from `#d=...`, which still opens as version 1). Every released version keeps its own decoder; see `apps/favourite-things/docs/share-links.md`. The fragment never reaches a server. The payload includes each item's resolved title, subtitle, and image, so the shared page renders without any network lookups. A soft warning shows when the link passes about 4,000 characters; there is no hard cap.
 
-**Ranked order (added during the build at the requester's ask).** An optional "Show as ranked" switch in the editor puts #1, #2, #3 badges on each category's cards, numbered per category in the card order set by dragging or with the move buttons. The setting travels in the share link (wire key `r: 1`, omitted when off) and defaults to off.
+**Ranked order (added during the build at the requester's ask).** An optional "Show as ranked" switch in the editor puts #1, #2, #3 badges on each category's cards, numbered per category in the card order set by dragging. The setting travels in the share link (wire key `r: 1`, omitted when off) and defaults to off.
 
 **Empty categories.** The shared view renders a shelf only for a category with at least one item; a category with none leaves no heading, placeholder, or gap. The editor shows every category so each has its add button. If the list has no items at all, the Share action explains that there is nothing to share yet.
 
@@ -139,7 +139,7 @@ Songs are paste-only because Spotify search needs a login.
 
 - File split inside `apps/favourite-things/` (for example `js/codec.js`, `js/providers/*.js`, `js/editor.js`, `js/viewer.js`), following the folder shape of existing apps such as `apps/snackable/`.
 - Compact payload keys and a version field, so later formats can still read old links.
-- Editor interactions: the add dialog, reordering within a shelf (drag and drop, plus move buttons for the keyboard), removing items, the Share action (copy link) and a Preview action.
+- Editor interactions: the add dialog, reordering within a shelf (drag and drop, plus the left and right arrow keys on the drag icon), removing items, the Share action (copy link) and a Preview action.
 - Debounce and result count for search, and loading or error states when a source fails.
 - Theme toggle default (follow the system setting) and where the choice is remembered.
 - Tests for the codec and link parsers under the app's `tests/` folder, which is not published.

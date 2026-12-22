@@ -21,7 +21,7 @@ function start(options = {}) {
   document.body.append(root);
   const actions = document.createElement('div');
   renderEditor(root, actions);
-  const labelled = (text) => root.querySelectorAll('button').find((b) => (b.getAttribute('aria-label') ?? '').startsWith(text));
+  const labelled = (text) => [...root.querySelectorAll('button'), ...root.querySelectorAll('.drag-grip')].find((b) => (b.getAttribute('aria-label') ?? '').startsWith(text));
   return { ...dom, root, actions, labelled };
 }
 
@@ -155,4 +155,19 @@ test('rows keep their scroll position when cards are redrawn', () => {
   root.querySelectorAll('.shelf-row')[2].scrollLeft = 300;
   labelled('Remove A').click();
   assert.equal(root.querySelectorAll('.shelf-row')[2].scrollLeft, 300);
+});
+
+test('the arrow keys on the drag icon move a card and keep the focus on it', () => {
+  const page = start({ draft: draft(...shows) });
+  const { root, labelled } = page;
+  assert.equal(labelled('Move'), undefined);
+  labelled('Reorder A, 1 of 3').fire('keydown', { key: 'ArrowRight' });
+  assert.equal(order(page), 'BAC');
+  assert.equal(document.activeElement, labelled('Reorder A, 2 of 3'));
+  labelled('Reorder A, 2 of 3').fire('keydown', { key: 'ArrowLeft' });
+  assert.equal(order(page), 'ABC');
+  labelled('Reorder A, 1 of 3').fire('keydown', { key: 'ArrowLeft' });
+  assert.equal(order(page), 'ABC');
+  root.querySelector('.card-edit').querySelector('input').enter('Z');
+  assert.ok(labelled('Reorder Z, 1 of 3'));
 });

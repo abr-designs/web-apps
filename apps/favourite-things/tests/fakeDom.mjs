@@ -72,7 +72,7 @@ class FakeNode {
   getBoundingClientRect() { return BOX; }
   showModal() { this.open = true; }
   close() { this.open = false; }
-  focus() {}
+  focus() { document.activeElement = this; }
   select() {}
 }
 
