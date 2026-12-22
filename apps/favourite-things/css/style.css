@@ -293,3 +293,15 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 }
 .toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* Change image */
+.change-image { justify-content: center; font-size: 14px; padding: 6px 12px; }
+.image-choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+.image-choice { padding: 0; border: 2px solid var(--line); border-radius: 10px; overflow: hidden; background: none; cursor: pointer; }
+.image-choice:hover, .image-choice[aria-pressed="true"] { border-color: var(--accent); }
+.image-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.image-hint { margin: 0; }
+
+/* Credit */
+.credit { margin: 24px clamp(16px, 4vw, 40px) 0; font-size: 13px; color: var(--muted); }
+.credit a { color: inherit; }

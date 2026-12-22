@@ -28,6 +28,8 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/draft.mjs` | Saved draft, `modeFor()` |
 | `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
+| `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
+| `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
 | `js/viewer.mjs` | Shared page (Spotlight opening, one chapter per category), when its motion runs, and the message pages |
 | `js/rotator.mjs` | Steps through items on a timer, with no DOM code |

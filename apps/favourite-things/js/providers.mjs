@@ -44,7 +44,7 @@ export function parseSteamUrl(text) {
 }
 
 /** Fetches JSON, turning any failure into LookupError('network'). @created Claude (claude-opus-5-5) — 2026-12-21 */
-async function getJson(url, fetchImpl, timeoutMs = TIMEOUT_MS) {
+export async function getJson(url, fetchImpl, timeoutMs = TIMEOUT_MS) {
   let response;
   try {
     response = await fetchImpl(url, { signal: AbortSignal.timeout(timeoutMs) });

@@ -43,6 +43,19 @@ Titles and subtitles stay editable after lookup. Movie, show and searched game c
 
 **Movies and shows** go through `screenProvider` in `js/providers.mjs`. Wikipedia results are filtered by their description (`KEEP`), so a missing title usually means its description doesn't match. TMDB is the agreed backup: replace `screenProvider`, and note that its IDs and images need new rules in `js/items.mjs` while the Wikipedia ones keep working for old links.
 
+## Finding images
+
+`js/artwork.mjs` looks for images in two places:
+
+- `fillImage()` runs in the background after an item is added. Shows take a TVmaze poster even when Wikipedia has an image, because Wikipedia's are often wide title cards. Books without a cover take one from another edition. Steam games ask Wikipedia only when Steam has no art.
+- `findImages()` lists every match for the Change image dialog, with the item's original source included.
+
+A match needs the same title (`sameTitle()`), plus a year within one for shows, movies and games, or the same author for books. Lookups that fail are silent.
+
+TVmaze's licence asks for a credit. `renderCredit()` shows it in the editor, and on a shared page when a show uses a `z:` key.
+
+Sources ruled out: Apple Books (artwork allowed only beside a store badge), Google Books (shared keyless quota runs out) and CheapShark (refused the test request).
+
 ## Add a category
 
 1. `js/items.mjs`: `KINDS` (sets shelf order), `KIND_LABELS`, `VALID_ID`, `VALID_IMG`, `linkFor()`, `imagesFor()`, `compactImage()`.
@@ -50,8 +63,9 @@ Titles and subtitles stay editable after lookup. Movie, show and searched game c
 3. `js/providers.mjs`: the lookup or search.
 4. `js/addDialog.mjs`: `SINGULAR`, plus an entry in `PASTE` or `SEARCH`.
 5. `js/editor.mjs`: `SINGULAR` and `SUB_PLACEHOLDER`.
-6. `css/style.css`: the artwork shape, if 2:3 doesn't suit (`.art-<kind>`, and the ratio in `renderArt()`).
-7. `tests/`: ID and image rules, link, provider mapping and a codec round trip.
-8. The table above, the kind codes in `docs/share-links.md`, and `description` in `app.json`.
+6. `js/artwork.mjs`: a list in `SOURCES`, empty if none.
+7. `css/style.css`: the artwork shape, if 2:3 doesn't suit (`.art-<kind>`, and the ratio in `renderArt()`).
+8. `tests/`: ID and image rules, link, provider mapping and a codec round trip.
+9. The table above, the kind codes in `docs/share-links.md`, and `description` in `app.json`.
 
 Removing or renaming a kind drops those items from links already shared.

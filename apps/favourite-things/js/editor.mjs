@@ -7,8 +7,10 @@
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
-import { el, renderArt, renderRank } from './cards.mjs';
+import { el, renderArt, renderRank, renderCredit } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
+import { openImageDialog } from './imageDialog.mjs';
+import { fillImage } from './artwork.mjs';
 
 const LONG_LINK = 4000;
 const UNDO_MS = 5000;
@@ -144,6 +146,25 @@ export function renderEditor(root, actions) {
   hero.append(fields);
 
   const shelvesBox = el('div', 'shelves');
+  const artOf = new WeakMap();
+
+  /** Sets an item's image and redraws only its artwork, so typing in its card isn't interrupted. @created Claude (claude-opus-5-6) — 2026-12-22 */
+  const setImage = (item, img) => {
+    item.img = img;
+    save();
+    const old = artOf.get(item);
+    const art = renderArt(item);
+    art.append(...old.querySelectorAll('.rank'));
+    old.replaceWith(art);
+    artOf.set(item, art);
+  };
+
+  /** Looks for a better image in the background; a late answer never undoes a removal or a hand-picked image. @created Claude (claude-opus-5-6) — 2026-12-22 */
+  const autoFill = async (item) => {
+    const before = item.img;
+    const img = await fillImage(item);
+    if (img && item.img === before && list.items.includes(item)) setImage(item, img);
+  };
 
   const renderShelves = () => {
     shelvesBox.replaceChildren(...KINDS.map((kind) => {
@@ -161,6 +182,7 @@ export function renderEditor(root, actions) {
         list.items.push(item);
         save();
         renderShelves();
+        autoFill(item);
       });
       row.append(add);
       section.append(row);
@@ -197,6 +219,13 @@ export function renderEditor(root, actions) {
     const art = renderArt(item);
     if (list.ranked) art.append(renderRank(position + 1));
     card.append(art);
+    artOf.set(item, art);
+    const changeImage = el('button', 'button change-image', 'Change image');
+    changeImage.type = 'button';
+    changeImage.addEventListener('click', async () => {
+      const img = await openImageDialog(item);
+      if (img !== null) setImage(item, img);
+    });
     const body = el('div', 'card-body');
     const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); } });
     const subField = textField(SUB_PLACEHOLDER[item.kind].replace(' (optional)', ''), {
@@ -217,13 +246,13 @@ export function renderEditor(root, actions) {
       button('→', 'Move later', () => move(item, 1), position === count - 1),
       button('✕', `Remove ${item.title || SINGULAR[item.kind]}`, () => remove(item)),
     );
-    body.append(titleField.label, subField.label, noteField.label, tools);
+    body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
     card.append(body);
     return card;
   };
 
   heroTitle.textContent = headerTitle(list);
   renderShelves();
-  root.replaceChildren(hero, shelvesBox);
+  root.replaceChildren(hero, shelvesBox, renderCredit());
   document.title = 'Favourite Things';
 }

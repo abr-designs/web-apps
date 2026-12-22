@@ -114,3 +114,6 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   .spotlight { grid-template-columns: minmax(0, 1fr); align-content: center; padding-bottom: 128px; }
   .spotlight-picks { order: -1; width: 45vw; }
 }
+
+/* Sits in the space the last row leaves above the logo. */
+.chapter .credit { position: absolute; left: var(--gutter); bottom: 24px; margin: 0; }

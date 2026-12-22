@@ -4,7 +4,7 @@
 // The read-only landing page a shared link opens.
 
 import { shelvesFor, headerTitle, spotlightItems, titleSize, imagesFor } from './items.mjs';
-import { el, renderArt, renderCard } from './cards.mjs';
+import { el, renderArt, renderCard, renderCredit } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
 import { createRotator } from './rotator.mjs';
 
@@ -141,6 +141,8 @@ export function renderViewer(root, actions, list) {
   resetViewer();
   const chapters = shelvesFor(list).map((shelf) => buildChapter(shelf, list.ranked));
   const sections = [buildSpotlight(list), ...chapters];
+  // The credit goes inside the last section, so it doesn't add a strip below the page.
+  if (list.items.some((item) => item.kind === 'show' && item.img.startsWith('z:'))) sections.at(-1).node.append(renderCredit());
   root.replaceChildren(...sections.map((section) => section.node));
   const pause = startMotion(sections);
   actions.replaceChildren(...(pause ? [pause] : []), createOwnLink());

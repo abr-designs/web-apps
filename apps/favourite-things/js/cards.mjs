@@ -73,6 +73,17 @@ export function renderArt(item, { large = false } = {}) {
   return art;
 }
 
+/** Builds the credit TVmaze's licence asks for wherever its posters are used. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function renderCredit() {
+  const credit = el('p', 'credit', 'Show posters from ');
+  const link = el('a', '', 'TVmaze');
+  link.href = 'https://www.tvmaze.com/';
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  credit.append(link);
+  return credit;
+}
+
 /** Builds a "#n" rank badge. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderRank(rank) {
   const badge = el('span', 'rank', `#${rank}`);
