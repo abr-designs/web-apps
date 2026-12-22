@@ -50,29 +50,83 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 
 /* Opening */
 .spotlight {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: clamp(24px, 5vw, 80px);
-  padding: 88px var(--gutter);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 24px;
+  padding: 72px var(--gutter) 60px;
 }
 .spotlight-title {
   margin: 0;
   font-weight: 700;
-  font-size: clamp(44px, 10vw, 150px);
+  font-size: clamp(40px, min(7.5vw, 11svh), 150px);
   line-height: 0.95;
   letter-spacing: -0.03em;
   overflow-wrap: anywhere;
 }
-.spotlight-title[data-size="medium"] { font-size: clamp(36px, 7vw, 104px); }
-.spotlight-title[data-size="long"] { font-size: clamp(30px, 5vw, 72px); }
-.spotlight-intro { margin: 24px 0 0; font-size: clamp(18px, 2vw, 26px); line-height: 1.4; overflow-wrap: anywhere; }
-.spotlight-picks { display: grid; align-items: center; width: min(28vw, 380px, 45vh); }
-.spotlight-pick { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 1.4s ease, visibility 1.4s; }
-.spotlight-pick.is-on { visibility: visible; opacity: 1; }
-.spotlight-pick .art { border-radius: var(--radius); overflow: hidden; }
-.spotlight-kind { margin: 16px 0 0; font-weight: 600; }
-.spotlight-name { margin: 0; font-weight: 700; font-size: clamp(18px, 2vw, 26px); line-height: 1.2; overflow-wrap: anywhere; }
+.spotlight-title[data-size="medium"] { font-size: clamp(34px, min(6vw, 9svh), 104px); }
+.spotlight-title[data-size="long"] { font-size: clamp(28px, min(5vw, 7svh), 72px); }
+.spotlight-intro { margin: 16px 0 0; font-size: clamp(18px, 2vw, 26px); line-height: 1.4; overflow-wrap: anywhere; }
+/* Every item is --unit wide and the focused one --grow times that, so the row's total width never changes. */
+.spotlight-picks {
+  --gap: clamp(8px, 2vw, 28px);
+  --grow: 1.7;
+  --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / (var(--count) - 1 + var(--grow)), 15svh);
+  --caption: 76px;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap);
+  min-height: calc(var(--unit) * var(--grow) * var(--tallest) + var(--caption));
+}
+.spotlight-pick {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  width: var(--unit);
+  padding-bottom: var(--caption);
+  text-align: center;
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.spotlight-pick.is-on { width: calc(var(--unit) * var(--grow)); }
+.spotlight-pick .art { border-radius: var(--radius); text-align: left; opacity: 0.7; transition: opacity 0.7s ease; }
+.spotlight-pick.is-on .art { opacity: 1; box-shadow: 0 16px 40px rgba(10, 20, 14, 0.35); }
+.spotlight-kind { position: absolute; left: 0; right: 0; bottom: calc(var(--caption) - 32px); margin: 0; font-weight: 600; font-size: clamp(12px, 1.5vw, 18px); line-height: 24px; }
+.is-on .spotlight-kind { color: var(--accent); }
+/* Full width from the start, so the name doesn't rewrap while its item grows. */
+.spotlight-name {
+  position: absolute;
+  top: calc(100% - var(--caption) + 34px);
+  left: 50%;
+  width: calc(var(--unit) * var(--grow));
+  margin: 0;
+  transform: translateX(-50%);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: clamp(14px, 1.5vw, 18px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.is-on .spotlight-name { opacity: 1; transition-delay: 0.3s; }
+
+/* Fills while the focused item has the time it has left. It ends short of the logo. */
+.progress {
+  position: absolute;
+  left: var(--gutter);
+  right: max(var(--gutter), 144px);
+  bottom: 28px;
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+.progress-fill { height: 100%; background: var(--accent); transform-origin: left; animation: progress-fill var(--step) linear both paused; }
+.is-running .progress-fill { animation-play-state: running; }
+@keyframes progress-fill { from { transform: scaleX(0); } }
 
 /* Categories */
 .chapter { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-top: 88px; }
@@ -107,12 +161,12 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-image, .spotlight-pick { transition: none; }
+  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name { transition: none; }
 }
 
 @media (max-width: 720px) {
-  .spotlight { grid-template-columns: minmax(0, 1fr); align-content: center; padding-bottom: 128px; }
-  .spotlight-picks { order: -1; width: 45vw; }
+  .spotlight { padding-bottom: 128px; }
+  .spotlight-picks { --grow: 2.4; }
 }
 
 /* Sits in the space the last row leaves above the logo. */

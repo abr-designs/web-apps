@@ -6,7 +6,7 @@
 import { shelvesFor, headerTitle, spotlightItems, titleSize, imagesFor } from './items.mjs';
 import { el, renderArt, renderCard, renderCredit } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
-import { createRotator } from './rotator.mjs';
+import { createRotator, STEP_MS } from './rotator.mjs';
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function createOwnLink() {
@@ -24,7 +24,8 @@ export function resetViewer() {
 }
 
 /**
- * Builds the opening section: the list title over a banner that steps through one item per category.
+ * Builds the opening section: the list title above a row with the first item of each category. Focus moves along
+ * the row, enlarging one item at a time, and a bar below fills up until it moves on.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 function buildSpotlight(list) {
@@ -42,13 +43,22 @@ function buildSpotlight(list) {
     return pick;
   });
   const pickBox = el('div', 'spotlight-picks');
+  pickBox.style.setProperty('--count', items.length);
+  // Keeps room for the tallest cover, so the page doesn't move when a square one has the focus.
+  pickBox.style.setProperty('--tallest', items.some(({ item }) => item.kind !== 'song') ? 1.5 : 1);
   pickBox.append(...picks);
   node.append(backdrop.node, el('div', 'stage-fade'), text, pickBox);
+  const progress = el('div', 'progress');
+  progress.setAttribute('aria-hidden', 'true');
+  progress.style.setProperty('--step', `${STEP_MS}ms`);
+  if (items.length > 1) node.append(progress);
   const rotator = createRotator(items.length, (index) => {
     backdrop.show(imagesFor(items[index].item));
     picks.forEach((pick, i) => pick.classList.toggle('is-on', i === index));
+    // A new element starts the fill animation again.
+    progress.replaceChildren(el('div', 'progress-fill'));
   });
-  return { node, rotator, cards: [], count: items.length };
+  return { node, rotator, cards: picks, count: items.length };
 }
 
 /**
@@ -84,6 +94,7 @@ function startMotion(sections) {
     const run = state.onScreen && !state.hovered && !state.focused && !paused && !document.hidden;
     if (run) state.rotator.start();
     else state.rotator.stop();
+    state.node.classList.toggle('is-running', run);
   };
   const syncAll = () => states.forEach(sync);
 

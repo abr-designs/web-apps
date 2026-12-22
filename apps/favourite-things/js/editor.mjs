@@ -268,7 +268,7 @@ export function renderEditor(root, actions) {
     if (count > 1) {
       const grip = el('span', 'drag-grip');
       grip.title = 'Drag to reorder';
-      card.append(grip);
+      tools.prepend(grip);
       card.classList.add('is-sortable');
       enableDrag(card, (steps) => move(item, steps));
     }

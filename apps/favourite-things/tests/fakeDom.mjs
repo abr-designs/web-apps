@@ -19,6 +19,7 @@ class FakeNode {
     return {
       contains: (name) => names().includes(name),
       add: (name) => { this.className = [...new Set([...names(), name])].join(' '); },
+      toggle: (name, on) => { if (on) this.classList.add(name); else this.classList.remove(name); },
       remove: (name) => { this.className = names().filter((n) => n !== name).join(' '); },
     };
   }
@@ -76,12 +77,19 @@ class FakeNode {
 }
 
 /** Installs a fresh fake browser. `loads(url)` says, or promises, whether an image opens. @created Claude (claude-opus-5-6) — 2026-12-22 */
-export function installFakeDom({ loads = () => true, fetchImpl, draft = null } = {}) {
+export function installFakeDom({ loads = () => true, fetchImpl, draft = null, reducedMotion = false } = {}) {
   const body = new FakeNode('body');
   const toast = new FakeNode('div');
   body.append(toast);
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
+  globalThis.matchMedia = () => ({ matches: reducedMotion });
+  let watched = () => {};
+  globalThis.IntersectionObserver = class {
+    constructor(callback) { watched = callback; }
+    observe() {}
+    disconnect() {}
+  };
   const page = new FakeNode('document');
   globalThis.document = {
     body,
@@ -106,7 +114,8 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null } =
     removeItem: (key) => stored.delete(key),
   };
   globalThis.fetch = fetchImpl ?? (async () => { throw new TypeError('offline'); });
-  return { body, toast, saved: () => JSON.parse(stored.get('favourite-things:draft')) };
+  const scrollTo = (target) => watched([{ target, isIntersecting: true }]);
+  return { body, toast, scrollTo, saved: () => JSON.parse(stored.get('favourite-things:draft')) };
 }
 
 /** Lets pending promises finish. @created Claude (claude-opus-5-6) — 2026-12-22 */

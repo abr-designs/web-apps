@@ -3,31 +3,47 @@
 
 // Steps through a set of items on a timer. No DOM code, so it can be tested on its own.
 
+/** How long each item stays, in milliseconds. */
+export const STEP_MS = 5000;
+
 /**
  * Calls show(index) for each step, wrapping at count. With one item, start() does nothing.
+ * stop() keeps the time the current item has left, and goTo() gives an item its full time.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 export function createRotator(count, show, {
-  intervalMs = 5000,
-  setTimer = (fn, ms) => setInterval(fn, ms),
-  clearTimer = (id) => clearInterval(id),
+  intervalMs = STEP_MS,
+  setTimer = (fn, ms) => setTimeout(fn, ms),
+  clearTimer = (id) => clearTimeout(id),
+  now = () => performance.now(),
 } = {}) {
   let index = 0;
   let timer = null;
+  let left = intervalMs;
+  let startedAt = 0;
+  const run = () => {
+    startedAt = now();
+    timer = setTimer(() => goTo((index + 1) % count), left);
+  };
   const goTo = (next) => {
+    const running = timer !== null;
+    if (running) clearTimer(timer);
     index = next;
+    left = intervalMs;
     show(index);
+    if (running) run();
   };
   return {
     goTo,
     start() {
       if (timer !== null || count < 2) return;
-      timer = setTimer(() => goTo((index + 1) % count), intervalMs);
+      run();
     },
     stop() {
       if (timer === null) return;
       clearTimer(timer);
       timer = null;
+      left = Math.max(0, left - (now() - startedAt));
     },
   };
 }

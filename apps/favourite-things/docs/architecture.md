@@ -33,7 +33,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
-| `js/viewer.mjs` | Shared page (Spotlight opening, one chapter per category), when its motion runs, and the message pages |
+| `js/viewer.mjs` | Shared page (Spotlight opening with a row of each category's first item, one chapter per category), when its motion runs, and the message pages |
 | `js/rotator.mjs` | Steps through items on a timer, with no DOM code |
 | `js/backdrop.mjs` | Cross-fading banner behind each shared page section |
 | `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card |
@@ -83,4 +83,4 @@ node --test apps/favourite-things/tests/*.test.mjs
 npx --yes http-server apps/favourite-things -p 8137 -c-1
 ```
 
-CI does not run this app's tests, so run them before pushing. `tests/fakeDom.mjs` stands in for the browser in the editor and image dialog tests; it covers only what they use, so check layout and real image loading in a browser. The page needs a server because browsers block ES modules on `file://`. The site build leaves out `docs/` and `tests/` by exact name, so keep both lowercase.
+CI does not run this app's tests, so run them before pushing. `tests/fakeDom.mjs` stands in for the browser in the editor, image dialog and shared page tests; it covers only what they use, so check layout and real image loading in a browser. The page needs a server because browsers block ES modules on `file://`. The site build leaves out `docs/` and `tests/` by exact name, so keep both lowercase.

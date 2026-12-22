@@ -9,12 +9,16 @@ import { createRotator } from '../js/rotator.mjs';
 function setup(count) {
   const shown = [];
   const timers = new Map();
+  const waits = [];
+  const clock = { now: 0 };
   let id = 0;
   const rotator = createRotator(count, (i) => shown.push(i), {
-    setTimer: (fn) => { timers.set(++id, fn); return id; },
+    intervalMs: 5000,
+    now: () => clock.now,
+    setTimer: (fn, ms) => { timers.set(++id, fn); waits.push(ms); return id; },
     clearTimer: (key) => timers.delete(key),
   });
-  return { rotator, shown, timers, tick: () => [...timers.values()].forEach((fn) => fn()) };
+  return { rotator, shown, timers, waits, clock, tick: () => [...timers.values()].forEach((fn) => fn()) };
 }
 
 test('advances and wraps', () => {
@@ -47,4 +51,17 @@ test('rotation continues from the item picked with goTo', () => {
   rotator.start();
   tick();
   assert.deepEqual(shown, [2, 3]);
+});
+
+test('stopping keeps the time left, and picking an item starts its time again', () => {
+  const { rotator, waits, clock, timers } = setup(3);
+  rotator.start();
+  clock.now = 2000;
+  rotator.stop();
+  clock.now = 60000;
+  rotator.start();
+  assert.deepEqual(waits, [5000, 3000]);
+  rotator.goTo(1);
+  assert.deepEqual(waits, [5000, 3000, 5000]);
+  assert.equal(timers.size, 1);
 });
