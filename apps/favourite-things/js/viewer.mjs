@@ -3,8 +3,10 @@
 
 // The read-only landing page a shared link opens.
 
-import { shelvesFor, headerTitle } from './items.mjs';
-import { el, renderCard } from './cards.mjs';
+import { shelvesFor, headerTitle, spotlightItems, titleSize, imageFor } from './items.mjs';
+import { el, renderArt, renderCard } from './cards.mjs';
+import { createBackdrop } from './backdrop.mjs';
+import { createRotator } from './rotator.mjs';
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function createOwnLink() {
@@ -13,21 +15,134 @@ function createOwnLink() {
   return link;
 }
 
-/** Renders the hero and one shelf per category that has items. @created Claude (claude-opus-5-5) — 2026-12-21 */
-export function renderViewer(root, actions, list) {
-  actions.replaceChildren(createOwnLink());
-  const hero = el('section', 'hero');
-  hero.append(el('h1', 'hero-title', headerTitle(list)));
-  if (list.intro) hero.append(el('p', 'hero-intro', list.intro));
-  const shelves = shelvesFor(list).map((shelf) => {
-    const section = el('section', 'shelf');
-    section.append(el('h2', 'shelf-title', shelf.label));
-    const row = el('div', 'shelf-row');
-    row.append(...shelf.items.map((item, i) => renderCard(item, list.ranked ? i + 1 : 0)));
-    section.append(row);
-    return section;
+let teardown = null;
+
+/** Stops the motion of the shared page being shown, if there is one. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function resetViewer() {
+  teardown?.();
+  teardown = null;
+}
+
+/**
+ * Builds the opening section: the list title over a banner that steps through one item per category.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildSpotlight(list) {
+  const node = el('section', 'stage spotlight');
+  const backdrop = createBackdrop();
+  const text = el('div', 'spotlight-text');
+  const title = el('h1', 'spotlight-title', headerTitle(list));
+  title.dataset.size = titleSize(headerTitle(list));
+  text.append(title);
+  if (list.intro) text.append(el('p', 'spotlight-intro', list.intro));
+  const items = spotlightItems(list);
+  const picks = items.map(({ label, item }) => {
+    const pick = el('div', 'spotlight-pick');
+    pick.append(renderArt(item), el('p', 'spotlight-kind', label), el('p', 'spotlight-name', item.title || 'Untitled'));
+    return pick;
   });
-  root.replaceChildren(hero, ...shelves);
+  const pickBox = el('div', 'spotlight-picks');
+  pickBox.append(...picks);
+  node.append(backdrop.node, el('div', 'stage-fade'), text, pickBox);
+  const rotator = createRotator(items.length, (index) => {
+    backdrop.show(imageFor(items[index].item));
+    picks.forEach((pick, i) => pick.classList.toggle('is-on', i === index));
+  });
+  return { node, rotator, cards: [], count: items.length };
+}
+
+/**
+ * Builds one category's section: its name over a banner that steps through its items, with the cards below.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function buildChapter(shelf, ranked) {
+  const node = el('section', 'stage chapter');
+  const backdrop = createBackdrop();
+  const cards = shelf.items.map((item, i) => renderCard(item, ranked ? i + 1 : 0));
+  const row = el('div', 'chapter-row');
+  row.append(...cards);
+  node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), row);
+  const rotator = createRotator(cards.length, (index) => {
+    backdrop.show(imageFor(shelf.items[index]));
+    cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
+  });
+  return { node, rotator, cards, count: cards.length };
+}
+
+/**
+ * Runs each section's rotation while it is on screen, the tab is visible, motion isn't paused and no card in it
+ * is hovered or focused. Returns the pause button, or null when nothing rotates.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+function startMotion(sections) {
+  const states = sections.map((section) => ({ ...section, onScreen: false, hovered: false, focused: false }));
+  const listeners = new AbortController();
+  const { signal } = listeners;
+  let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const sync = (state) => {
+    const run = state.onScreen && !state.hovered && !state.focused && !paused && !document.hidden;
+    if (run) state.rotator.start();
+    else state.rotator.stop();
+  };
+  const syncAll = () => states.forEach(sync);
+
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const state = states.find((s) => s.node === entry.target);
+      state.onScreen = entry.isIntersecting;
+      if (state.onScreen && !state.node.classList.contains('is-in')) {
+        state.node.classList.add('is-in');
+        state.rotator.goTo(0);
+      }
+      sync(state);
+    }
+  }, { rootMargin: '0px 0px -20% 0px' });
+
+  for (const state of states) {
+    observer.observe(state.node);
+    state.cards.forEach((card, index) => {
+      const hold = (key, on) => {
+        state[key] = on;
+        if (on) state.rotator.goTo(index);
+        sync(state);
+      };
+      card.addEventListener('pointerenter', () => hold('hovered', true), { signal });
+      card.addEventListener('pointerleave', () => hold('hovered', false), { signal });
+      // A mouse click also focuses the card; only keyboard focus should keep holding it.
+      card.addEventListener('focus', () => { if (card.matches(':focus-visible')) hold('focused', true); }, { signal });
+      card.addEventListener('blur', () => hold('focused', false), { signal });
+    });
+  }
+  document.addEventListener('visibilitychange', syncAll, { signal });
+
+  teardown = () => {
+    listeners.abort();
+    observer.disconnect();
+    states.forEach((state) => state.rotator.stop());
+  };
+
+  if (!states.some((state) => state.count > 1)) return null;
+  const button = el('button', 'button');
+  button.type = 'button';
+  const label = () => { button.textContent = paused ? 'Play motion' : 'Pause motion'; };
+  button.addEventListener('click', () => {
+    paused = !paused;
+    label();
+    syncAll();
+  }, { signal });
+  label();
+  return button;
+}
+
+/** Renders the opening section and one section per category that has items. @created Claude (claude-opus-5-6) — 2026-12-22 */
+export function renderViewer(root, actions, list) {
+  resetViewer();
+  const chapters = shelvesFor(list).map((shelf) => buildChapter(shelf, list.ranked));
+  const sections = [buildSpotlight(list), ...chapters];
+  root.replaceChildren(...sections.map((section) => section.node));
+  const pause = startMotion(sections);
+  actions.replaceChildren(...(pause ? [pause] : []), createOwnLink());
   document.title = headerTitle(list);
 }
 

@@ -1,0 +1,116 @@
+/* Created by Claude (claude-opus-5-6) */
+/* Date: 2026-12-22 */
+/* Shared page: a Spotlight opening, then one full-screen chapter per category. */
+
+html:has(.spotlight) { scroll-snap-type: y proximity; }
+main:has(.spotlight) { padding-bottom: 0; }
+
+/* The banners run under the top bar, so it only shows its buttons. */
+body:has(.spotlight) .topbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+body:has(.spotlight) .topbar > * { pointer-events: auto; }
+
+.stage {
+  --gutter: clamp(16px, 5vw, 80px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  scroll-snap-align: start;
+}
+
+/* Banner */
+.backdrop, .stage-fade { position: absolute; inset: 0; z-index: -1; }
+.backdrop-image {
+  position: absolute;
+  /* Past the edges, so the blur doesn't fade in from them. */
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+/* Low enough that the text stays readable over pure black or white artwork in either theme. */
+.backdrop-image.is-on { opacity: 0.45; }
+.spotlight .stage-fade {
+  background:
+    linear-gradient(90deg, var(--bg) 10%, transparent 90%),
+    linear-gradient(0deg, var(--bg), transparent 40%);
+}
+.chapter .stage-fade { background: linear-gradient(0deg, var(--bg) 20%, transparent 100%); }
+
+/* Opening */
+.spotlight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(24px, 5vw, 80px);
+  padding: 88px var(--gutter);
+}
+.spotlight-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(44px, 10vw, 150px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.spotlight-title[data-size="medium"] { font-size: clamp(36px, 7vw, 104px); }
+.spotlight-title[data-size="long"] { font-size: clamp(30px, 5vw, 72px); }
+.spotlight-intro { margin: 24px 0 0; font-size: clamp(18px, 2vw, 26px); line-height: 1.4; overflow-wrap: anywhere; }
+.spotlight-picks { display: grid; align-items: center; width: min(28vw, 380px, 45vh); }
+.spotlight-pick { grid-area: 1 / 1; min-width: 0; visibility: hidden; opacity: 0; transition: opacity 1.4s ease, visibility 1.4s; }
+.spotlight-pick.is-on { visibility: visible; opacity: 1; }
+.spotlight-pick .art { border-radius: var(--radius); overflow: hidden; }
+.spotlight-kind { margin: 16px 0 0; font-weight: 600; }
+.spotlight-name { margin: 0; font-weight: 700; font-size: clamp(18px, 2vw, 26px); line-height: 1.2; overflow-wrap: anywhere; }
+
+/* Categories */
+.chapter { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-top: 88px; }
+.chapter-title {
+  margin: 0 var(--gutter);
+  font-weight: 700;
+  font-size: clamp(72px, 19vw, 280px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+.chapter-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: thin;
+  /* The bottom space keeps cards clear of the logo. */
+  padding: 4px var(--gutter) 128px;
+}
+.chapter-row .card.is-active { border-color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-title, .chapter-row {
+    opacity: 0;
+    transform: translateY(80px);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .chapter-row { transition-delay: 0.18s; }
+  .chapter.is-in .chapter-title, .chapter.is-in .chapter-row { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-image, .spotlight-pick { transition: none; }
+}
+
+@media (max-width: 720px) {
+  .spotlight { grid-template-columns: minmax(0, 1fr); align-content: center; padding-bottom: 128px; }
+  .spotlight-picks { order: -1; width: 45vw; }
+}

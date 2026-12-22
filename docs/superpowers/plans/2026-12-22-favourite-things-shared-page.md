@@ -137,7 +137,7 @@ section.chapter.stage          one per shelf: backdrop, .stage-fade
 | `.stage` | `min-height: 100svh`, `position: relative`, `overflow: hidden`, `scroll-snap-align: start` |
 | Page | `scroll-snap-type: y proximity` on `html:has(.spotlight)`; `main` bottom padding 0 |
 | Top bar | On `body:has(.spotlight)`: fixed across the top, transparent, no blur |
-| Backdrop image | `object-fit: cover`, `blur(14px)`, scaled so blurred edges stay outside the box, opacity 0.55 when on, 1.4s fade |
+| Backdrop image | `object-fit: cover`, `blur(14px)`, scaled so blurred edges stay outside the box, opacity 0.45 when on, 1.4s fade |
 | `.stage-fade` | Spotlight fades from `--bg` at the left and bottom; chapters fade from `--bg` at the bottom |
 | `.spotlight-title` | Weight 700, line height 0.95. Short `clamp(44px, 10vw, 150px)`, medium `clamp(36px, 7vw, 104px)`, long `clamp(30px, 5vw, 72px)`; `overflow-wrap: anywhere` |
 | `.chapter-title` | Weight 700, `clamp(72px, 19vw, 280px)`, line height 0.95 |

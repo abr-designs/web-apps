@@ -16,7 +16,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | No share fragment | Editor | `renderEditor()` loads the draft and saves it on every change |
 | `#v<N>=<payload>` or the older `#d=<payload>` | Viewer | `decodeList()`, then `sanitizeList()`, then `renderViewer()` |
 
-The viewer never reads or writes the visitor's own draft. The editor module is only downloaded in editor mode. A browser without `CompressionStream` gets a message page in both modes.
+`boot()` starts by calling `resetViewer()`, which stops the timers and observers of the shared page it replaces. The viewer never reads or writes the visitor's own draft. The editor module is only downloaded in editor mode. A browser without `CompressionStream` gets a message page in both modes.
 
 ## File map
 
@@ -29,10 +29,13 @@ The viewer never reads or writes the visitor's own draft. The editor module is o
 | `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
-| `js/viewer.mjs` | Shared page and its message pages |
+| `js/viewer.mjs` | Shared page (Spotlight opening, one chapter per category), when its motion runs, and the message pages |
+| `js/rotator.mjs` | Steps through items on a timer, with no DOM code |
+| `js/backdrop.mjs` | Cross-fading banner behind each shared page section |
 | `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card |
 | `js/theme.mjs` | Light and dark toggle |
-| `css/style.css` | All styles and colour tokens |
+| `css/style.css` | Colour tokens, and styles for the editor, cards and message pages |
+| `css/viewer.css` | Shared page layout and motion |
 
 ## List shape
 

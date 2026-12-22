@@ -7,13 +7,14 @@ import { decodeList, NewerVersionError } from './codec.mjs';
 import { sanitizeList } from './items.mjs';
 import { modeFor } from './draft.mjs';
 import { initTheme } from './theme.mjs';
-import { renderViewer, renderViewerError, renderNewerLinkError, renderMessage } from './viewer.mjs';
+import { renderViewer, renderViewerError, renderNewerLinkError, renderMessage, resetViewer } from './viewer.mjs';
 
 const root = document.getElementById('app');
 const actions = document.getElementById('actions');
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 async function boot() {
+  resetViewer();
   if (typeof CompressionStream === 'undefined') {
     renderMessage(root, actions, "This browser can't open favourites links", 'Try a recent version of Chrome, Edge, Firefox, or Safari.');
     return;
