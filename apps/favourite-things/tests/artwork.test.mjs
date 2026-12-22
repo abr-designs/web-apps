@@ -33,6 +33,10 @@ test('titles match without case, accents or punctuation', () => {
   assert.ok(sameTitle('進撃の巨人', '進撃の巨人'));
   assert.equal(sameTitle('The Bear', 'Little Bear'), false);
   assert.equal(sameTitle('!!!', '???'), false);
+  assert.equal(sameTitle('C++', 'C'), false);
+  assert.equal(sameTitle('C#', 'C'), false);
+  assert.equal(sameTitle('が', 'か'), false);
+  assert.ok(sameTitle('I ❤️ NY', 'I ❤ NY'));
 });
 
 test('a show takes the TVmaze poster over its Wikipedia image', async () => {

@@ -7,7 +7,7 @@
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle } from './items.mjs';
 import { loadDraft, saveDraft } from './draft.mjs';
-import { el, renderArt, renderRank, renderCredit } from './cards.mjs';
+import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
 import { fillImage } from './artwork.mjs';
@@ -160,11 +160,11 @@ export function renderEditor(root, actions) {
     artOf.set(item, art);
   };
 
-  /** Looks for a better image in the background; a late answer never undoes a removal or a hand-picked image. @created Claude (claude-opus-5-6) — 2026-12-22 */
+  /** Looks for a better image in the background, without replacing a hand-picked one. An item removed meanwhile still gets it, ready for Undo. @created Claude (claude-opus-5-6) — 2026-12-22 */
   const autoFill = async (item) => {
     const before = item.img;
     const img = await fillImage(item);
-    if (img && item.img === before && !handPicked.has(item) && list.items.includes(item)) setImage(item, img);
+    if (img && item.img === before && !handPicked.has(item)) setImage(item, img);
   };
 
   const renderShelves = () => {
@@ -230,7 +230,7 @@ export function renderEditor(root, actions) {
       setImage(item, img);
     });
     const body = el('div', 'card-body');
-    const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); } });
+    const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); showTitle(); } });
     const subField = textField(SUB_PLACEHOLDER[item.kind].replace(' (optional)', ''), {
       value: item.sub, max: 120, placeholder: SUB_PLACEHOLDER[item.kind], onInput: (v) => { item.sub = v.trim(); save(); },
     });
@@ -244,10 +244,19 @@ export function renderEditor(root, actions) {
       b.addEventListener('click', onClick);
       return b;
     };
+    const removeButton = button('✕', '', () => remove(item));
+    /** Puts the title on the button labels, and on the title cover when there is no image. @created Claude (claude-opus-5-6) — 2026-12-22 */
+    const showTitle = () => {
+      const name = item.title || SINGULAR[item.kind];
+      changeImage.setAttribute('aria-label', `Change image for ${name}`);
+      removeButton.setAttribute('aria-label', `Remove ${name}`);
+      artOf.get(item).querySelector('.title-cover')?.replaceWith(titleCover(item));
+    };
+    showTitle();
     tools.append(
       button('←', 'Move earlier', () => move(item, -1), position === 0),
       button('→', 'Move later', () => move(item, 1), position === count - 1),
-      button('✕', `Remove ${item.title || SINGULAR[item.kind]}`, () => remove(item)),
+      removeButton,
     );
     body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
     card.append(body);

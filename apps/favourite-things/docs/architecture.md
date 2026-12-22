@@ -29,6 +29,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
+| `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
 | `js/viewer.mjs` | Shared page (Spotlight opening, one chapter per category), when its motion runs, and the message pages |
@@ -81,4 +82,4 @@ node --test apps/favourite-things/tests/*.test.mjs
 npx --yes http-server apps/favourite-things -p 8137 -c-1
 ```
 
-CI does not run this app's tests, so run them before pushing. The page needs a server because browsers block ES modules on `file://`. The site build leaves out `docs/` and `tests/` by exact name, so keep both lowercase.
+CI does not run this app's tests, so run them before pushing. `tests/fakeDom.mjs` stands in for the browser in the editor and image dialog tests; it covers only what they use, so check layout and real image loading in a browser. The page needs a server because browsers block ES modules on `file://`. The site build leaves out `docs/` and `tests/` by exact name, so keep both lowercase.

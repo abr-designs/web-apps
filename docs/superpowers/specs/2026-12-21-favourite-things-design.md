@@ -115,7 +115,7 @@ Songs are paste-only because Spotify search needs a login.
 | Searched game | Wikipedia image |
 | Book | Open Library cover, then the cover of another edition with the same title and author |
 
-- **Matching.** A fallback is used only when its title matches, ignoring case and punctuation, and its year is within one of the item's year when both are known. For shows the automatic lookup needs an exact year, unless only one show has that title. A wrong poster is worse than none.
+- **Matching.** A fallback is used only when its title matches, ignoring case, accents and punctuation other than `+` and `#`, and its year is within one of the item's year when both are known. For shows the automatic lookup needs an exact year, unless only one show has that title. A wrong poster is worse than none.
 - **Change image.** Every card in the editor has this button. It lists the images found for that item and has a field for an image link. This is also how items added before this change get an image.
 - **Pasted links.** Only `https` links up to 300 characters, on a named site, are accepted, and the image must load before it is saved. The person is told that the image can vanish if that site removes it. The trade-offs accepted are longer share links and that site seeing visitors' IP addresses.
 - **Title cover.** When no image loads, the card shows a designed cover with the item's full title.

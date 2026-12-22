@@ -6,6 +6,7 @@
 import { findImages, hasWorkingImage } from './artwork.mjs';
 import { customImageKey } from './items.mjs';
 import { el, renderArt } from './cards.mjs';
+import { onOutsideClick } from './outsideClick.mjs';
 
 /** Opens the dialog for an item; resolves the chosen image key, or null when cancelled. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function openImageDialog(item) {
@@ -88,6 +89,7 @@ export function openImageDialog(item) {
       event.preventDefault();
       finish(null);
     });
+    onOutsideClick(dialog, () => finish(null));
 
     form.append(el('h2', 'add-title', 'Change image'), status, found, label, hint, linkStatus, buttons);
     dialog.append(form);

@@ -10,12 +10,14 @@ import { getJson, lookupSpotify, searchBooks, searchScreen } from './providers.m
 const MAX_IMAGES = 8;
 const LOAD_TIMEOUT_MS = 10000;
 
-/** @created Claude (claude-opus-5-6) — 2026-12-22 */
+/** Reduces a title to what sets it apart. Marks other than accents stay (が is not か), and so do + and # (C++ is not C). @created Claude (claude-opus-5-6) — 2026-12-22 */
 function plain(text) {
-  return String(text).normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^\p{L}\p{N}]/gu, '');
+  return String(text).normalize('NFKD').toLowerCase().replace(/&/g, 'and')
+    .replace(/[\u0300-\u036f\ufe00-\ufe0f]/g, '')
+    .replace(/[^\p{L}\p{N}\p{M}+#]/gu, '');
 }
 
-/** Compares titles, ignoring case, accents and punctuation. @created Claude (claude-opus-5-6) — 2026-12-22 */
+/** Compares titles, ignoring case, accents and punctuation other than + and #. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function sameTitle(a, b) {
   return plain(a) !== '' && plain(a) === plain(b);
 }

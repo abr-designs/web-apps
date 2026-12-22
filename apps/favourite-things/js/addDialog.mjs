@@ -6,6 +6,7 @@
 
 import { lookupSpotify, screenProvider, searchBooks, searchGames, LookupError } from './providers.mjs';
 import { el, renderArt } from './cards.mjs';
+import { onOutsideClick } from './outsideClick.mjs';
 
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
 const DEBOUNCE_MS = 300;
@@ -153,18 +154,7 @@ export function openAddDialog(kind, { isDuplicate = () => false } = {}) {
       event.preventDefault();
       finish(null);
     });
-    // Close on a backdrop click only: the press and release both land outside the dialog box,
-    // so clicks in its padding or a text selection that ends past the field keep it open.
-    const outside = (event) => {
-      const box = dialog.getBoundingClientRect();
-      return event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom;
-    };
-    let pressedOutside = false;
-    dialog.addEventListener('pointerdown', (event) => { pressedOutside = event.target === dialog && outside(event); });
-    dialog.addEventListener('click', (event) => {
-      if (pressedOutside && event.target === dialog && outside(event)) finish(null);
-      pressedOutside = false;
-    });
+    onOutsideClick(dialog, () => finish(null));
 
     form.append(heading, label, status, results, buttons);
     dialog.append(form);

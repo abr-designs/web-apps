@@ -31,7 +31,7 @@ export function needsFit(width, height, boxRatio) {
 }
 
 /** Builds the cover shown when an item has no working image: its title. @created Claude (claude-opus-5-6) — 2026-12-22 */
-function titleCover(item) {
+export function titleCover(item) {
   const title = item.title || 'Untitled';
   const cover = el('span', 'title-cover', title);
   cover.dataset.size = titleSize(title);

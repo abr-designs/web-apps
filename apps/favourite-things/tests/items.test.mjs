@@ -153,7 +153,7 @@ test('a pasted https image link works for every kind', () => {
 
 test('unsafe image links are refused when pasted and when shared', () => {
   const bad = ['javascript:alert(1)', 'data:image/png;base64,AAAA', 'http://example.com/a.png', 'https://127.0.0.1/a.png', 'https://2130706433/a.png',
-    'https://[::1]/a.png', 'https://localhost/a.png', 'https://user:pw@example.com/a.png', 'example.com/a.png', '', `https://example.com/${'a'.repeat(281)}`];
+    'https://[::1]/a.png', 'https://localhost/a.png', 'https://a.localhost/a.png', 'https://a.localhost:8080/a.png', 'https://user:pw@example.com/a.png', 'example.com/a.png', '', `https://example.com/${'a'.repeat(281)}`];
   for (const text of bad) {
     assert.equal(customImageKey(text), '', text);
     const shared = `h:${text.replace('https://', '')}`;

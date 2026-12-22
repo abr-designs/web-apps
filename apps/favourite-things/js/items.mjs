@@ -30,8 +30,8 @@ const VALID_IMG = {
 
 const TVMAZE_KEY = /^z:(\d{1,6}\/\d{1,10})$/;
 const CUSTOM_URL_MAX = 300;
-// A named site (so no IP address or localhost), an optional port, then the path. No user name or password.
-const CUSTOM_REST = /^([a-z0-9-]+\.)+[a-z][a-z0-9-]*(:\d{1,5})?\/[^\s"<>\\]*$/;
+// A named site (so no IP address, localhost or name under it), an optional port, then the path. No user name or password.
+const CUSTOM_REST = /^(?![^/]*\.localhost[:/])([a-z0-9-]+\.)+[a-z][a-z0-9-]*(:\d{1,5})?\/[^\s"<>\\]*$/;
 
 /** Turns a pasted image link into an image key, or "" when it isn't a safe https link. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export function customImageKey(text) {
