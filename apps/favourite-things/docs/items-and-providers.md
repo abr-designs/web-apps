@@ -50,7 +50,7 @@ Titles and subtitles stay editable after lookup. Movie, show and searched game c
 - `fillImage()` runs in the background after an item is added. Shows take a TVmaze poster even when Wikipedia has an image, because Wikipedia's are often wide title cards. Books without a cover take one from another edition. Steam games ask Wikipedia only when Steam has no art.
 - `findImages()` lists every match for the Change image dialog, with the item's original source included.
 
-A match needs the same title (`sameTitle()`), plus a year within one for shows, movies and games, or the same author for books. Lookups that fail are silent.
+A match needs the same title (`sameTitle()`), plus a year within one for shows, movies and games, or the same author for books. The automatic TVmaze lookup is stricter, because nobody checks its result: it needs the one show from the item's exact year, or the only show with that title. Lookups that fail are silent.
 
 TVmaze's licence asks for a credit. `renderCredit()` shows it in the editor, and on a shared page when a show uses a `z:` key.
 

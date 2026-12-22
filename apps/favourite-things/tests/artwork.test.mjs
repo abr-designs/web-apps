@@ -40,12 +40,17 @@ test('a show takes the TVmaze poster over its Wikipedia image', async () => {
   assert.equal(await fillImage(item('show', 'The Bear', '', 'u:en/a/a6/Card.jpg'), { fetchImpl, loads }), 'z:2/2');
 });
 
-test('a show with the same title from another year is refused', async () => {
-  const { fetchImpl } = web({ 'api.tvmaze.com': [tv('Bluey', '2018-10-01', 1), tv('Bluey', '1976-08-02', 2)] });
-  assert.equal(await fillImage(item('show', 'Bluey', '1976'), { fetchImpl, loads }), 'z:2/2');
-  assert.equal(await fillImage(item('show', 'Bluey', '2017'), { fetchImpl, loads }), 'z:1/1');
-  assert.equal(await fillImage(item('show', 'Bluey', '2016'), { fetchImpl, loads }), '');
-  assert.equal(await fillImage(item('show', 'Bluey'), { fetchImpl, loads }), 'z:1/1');
+test('a show only takes a poster that is clearly its own', async () => {
+  const fill = (shows, year) => fillImage(item('show', 'The Bridge', year), { fetchImpl: web({ 'api.tvmaze.com': shows }).fetchImpl, loads });
+  const [canada, nordic, undated] = [tv('The Bridge', '2010-07-05', 1), tv('The Bridge', '2011-09-21', 2), tv('The Bridge', null, 3)];
+  assert.equal(await fill([canada, nordic], '2011'), 'z:2/2', 'the exact year wins over an earlier, close one');
+  assert.equal(await fill([undated, nordic], '2011'), 'z:2/2', 'the exact year wins over an undated one');
+  assert.equal(await fill([canada, nordic], '2012'), '', 'several shows and no exact year');
+  assert.equal(await fill([canada, nordic], ''), '', 'several shows and no year to go by');
+  assert.equal(await fill([nordic, tv('The Bridge', '2011-01-01', 4)], '2011'), '', 'two shows from the same year');
+  assert.equal(await fill([nordic], '2012'), 'z:2/2', 'the only one, a year apart');
+  assert.equal(await fill([nordic], ''), 'z:2/2', 'the only one');
+  assert.equal(await fill([nordic], '2013'), '', 'the only one, but too far apart');
 });
 
 test('a book without a cover takes one from another edition by the same author', async () => {

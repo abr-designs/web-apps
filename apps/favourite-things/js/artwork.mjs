@@ -20,19 +20,46 @@ export function sameTitle(a, b) {
   return plain(a) !== '' && plain(a) === plain(b);
 }
 
+/** Reads the first four-digit year in a text, or 0. @created Claude (claude-opus-5-6) — 2026-12-22 */
+function yearOf(text) {
+  return Number(String(text ?? '').match(/\b\d{4}\b/)?.[0] ?? 0);
+}
+
 /** True when either year is unknown or they are at most one apart. @created Claude (claude-opus-5-6) — 2026-12-22 */
 function closeYear(a, b) {
-  const [x, y] = [a, b].map((text) => Number(String(text ?? '').match(/\b\d{4}\b/)?.[0]));
+  const [x, y] = [yearOf(a), yearOf(b)];
   return !x || !y || Math.abs(x - y) <= 1;
+}
+
+/** Finds the TVmaze shows with an item's title. @created Claude (claude-opus-5-6) — 2026-12-22 */
+async function tvmazeShows(item, fetchImpl) {
+  const json = await getJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(item.title)}`, fetchImpl);
+  return (Array.isArray(json) ? json : [])
+    .map((result) => result?.show)
+    .filter((show) => show && sameTitle(show.name, item.title));
+}
+
+/** @created Claude (claude-opus-5-6) — 2026-12-22 */
+function tvmazeKey(show) {
+  return compactImage('show', show.image?.medium);
 }
 
 /** @created Claude (claude-opus-5-6) — 2026-12-22 */
 async function tvmazeImages(item, fetchImpl) {
-  const json = await getJson(`https://api.tvmaze.com/search/shows?q=${encodeURIComponent(item.title)}`, fetchImpl);
-  return (Array.isArray(json) ? json : [])
-    .map((result) => result?.show)
-    .filter((show) => show && sameTitle(show.name, item.title) && closeYear(show.premiered, item.sub))
-    .map((show) => compactImage('show', show.image?.medium));
+  return (await tvmazeShows(item, fetchImpl)).filter((show) => closeYear(show.premiered, item.sub)).map(tvmazeKey);
+}
+
+/**
+ * Like tvmazeImages(), but only for a show that is clearly the item, because nobody checks the result:
+ * the one show from the item's exact year, or the only show with that title.
+ * @created Claude (claude-opus-5-6) — 2026-12-22
+ */
+async function certainTvmazeImage(item, fetchImpl) {
+  const shows = await tvmazeShows(item, fetchImpl);
+  const year = yearOf(item.sub);
+  const exact = shows.filter((show) => year && yearOf(show.premiered) === year);
+  const candidates = exact.length ? exact : shows;
+  return candidates.length === 1 && closeYear(candidates[0].premiered, item.sub) ? [tvmazeKey(candidates[0])] : [];
 }
 
 /** @created Claude (claude-opus-5-6) — 2026-12-22 */
@@ -104,7 +131,7 @@ export async function hasWorkingImage(item, loads = imageLoads) {
 /** Picks a better image key for a newly added item, or "" to keep what it has. @created Claude (claude-opus-5-6) — 2026-12-22 */
 export async function fillImage(item, { fetchImpl = fetch, loads = imageLoads } = {}) {
   let source = null;
-  if (item.kind === 'show') source = tvmazeImages;
+  if (item.kind === 'show') source = certainTvmazeImage;
   else if (item.kind === 'book' && !item.img) source = bookImages;
   else if (item.kind === 'game' && !isSearchedGame(item) && !(await hasWorkingImage(item, loads))) source = wikipediaImages;
   if (!source) return '';

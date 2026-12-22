@@ -147,6 +147,7 @@ export function renderEditor(root, actions) {
 
   const shelvesBox = el('div', 'shelves');
   const artOf = new WeakMap();
+  const handPicked = new WeakSet();
 
   /** Sets an item's image and redraws only its artwork, so typing in its card isn't interrupted. @created Claude (claude-opus-5-6) — 2026-12-22 */
   const setImage = (item, img) => {
@@ -163,7 +164,7 @@ export function renderEditor(root, actions) {
   const autoFill = async (item) => {
     const before = item.img;
     const img = await fillImage(item);
-    if (img && item.img === before && list.items.includes(item)) setImage(item, img);
+    if (img && item.img === before && !handPicked.has(item) && list.items.includes(item)) setImage(item, img);
   };
 
   const renderShelves = () => {
@@ -224,7 +225,9 @@ export function renderEditor(root, actions) {
     changeImage.type = 'button';
     changeImage.addEventListener('click', async () => {
       const img = await openImageDialog(item);
-      if (img !== null) setImage(item, img);
+      if (img === null) return;
+      handPicked.add(item);
+      setImage(item, img);
     });
     const body = el('div', 'card-body');
     const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); } });

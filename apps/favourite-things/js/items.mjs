@@ -156,7 +156,8 @@ export function imagesFor(item, { large = false } = {}) {
       return [`${base}/library_600x900${large ? '_2x' : ''}.jpg`, `${base}/header.jpg`];
     }
     case 'book':
-      return key ? [`https://covers.openlibrary.org/b/id/${key}-L.jpg`] : [];
+      // Without default=false, a missing cover comes back as a blank image instead of an error.
+      return key ? [`https://covers.openlibrary.org/b/id/${key}-L.jpg?default=false`] : [];
     default:
       return [];
   }

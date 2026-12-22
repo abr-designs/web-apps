@@ -144,7 +144,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 /* Shown when an item has no working image. Sizes follow the artwork's width. */
 .title-cover {
   display: flex;
-  align-items: flex-end;
+  align-items: safe flex-end;
   height: 100%;
   padding: 9cqw;
   overflow: hidden;

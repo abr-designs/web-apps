@@ -74,7 +74,7 @@ test('Steam games try the tall art, then the wide one', () => {
 });
 
 test('book image comes from the cover id', () => {
-  assert.equal(imageFor({ kind: 'book', img: '8231856' }), 'https://covers.openlibrary.org/b/id/8231856-L.jpg');
+  assert.equal(imageFor({ kind: 'book', img: '8231856' }), 'https://covers.openlibrary.org/b/id/8231856-L.jpg?default=false');
   assert.equal(imageFor({ kind: 'book', img: '' }), '');
 });
 

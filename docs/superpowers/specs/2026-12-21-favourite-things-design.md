@@ -115,7 +115,7 @@ Songs are paste-only because Spotify search needs a login.
 | Searched game | Wikipedia image |
 | Book | Open Library cover, then the cover of another edition with the same title and author |
 
-- **Matching.** A fallback is used only when its title matches, ignoring case and punctuation, and its year is within one of the item's year when both are known. A wrong poster is worse than none.
+- **Matching.** A fallback is used only when its title matches, ignoring case and punctuation, and its year is within one of the item's year when both are known. For shows the automatic lookup needs an exact year, unless only one show has that title. A wrong poster is worse than none.
 - **Change image.** Every card in the editor has this button. It lists the images found for that item and has a field for an image link. This is also how items added before this change get an image.
 - **Pasted links.** Only `https` links up to 300 characters, on a named site, are accepted, and the image must load before it is saved. The person is told that the image can vanish if that site removes it. The trade-offs accepted are longer share links and that site seeing visitors' IP addresses.
 - **Title cover.** When no image loads, the card shows a designed cover with the item's full title.
@@ -128,7 +128,7 @@ Songs are paste-only because Spotify search needs a login.
 ## Builder check calls (designer's calls, open to correction)
 
 - **Editable item text.** Every item's title and subtitle stay editable in the editor after lookup, to fix imperfect metadata (a Steam slug title, a Spotify track with no artist). Links and images stay derived from the source.
-- **Steam.** Title comes from the URL slug with underscores turned into spaces, keeping Steam's casing. A link without a slug (`/app/620/`) gets "Steam app 620" as an editable title. The image is `https://shared.akamai.steamstatic.com/store_item_assets/steam/apps/<id>/header.jpg`, built from the ID; a failed image falls back to a styled placeholder tile.
+- **Steam.** Title comes from the URL slug with underscores turned into spaces, keeping Steam's casing. A link without a slug (`/app/620/`) gets "Steam app 620" as an editable title. The image is built from the ID on Steam's image server; its order and fallbacks are under "Artwork".
 - **Spotify.** Tracks, albums, and playlists all sit on the Songs shelf, with a small type label ("Album", "Playlist") when not a track. oEmbed gives no artist, so the subtitle starts empty and is optional. Image hosts allowed: `i.scdn.co`, `mosaic.scdn.co`, `image-cdn-*.spotifycdn.com`.
 - **Trusted fields.** Titles, subtitles, names, and notes are untrusted text, rendered with `textContent`. Links are rebuilt on decode from kind plus ID (Spotify type and ID, Wikipedia page ID, Steam app ID, Open Library key); a search link built from a title has the title URL-encoded.
 - **Compact images.** Images whose URL is derivable (Steam, Open Library `cover_i`) store only the ID. Wikipedia and Spotify images store the path after the known host, with a short host prefix. This keeps a 30-item list well under the 4,000-character warning.

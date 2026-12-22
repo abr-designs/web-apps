@@ -68,14 +68,17 @@ export function openImageDialog(item) {
       clearLinkStatus();
       const img = customImageKey(input.value);
       if (!img) {
-        showLinkError('Paste a link that starts with https://');
+        showLinkError(/^\s*https:/i.test(input.value)
+          ? "That link is too long or can't be used here. Try a shorter link to the image."
+          : 'Paste a link that starts with https://');
         return;
       }
       linkStatus.textContent = 'Checking the image…';
       use.disabled = true;
       const works = await hasWorkingImage({ ...item, img });
       use.disabled = false;
-      if (!dialog.open) return;
+      // Closed, or the link was edited while it was being checked.
+      if (!dialog.open || customImageKey(input.value) !== img) return;
       if (works) finish(img);
       else showLinkError("That link didn't open as an image. Try right-clicking the picture and copying its image address.");
     });
