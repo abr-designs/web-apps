@@ -301,3 +301,8 @@ test('phone cards are dragged up and down, or moved with the up and down arrow k
   assert.equal(order(page), 'BAC');
   assert.equal(document.activeElement, page.labelled('Reorder A, 2 of 3'));
 });
+
+test('the note field asks the browser to check spelling', () => {
+  const { root } = start({ draft: draft(song) });
+  assert.equal(root.querySelector('textarea').spellcheck, true);
+});

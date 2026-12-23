@@ -56,7 +56,10 @@ function textField(labelText, { value, max, placeholder = '', multiline = false,
   input.value = value;
   input.maxLength = max;
   input.placeholder = placeholder;
-  if (multiline) input.rows = 3;
+  if (multiline) {
+    input.rows = 3;
+    input.spellcheck = true;
+  }
   input.addEventListener('input', () => onInput(input.value));
   label.append(el('span', 'field-label', labelText), input);
   return { label, input };
