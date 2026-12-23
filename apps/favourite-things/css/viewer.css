@@ -231,15 +231,17 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   line-height: 0.95;
   letter-spacing: -0.04em;
 }
-/* The covers scroll within the left side while the highlighted item's note stays on the right. */
+/* The highlighted item's note starts right after the last cover. Covers that need more than their share scroll. */
 .chapter-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
-.chapter-body.has-notes { grid-template-columns: minmax(0, 5fr) minmax(280px, 3fr); }
+.chapter-body.has-notes { grid-template-columns: fit-content(62.5%) minmax(280px, 1fr); }
 .chapter-body:not(.has-notes) .chapter-notes { display: none; }
 /* Covers fade out before the note instead of being cut off. */
-.has-notes .chapter-row { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+@media (min-width: 721px) {
+  .has-notes .chapter-row { padding-right: 24px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+}
 /* Notes share one cell, so the box is as tall as the longest and nothing moves when they change. */
-.chapter-notes { display: grid; padding: 4px var(--gutter) 128px clamp(16px, 3vw, 48px); }
-.chapter-note { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
+.chapter-notes { display: grid; padding: 4px var(--gutter) 128px 8px; }
+.chapter-note { grid-area: 1 / 1; max-width: 640px; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
 .chapter-note.is-active { opacity: 1; visibility: visible; }
 .chapter-note p { margin: 0; overflow-wrap: anywhere; }
 .chapter-note .chapter-note-title { font-weight: 700; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; color: var(--accent); }
@@ -279,6 +281,9 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 
 /* Phones: a feature cover over a strip of thumbnails, then a row of covers to swipe per category, with the middle one's note below. */
 @media (max-width: 720px) {
+  /* Each swipe up or down lands on the next category. One taller than the screen still scrolls freely inside. */
+  html:has(.spotlight) { scroll-snap-type: y mandatory; }
+  .stage { scroll-snap-stop: always; }
   .spotlight { justify-content: flex-start; padding-top: 84px; }
   .spotlight-highlights, .spotlight:not(:has(.spotlight-highlights)) .spotlight-text { margin-block: auto; }
   .spotlight-features { display: grid; margin-bottom: 20px; }
@@ -321,7 +326,6 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   .chapter-body.has-notes { grid-template-columns: minmax(0, 1fr); }
   .chapter-body:not(.has-notes) .chapter-notes { display: grid; }
   .chapter-notes { padding: 16px var(--gutter) 104px; }
-  .has-notes .chapter-row { mask-image: none; }
   /* The side padding lets the first and last cards reach the middle. */
   .chapter-row {
     --card: min(56vw, 30svh);
