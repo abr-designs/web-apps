@@ -283,6 +283,48 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .add-tile:hover { border-color: var(--accent); }
 .add-plus { font-size: 32px; line-height: 1; }
 
+/* Phones: each category is a list of short cards, edited in a window. Heights are equal, which dragging relies on. */
+.shelf-row.is-list { flex-direction: column; gap: 8px; overflow: visible; padding-bottom: 4px; }
+.card-compact { width: auto; height: 88px; flex-direction: row; align-items: center; }
+.card-compact .art { flex: none; width: 58px; height: 100%; }
+.card-compact .art-song { width: 86px; }
+.card-compact .rank { top: 4px; left: 4px; min-width: 0; padding: 0 6px; font-size: 12px; }
+.compact-text { flex: 1; min-width: 0; padding: 0 12px; }
+.compact-text .card-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.compact-text .card-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.card-compact .drag-grip { flex: none; height: 44px; margin-right: 4px; background-position: center 16px, center 21px, center 26px; }
+.edit-button { flex: none; width: 44px; height: 44px; margin-right: 4px; color: var(--accent); }
+.edit-button::before {
+  content: "";
+  width: 20px;
+  height: 20px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.is-list .add-tile { width: auto; min-height: 52px; flex-direction: row; }
+.is-list .add-plus { font-size: 24px; }
+
+.edit-dialog {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 16px;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.edit-dialog[open] { display: flex; flex-direction: column; gap: 14px; }
+.edit-head, .edit-foot { display: flex; align-items: center; justify-content: space-between; }
+.edit-dialog .art { flex: none; align-self: center; width: 132px; border-radius: var(--radius); }
+.edit-dialog .change-image { align-self: center; }
+/* Phones zoom in on smaller fields. */
+.edit-dialog .field input, .edit-dialog .field textarea { font-size: 16px; }
+.edit-foot { padding-top: 4px; }
+.edit-remove { color: var(--danger); }
+
 /* Add dialog */
 .add-dialog {
   width: min(520px, calc(100vw - 32px));

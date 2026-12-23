@@ -29,7 +29,8 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
-| `js/dragCards.mjs` | Drag and drop within a row of cards |
+| `js/editDialog.mjs` | Full-screen window for editing one item on a phone |
+| `js/dragCards.mjs` | Drag and drop within a row or list of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
@@ -77,6 +78,7 @@ A share link can be written by anyone. Three rules keep it safe:
 - An inline script in `index.html` applies the saved theme before first paint. It repeats the storage key from `js/theme.mjs`.
 - At 720px and narrower the shared page switches to its phone layout: a ranked list's opening shows the focused item large (`.spotlight-features`) over a strip of thumbnails, and each category is a row of covers to swipe, with the middle one's note below and songs in Spotify's short player. Wider screens hide the large view and put the note to the right of the cards; a category without any notes gives its cards the full width. `PHONE` in `js/viewer.mjs` repeats the 720px, so change both.
 - A category's highlight moves on by itself, waiting longer on longer notes (`readingTime()`). Swiping the row or using a player in it stops that until the visitor presses Play motion.
+- At 720px and narrower the editor shows each category as a list of short cards (`compactCard()`), edited in a window (`openEditDialog()`). Wider screens edit in the card itself (`editableCard()`). Both use the fields from `itemFields()`. `PHONE` in `js/editor.mjs` sets the width; the styles follow the classes it adds.
 - The font is Outfit, set by the Google Fonts link in `index.html` and the `--font` token.
 
 ## Run and test

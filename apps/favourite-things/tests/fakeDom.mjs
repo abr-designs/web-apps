@@ -69,6 +69,7 @@ class FakeNode {
   get offsetLeft() { return (this.parent?.children.indexOf(this) ?? 0) * CARD_STEP; }
   setPointerCapture() {}
   contains(node) { return node === this || Boolean(node?.parent && this.contains(node.parent)); }
+  get offsetTop() { return this.offsetLeft; }
   get offsetWidth() { return CARD_STEP; }
   get clientWidth() { return CARD_STEP; }
   get scrollWidth() { return CARD_STEP * this.children.length; }
@@ -77,7 +78,7 @@ class FakeNode {
   removeEventListener(type, run) { this.listeners[type] = (this.listeners[type] ?? []).filter((other) => other !== run); }
   getBoundingClientRect() { return BOX; }
   showModal() { this.open = true; }
-  close() { this.open = false; }
+  close() { this.open = false; this.fire('close'); }
   focus() { document.activeElement = this; }
   select() {}
 }
@@ -89,7 +90,7 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null, re
   body.append(toast);
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
-  globalThis.matchMedia = (query) => ({ matches: query.includes('max-width') ? phone : reducedMotion });
+  globalThis.matchMedia = (query) => ({ matches: query.includes('max-width') ? phone : reducedMotion, addEventListener() {} });
   let watched = () => {};
   globalThis.IntersectionObserver = class {
     constructor(callback) { watched = callback; }
@@ -100,6 +101,7 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null, re
   globalThis.document = {
     body,
     documentElement: { clientWidth: 1000 },
+    scrollingElement: { scrollTop: 0 },
     addEventListener: (type, run) => page.addEventListener(type, run),
     removeEventListener: (type, run) => page.removeEventListener(type, run),
     fire: (type, detail) => page.fire(type, detail),

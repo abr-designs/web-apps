@@ -235,3 +235,69 @@ test('Share copies the plain address when the browser refuses a named link', asy
   const copied = await shareWith(draft(song), { richCopy: false });
   assert.match(copied.plainOnly, /^https:\/\/example\.com\/#v1=/);
 });
+
+/** Opens the first card's edit window on a phone. @created Claude (claude-opus-5-6) — 2026-12-23 */
+function editOnPhone(options = {}) {
+  const page = start({ phone: true, draft: draft(...shows), ...options });
+  page.root.querySelector('.edit-button').click();
+  const dialog = page.body.querySelector('.edit-dialog');
+  const button = (text) => dialog.querySelectorAll('button').find((b) => b.textContent === text);
+  return { ...page, dialog, button };
+}
+
+test('phones get short cards without fields, and other screens keep theirs', () => {
+  const phone = start({ phone: true, draft: draft(...shows) });
+  assert.equal(phone.root.querySelectorAll('.card-compact').length, 3);
+  assert.equal(phone.root.querySelector('textarea'), null);
+  const wide = start({ draft: draft(...shows) });
+  assert.equal(wide.root.querySelector('.edit-button'), null);
+  assert.equal(wide.root.querySelectorAll('textarea').length, 3);
+});
+
+test('the edit window saves while typing, and closing it updates the card and returns the focus', () => {
+  const page = editOnPhone();
+  page.dialog.querySelector('input').enter('New name');
+  page.dialog.querySelector('textarea').enter('Loved it');
+  assert.equal(page.saved().items[0].title, 'New name');
+  assert.equal(page.saved().items[0].note, 'Loved it');
+  assert.equal(page.dialog.querySelector('.title-cover').textContent, 'New name');
+  page.button('Done').click();
+  assert.equal(page.body.querySelector('.edit-dialog'), null);
+  assert.equal(page.root.querySelector('.card-title').textContent, 'New name');
+  assert.equal(document.activeElement, page.labelled('Edit New name'));
+});
+
+test('Remove in the edit window closes it, and Undo brings the item back', () => {
+  const page = editOnPhone();
+  page.button('Remove').click();
+  assert.equal(page.body.querySelector('.edit-dialog'), null);
+  assert.equal(order(page), 'BC');
+  page.toast.querySelector('button').click();
+  assert.equal(order(page), 'ABC');
+});
+
+test('a new image shows in the edit window and on the card', async () => {
+  const page = editOnPhone({ draft: draft({ ...shows[0], img: 'z:1/1' }) });
+  page.button('Change image').click();
+  await settle();
+  const picker = page.body.querySelector('.add-dialog');
+  picker.querySelector('input').enter('https://example.com/new.jpg');
+  picker.querySelector('form').fire('submit');
+  await settle();
+  assert.equal(page.saved().items[0].img, 'h:example.com/new.jpg');
+  assert.match(page.dialog.querySelector('img').src, /new\.jpg/);
+  assert.match(page.root.querySelector('.card-compact').querySelector('img').src, /new\.jpg/);
+});
+
+test('phone cards are dragged up and down, or moved with the up and down arrow keys', () => {
+  const page = start({ phone: true, draft: draft(...shows) });
+  const grip = page.root.querySelector('.drag-grip');
+  const pointer = (clientY) => ({ pointerId: 1, button: 0, pointerType: 'touch', clientX: 0, clientY });
+  grip.fire('pointerdown', pointer(100));
+  grip.fire('pointermove', pointer(580));
+  grip.fire('pointerup', pointer(580));
+  assert.equal(order(page), 'BCA');
+  page.labelled('Reorder A, 3 of 3').fire('keydown', { key: 'ArrowUp' });
+  assert.equal(order(page), 'BAC');
+  assert.equal(document.activeElement, page.labelled('Reorder A, 2 of 3'));
+});

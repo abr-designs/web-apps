@@ -10,11 +10,14 @@ import { loadDraft, saveDraft } from './draft.mjs';
 import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs';
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
+import { openEditDialog } from './editDialog.mjs';
 import { fillImage, findStills } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
 const LONG_LINK = 4000;
 const UNDO_MS = 5000;
+// The width where the shared page also switches to its phone layout.
+const PHONE = '(max-width: 720px)';
 const STILLS_PENDING = ' Some backgrounds are still loading. Share again in a moment to include them.';
 const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Year (optional)', book: 'Author' };
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
@@ -185,6 +188,9 @@ export function renderEditor(root, actions) {
   const shelvesBox = el('div', 'shelves');
   const artOf = new WeakMap();
   const handPicked = new WeakSet();
+  const phone = matchMedia(PHONE);
+  // The item open in the phone's edit window, and how to redraw its artwork there.
+  let editing = null;
 
   /** Sets an item's image and redraws only its artwork, so typing in its card isn't interrupted. @created Claude (claude-opus-5-6) — 2026-12-22 */
   const setImage = (item, img) => {
@@ -195,6 +201,7 @@ export function renderEditor(root, actions) {
     art.append(...old.querySelectorAll('.rank'));
     old.replaceWith(art);
     artOf.set(item, art);
+    if (editing?.item === item) editing.showArt();
   };
 
   /** Looks for a better image in the background, without replacing a hand-picked one. An item removed meanwhile still gets it, ready for Undo. @created Claude (claude-opus-5-6) — 2026-12-22 */
@@ -220,9 +227,10 @@ export function renderEditor(root, actions) {
     shelvesBox.replaceChildren(...KINDS.map((kind) => {
       const section = el('section', 'shelf');
       section.append(el('h2', 'shelf-title', KIND_LABELS[kind]));
-      const row = el('div', 'shelf-row');
+      const row = el('div', phone.matches ? 'shelf-row is-list' : 'shelf-row');
+      const buildCard = phone.matches ? compactCard : editableCard;
       const items = list.items.filter((i) => i.kind === kind);
-      items.forEach((item, position) => row.append(editableCard(item, position, items.length)));
+      items.forEach((item, position) => row.append(buildCard(item, position, items.length)));
       const add = el('button', `card add-tile card-${kind}`);
       add.type = 'button';
       add.append(el('span', 'add-plus', '+'), el('span', '', `Add ${SINGULAR[kind]}`));
@@ -260,13 +268,8 @@ export function renderEditor(root, actions) {
     });
   };
 
-  /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
-  const editableCard = (item, position, count) => {
-    const card = el('article', `card card-edit card-${item.kind}`);
-    const art = renderArt(item);
-    if (list.ranked) art.append(renderRank(position + 1));
-    card.append(art);
-    artOf.set(item, art);
+  /** Builds an item's Change image button and text fields. `onTitle` runs when its title changes. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const itemFields = (item, onTitle) => {
     const changeImage = el('button', 'button change-image', 'Change image');
     changeImage.type = 'button';
     changeImage.addEventListener('click', async () => {
@@ -275,12 +278,89 @@ export function renderEditor(root, actions) {
       handPicked.add(item);
       setImage(item, img);
     });
-    const body = el('div', 'card-body');
-    const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); showTitle(); } });
+    const labelImage = () => changeImage.setAttribute('aria-label', `Change image for ${item.title || SINGULAR[item.kind]}`);
+    labelImage();
+    const titleField = textField('Title', { value: item.title, max: 120, onInput: (v) => { item.title = v.trim(); save(); labelImage(); onTitle(); } });
     const subField = textField(SUB_PLACEHOLDER[item.kind].replace(' (optional)', ''), {
       value: item.sub, max: 120, placeholder: SUB_PLACEHOLDER[item.kind], onInput: (v) => { item.sub = v.trim(); save(); },
     });
     const noteField = textField('Note', { value: item.note, max: 500, placeholder: 'Add a note (optional)', multiline: true, onInput: (v) => { item.note = v.trim(); save(); } });
+    return [changeImage, titleField.label, subField.label, noteField.label];
+  };
+
+  /** Makes a card sortable by dragging or with the arrow keys, and returns its drag handle. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const addGrip = (card, item, { vertical = false } = {}) => {
+    const steps = vertical ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: -1, ArrowRight: 1 };
+    const grip = el('span', 'drag-grip');
+    grip.title = 'Drag to reorder';
+    grip.tabIndex = 0;
+    grip.setAttribute('role', 'button');
+    grip.addEventListener('keydown', (event) => {
+      const step = steps[event.key];
+      if (!step) return;
+      event.preventDefault();
+      move(item, step);
+      // Moving redraws the card, so the focus has to follow it.
+      artOf.get(item).closest('.card-edit').querySelector('.drag-grip').focus();
+    });
+    card.classList.add('is-sortable');
+    enableDrag(card, (places) => move(item, places), { vertical });
+    return grip;
+  };
+
+  /** Opens the phone's edit window for an item, and brings its card up to date afterwards. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const openEditor = (item) => {
+    let art = renderArt(item);
+    const showArt = () => {
+      const next = renderArt(item);
+      art.replaceWith(next);
+      art = next;
+    };
+    editing = { item, showArt };
+    openEditDialog({
+      heading: `Edit ${SINGULAR[item.kind]}`,
+      art,
+      fields: itemFields(item, () => art.querySelector('.title-cover')?.replaceWith(titleCover(item))),
+      onRemove: () => remove(item),
+      onClose: () => {
+        editing = null;
+        renderShelves();
+        if (list.items.includes(item)) artOf.get(item).closest('.card-edit').querySelector('.edit-button')?.focus();
+      },
+    });
+  };
+
+  /** Builds a phone's card for one item: cover, title and subtitle, with a pencil that opens the edit window. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const compactCard = (item, position, count) => {
+    const name = item.title || SINGULAR[item.kind];
+    const card = el('article', `card card-edit card-compact card-${item.kind}`);
+    const art = renderArt(item);
+    if (list.ranked) art.append(renderRank(position + 1));
+    artOf.set(item, art);
+    const text = el('div', 'compact-text');
+    text.append(el('h3', 'card-title', item.title || 'Untitled'));
+    if (item.sub) text.append(el('p', 'card-sub', item.sub));
+    const edit = el('button', 'icon-button edit-button');
+    edit.type = 'button';
+    edit.setAttribute('aria-label', `Edit ${name}`);
+    edit.addEventListener('click', () => openEditor(item));
+    card.append(art, text, edit);
+    if (count > 1) {
+      const grip = addGrip(card, item, { vertical: true });
+      grip.setAttribute('aria-label', `Reorder ${name}, ${position + 1} of ${count}. Use the up and down arrow keys.`);
+      card.append(grip);
+    }
+    return card;
+  };
+
+  /** Builds an editable card for one item. @created Claude (claude-opus-5-5) — 2026-12-21 */
+  const editableCard = (item, position, count) => {
+    const card = el('article', `card card-edit card-${item.kind}`);
+    const art = renderArt(item);
+    if (list.ranked) art.append(renderRank(position + 1));
+    card.append(art);
+    artOf.set(item, art);
+    const body = el('div', 'card-body');
     const tools = el('div', 'card-tools');
     const removeButton = el('button', 'icon-button small', '✕');
     removeButton.type = 'button';
@@ -288,32 +368,18 @@ export function renderEditor(root, actions) {
     tools.append(removeButton);
     let grip = null;
     if (count > 1) {
-      grip = el('span', 'drag-grip');
-      grip.title = 'Drag to reorder';
-      grip.tabIndex = 0;
-      grip.setAttribute('role', 'button');
-      grip.addEventListener('keydown', (event) => {
-        const step = { ArrowLeft: -1, ArrowRight: 1 }[event.key];
-        if (!step) return;
-        event.preventDefault();
-        move(item, step);
-        // Moving redraws the card, so the focus has to follow it.
-        artOf.get(item).closest('.card-edit').querySelector('.drag-grip').focus();
-      });
+      grip = addGrip(card, item);
       tools.prepend(grip);
-      card.classList.add('is-sortable');
-      enableDrag(card, (steps) => move(item, steps));
     }
     /** Puts the title on the control labels, and on the title cover when there is no image. @created Claude (claude-opus-5-6) — 2026-12-22 */
     const showTitle = () => {
       const name = item.title || SINGULAR[item.kind];
-      changeImage.setAttribute('aria-label', `Change image for ${name}`);
       removeButton.setAttribute('aria-label', `Remove ${name}`);
       grip?.setAttribute('aria-label', `Reorder ${name}, ${position + 1} of ${count}. Use the left and right arrow keys.`);
       artOf.get(item).querySelector('.title-cover')?.replaceWith(titleCover(item));
     };
     showTitle();
-    body.append(changeImage, titleField.label, subField.label, noteField.label, tools);
+    body.append(...itemFields(item, showTitle), tools);
     card.append(body);
     return card;
   };
@@ -322,6 +388,8 @@ export function renderEditor(root, actions) {
   renderShelves();
   root.replaceChildren(hero, shelvesBox, renderCredit());
   document.title = 'Favourite Things';
+  // Turning a phone sideways can cross the width between the two kinds of card.
+  phone.addEventListener('change', () => { if (shelvesBox.isConnected) renderShelves(); });
 
   // Items added before stills existed, or whose lookup failed.
   fillStills(list.items);
