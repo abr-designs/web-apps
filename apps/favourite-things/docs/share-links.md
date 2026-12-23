@@ -5,7 +5,7 @@ date: 2026-12-22
 
 # Share links
 
-A share link holds the whole list in the URL fragment, which browsers never send to the server. Links people have already sent can't be updated, so every released version must keep opening.
+A share link holds the whole list in the URL fragment, which browsers never send to the server. The optional short link is the one exception (see Short links). Links people have already sent can't be updated, so every released version must keep opening.
 
 ## Format
 
@@ -33,7 +33,7 @@ Empty strings and an off `ranked` are left out.
 ## How it works
 
 - **Write:** `shareHash()` builds the fragment, always in the version set by `LINK_VERSION`.
-- **Copy:** `copyLink()` in `js/editor.mjs` puts two versions on the clipboard: a link named after the list (`headerTitle()`) for apps that accept formatted text, and the plain address for the rest. If the browser refuses, only the address is copied.
+- **Copy:** `copyLink()` in `js/shareDialog.mjs` puts two versions on the clipboard: a link named after the list (`headerTitle()`) for apps that accept formatted text, and the plain address for the rest. If the browser refuses, only the address is copied, and if it refuses that too, the dialog shows the link to copy by hand.
 - **Preview card:** the `og:` tags in `index.html` give chat apps a card. It is the same for every list, because the fragment never reaches the server. Leave out `og:url`: apps may link to it instead, which would drop the list. The image, `preview-card.png` (1200 x 630), is loaded from the live site, so a change to it shows only after merging to `main`.
 - **Read:** `modeFor()` splits the version from the payload, and `decodeList(payload, version)` picks that version's decoder from `DECODERS`.
 - Every decoder returns the current list shape (`docs/architecture.md`), so the rest of the app never sees a version.
@@ -43,7 +43,17 @@ Empty strings and an off `ranked` are left out.
 | Version above `LINK_VERSION` (an out-of-date cached page) | `NewerVersionError` | "This link needs a newer version of the page" |
 | Cut off, corrupt or too large | `CodecError` | "This link looks incomplete" |
 
-Limits: decoding stops at 256 KB of expanded data and keeps 200 items. The editor warns when a link passes 4,000 characters.
+Limits: decoding stops at 256 KB of expanded data and keeps 200 items. The Share dialog warns when a link passes 4,000 characters.
+
+## Short links
+
+The Share dialog can copy a short link made by is.gd, which redirects to the full link.
+
+- `shorten()` in `js/shareDialog.mjs` sends is.gd the full link, and with it the whole list. This happens only when someone picks Short link and presses Copy. Keep the text that tells them so.
+- A short link works only while is.gd runs. The full link depends on no other service.
+- is.gd accepted 4,989 characters and refused 7,629 when checked on 2026-12-23, so longer lists than `SHORT_LINK_MAX` get the full link only.
+- is.gd refuses `localhost` addresses, so test a real short link from a deployed preview.
+- TinyURL was ruled out because it lets only its own site read the short link it makes (CORS).
 
 ## Does my change need a new version?
 

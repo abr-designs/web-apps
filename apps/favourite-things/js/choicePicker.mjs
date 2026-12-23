@@ -1,7 +1,7 @@
 // Created by Claude (claude-opus-5-6)
 // Date: 2026-12-23
 
-// A labelled row of radio buttons, used by the Embed and Picture dialogs.
+// A labelled row of radio buttons, used by the Share, Embed and Picture dialogs.
 
 import { el } from './cards.mjs';
 

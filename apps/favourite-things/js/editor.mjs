@@ -13,14 +13,13 @@ import { openImageDialog } from './imageDialog.mjs';
 import { openEditDialog } from './editDialog.mjs';
 import { openEmbedDialog } from './embedDialog.mjs';
 import { openPictureDialog } from './pictureDialog.mjs';
+import { openShareDialog } from './shareDialog.mjs';
 import { fillImage, findStills } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
-const LONG_LINK = 4000;
 const UNDO_MS = 5000;
 // The width where the shared page also switches to its phone layout.
 const PHONE = '(max-width: 720px)';
-const STILLS_PENDING = ' Some backgrounds are still loading. Share again in a moment to include them.';
 const SUB_PLACEHOLDER = { song: 'Artist (optional)', movie: 'Year', show: 'Year', game: 'Year (optional)', book: 'Author' };
 const SINGULAR = { song: 'song', movie: 'movie', show: 'show', game: 'game', book: 'book' };
 
@@ -67,41 +66,6 @@ function textField(labelText, { value, max, placeholder = '', multiline = false,
   return { label, input };
 }
 
-/** Copies a link that pastes as its name where formatted text is accepted, and as the address elsewhere. @created Claude (claude-opus-5-6) — 2026-12-23 */
-async function copyLink(url, name) {
-  const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-  try {
-    await navigator.clipboard.write([new ClipboardItem({
-      'text/html': new Blob([`<a href="${url}">${label}</a>`], { type: 'text/html' }),
-      'text/plain': new Blob([url], { type: 'text/plain' }),
-    })]);
-    return true;
-  } catch {
-    return copyText(url);
-  }
-}
-
-/** Copies text to the clipboard, falling back to a selectable field. @created Claude (claude-opus-5-5) — 2026-12-21 */
-async function copyText(text) {
-  try {
-    await navigator.clipboard.writeText(text);
-    return true;
-  } catch {
-    const dialog = el('dialog', 'add-dialog');
-    const field = el('input');
-    field.readOnly = true;
-    field.value = text;
-    const close = el('button', 'button', 'Done');
-    close.type = 'button';
-    close.addEventListener('click', () => { dialog.close(); dialog.remove(); });
-    dialog.append(el('h2', 'add-title', 'Copy your link'), field, close);
-    document.body.append(dialog);
-    dialog.showModal();
-    field.select();
-    return false;
-  }
-}
-
 /** Renders the editor for the person's own draft. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderEditor(root, actions) {
   const list = loadDraft();
@@ -119,20 +83,6 @@ export function renderEditor(root, actions) {
 
   const shareUrl = async () => `${location.origin}${location.pathname}${await shareHash(list)}`;
 
-  const share = el('button', 'button button-primary', 'Share');
-  share.type = 'button';
-  share.addEventListener('click', async () => {
-    if (list.items.length === 0) {
-      showToast('Add something first, then you can share your list.', { beside: share });
-      return;
-    }
-    const url = await shareUrl();
-    const copied = await copyLink(url, headerTitle(list));
-    const long = url.length > LONG_LINK ? ' This link is long. Some chat apps cut long links, so try it before sending.' : '';
-    const extra = `${stillLookups > 0 ? STILLS_PENDING : ''}${long}`;
-    if (copied) showToast(`Link copied.${extra}`, { duration: extra ? 6000 : 3000, beside: share });
-    else if (extra) showToast(extra.trim(), { duration: 6000, beside: share });
-  });
   const preview = el('button', 'button', 'Preview');
   preview.type = 'button';
   preview.addEventListener('click', async () => {
@@ -159,6 +109,8 @@ export function renderEditor(root, actions) {
   };
   const embed = dialogButton('Embed', 'Add something first, then you can embed your list.', openEmbedDialog);
   const picture = dialogButton('Picture', 'Add something first, then you can share a picture of your list.', openPictureDialog);
+  const share = dialogButton('Share', 'Add something first, then you can share your list.', openShareDialog);
+  share.classList.add('button-primary');
   actions.replaceChildren(embed, picture, preview, share);
 
   // Header

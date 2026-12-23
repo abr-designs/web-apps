@@ -35,7 +35,8 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/embedDialog.mjs` | Embed dialog: HTML or Notion, colour choice, preview and copy |
 | `js/picture.mjs` | Draws the square picture for chat apps |
 | `js/pictureDialog.mjs` | Picture dialog: colour choice, share and download |
-| `js/choicePicker.mjs` | Row of radio buttons in the Embed and Picture dialogs |
+| `js/shareDialog.mjs` | Share dialog: copies the full link, or a short one from is.gd (`docs/share-links.md`) |
+| `js/choicePicker.mjs` | Row of radio buttons in the Share, Embed and Picture dialogs |
 | `js/dragCards.mjs` | Drag and drop within a row or list of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |

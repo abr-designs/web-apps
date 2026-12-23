@@ -95,12 +95,15 @@ test('editing a title updates its title cover and button labels, and keeps the r
   assert.ok(labelled('Change image for song'));
 });
 
-test('the Share message shows by its button, and other messages at the bottom', async () => {
+test('the message for sharing an empty list shows by its button, and other messages at the bottom', async () => {
   const { actions, toast, labelled } = start({ draft: draft(song) });
+  labelled('Remove').click();
+  const undo = toast.querySelector('button');
   actions.querySelector('.button-primary').click();
-  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
-  assert.match(toast.textContent, /Link copied/);
+  await settle();
+  assert.match(toast.textContent, /^Add something first/);
   assert.ok(toast.classList.contains('is-beside'));
+  undo.click();
   labelled('Remove').click();
   assert.equal(toast.classList.contains('is-beside'), false);
 });
@@ -179,61 +182,30 @@ test('a tooltip beside the ranked toggle says it adds The best of the best', () 
   assert.equal(row.querySelector('.help-button').getAttribute('aria-describedby'), tip.id);
 });
 
-test('Share says when stills are still loading, and stops once they are found', async () => {
+test('the Share window says when stills are still loading, and stops once they are found', async () => {
   const answer = deferred();
   const page = { query: { pages: { 501: { pageid: 501, pageprops: { wikibase_item: 'Q501' } } } } };
   const claims = { claims: { P345: [{ mainsnak: { datavalue: { value: 'tt0000501' } } }] } };
   const fetchImpl = async (url) => ({ ok: true, json: async () => (url.includes('wikidata.org') ? answer.promise : page) });
   const movie = { kind: 'movie', id: '501', title: 'Heat', sub: '1995', img: '', note: '' };
-  const { actions, toast, saved } = start({ fetchImpl, draft: draft(movie) });
+  const { actions, body, saved } = start({ fetchImpl, draft: draft(movie) });
   const share = actions.querySelectorAll('button').find((b) => b.textContent === 'Share');
+  /** Presses Share, then closes the window and returns its text. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const shareText = async () => {
+    share.click();
+    // Packing the link runs outside the event loop, so it can outlast one settle().
+    for (let i = 0; i < 50 && !body.querySelector('dialog'); i += 1) await settle();
+    const dialog = body.querySelector('dialog');
+    const text = dialog.textContent;
+    dialog.close();
+    return text;
+  };
   await settle();
-  share.click();
-  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
-  assert.match(toast.textContent, /^Link copied\. Some backgrounds are still loading/);
+  assert.match(await shareText(), /Share your list.*Some backgrounds are still loading/);
   answer.resolve(claims);
   await settle();
   assert.equal(saved().items[0].bg, 'tt0000501');
-  toast.textContent = '';
-  share.click();
-  // Packing the link runs outside the event loop, so it can outlast one settle().
-  for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
-  assert.equal(toast.textContent, 'Link copied.');
-});
-
-/** Shares a draft and returns what reached the clipboard. @created Claude (claude-opus-5-6) — 2026-12-23 */
-async function shareWith(list, { richCopy = true } = {}) {
-  const page = start({ draft: list });
-  const copied = {};
-  globalThis.ClipboardItem = class { constructor(parts) { this.parts = parts; } };
-  navigator.clipboard.writeText = async (text) => { copied.plainOnly = text; };
-  navigator.clipboard.write = async ([item]) => {
-    if (!richCopy) throw new TypeError('not supported');
-    for (const [type, blob] of Object.entries(item.parts)) copied[type] = await blob.text();
-  };
-  page.actions.querySelector('.button-primary').click();
-  for (let i = 0; i < 50 && !page.toast.textContent; i += 1) await settle();
-  delete globalThis.ClipboardItem;
-  assert.match(page.toast.textContent, /^Link copied/);
-  return copied;
-}
-
-test('Share copies a link named after the list, with the plain address beside it', async () => {
-  const copied = await shareWith({ ...draft(song), name: 'Alex' });
-  const url = copied['text/plain'];
-  assert.match(url, /^https:\/\/example\.com\/#v1=[\w-]+$/);
-  assert.equal(copied['text/html'], `<a href="${url}">Alex's Favourites of 2026</a>`);
-  assert.equal(copied.plainOnly, undefined);
-});
-
-test('a list title cannot add HTML to the copied link', async () => {
-  const copied = await shareWith({ ...draft(song), title: 'Me & <b>you</b>' });
-  assert.match(copied['text/html'], />Me &amp; &lt;b>you&lt;\/b><\/a>$/);
-});
-
-test('Share copies the plain address when the browser refuses a named link', async () => {
-  const copied = await shareWith(draft(song), { richCopy: false });
-  assert.match(copied.plainOnly, /^https:\/\/example\.com\/#v1=/);
+  assert.doesNotMatch(await shareText(), /still loading/);
 });
 
 /** Opens the first card's edit window on a phone. @created Claude (claude-opus-5-6) — 2026-12-23 */

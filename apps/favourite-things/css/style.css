@@ -346,7 +346,7 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 .picture-dialog { width: min(480px, calc(100vw - 32px)); }
 .picture-preview { aspect-ratio: 1; border: 1px solid var(--line); border-radius: var(--radius); background: var(--placeholder); overflow: hidden; }
 .picture-preview img { display: block; width: 100%; }
-.choices[hidden], .embed-preview[hidden] { display: none; }
+.choices[hidden], .field[hidden], .embed-preview[hidden] { display: none; }
 .embed-preview { display: block; width: 100%; height: 130px; border: 0; }
 .embed-preview.is-widget { height: 250px; border: 1px solid var(--line); border-radius: var(--radius); }
 .add-title { margin: 0; font-weight: 700; font-size: 26px; }
