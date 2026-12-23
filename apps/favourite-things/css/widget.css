@@ -1,0 +1,58 @@
+/* Created by Claude (claude-opus-5-6) */
+/* Date: 2026-12-23 */
+/* The compact view inside another site's frame. It fits any frame size, so its measures come from the frame. */
+
+/* The logo would cover the note or the small covers in a frame this size. */
+:root[data-embed] .app-logo, :root[data-embed] .topbar { display: none; }
+:root[data-embed] body { background: var(--surface); }
+:root[data-embed] main { padding: 0; }
+
+.widget { height: 100vh; min-height: 120px; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+.widget a { color: inherit; }
+.widget a:focus-visible, .widget-thumb:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.widget-head { flex: none; display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.widget-title { margin: 0; min-width: 0; font-size: 18px; font-weight: 700; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget .widget-link { flex: none; font-size: 14px; font-weight: 600; color: var(--accent); }
+
+.widget-body { flex: 1; min-height: 0; display: flex; align-items: center; gap: 18px; }
+/* Covers and texts are stacked, and one of each shows at a time. */
+.widget-covers, .widget-texts { display: grid; }
+.widget-covers > *, .widget-texts > * { grid-area: 1 / 1; visibility: hidden; opacity: 0; transition: opacity 0.4s, visibility 0.4s; }
+.widget-covers > .is-on, .widget-texts > .is-on { visibility: visible; opacity: 1; }
+/* 68px is the padding, the header and the gap under it. */
+.widget-covers { flex: none; align-items: center; width: min(34vw, (100vh - 68px) / 1.5, 260px); }
+.widget-cover .art { border-radius: 10px; }
+
+.widget-side { flex: 1; min-width: 0; max-height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.widget-texts { flex: 0 1 auto; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: center; }
+.widget-text { min-height: 0; max-height: 100%; display: flex; flex-direction: column; gap: 2px; }
+.widget-kind { flex: none; margin: 0; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.widget-name { flex: none; margin: 0; font-size: clamp(17px, 3.4vw, 24px); font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.widget-name a { text-decoration: none; }
+.widget-name a:hover { text-decoration: underline; }
+.widget-note { min-height: 0; margin: 4px 0 0; font-size: 15px; line-height: 1.45; white-space: pre-line; overflow-wrap: anywhere; overflow-y: auto; scrollbar-width: thin; }
+
+.widget-thumbs { flex: none; display: flex; align-items: center; gap: 8px; padding: 3px; }
+.widget-thumbs:empty { display: none; }
+.widget-thumb { width: 30px; padding: 0; border: 0; background: none; cursor: pointer; opacity: 0.7; }
+.widget-thumb .art { border-radius: 4px; }
+.widget-thumb .title-cover { color: transparent; }
+.widget-thumb:hover, .widget-thumb[aria-pressed="true"] { opacity: 1; }
+.widget-thumb[aria-pressed="true"] .art { box-shadow: 0 0 0 2px var(--accent); }
+.widget .credit { flex: none; margin: 0; padding: 0; font-size: 11px; text-align: left; }
+.widget-message { margin: 0; padding: 24px; text-align: center; color: var(--muted); }
+
+@media (max-width: 420px) {
+  .widget { padding: 12px; }
+  .widget-body { gap: 12px; }
+  .widget-thumb { width: 24px; }
+  .widget-title { font-size: 16px; }
+  .widget-note { font-size: 14px; }
+}
+/* A very short frame keeps the pick itself. */
+@media (max-height: 210px) {
+  .widget-thumbs { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .widget-covers > *, .widget-texts > * { transition: none; }
+}

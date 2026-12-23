@@ -1,0 +1,352 @@
+/* Created by Claude (claude-opus-5-6) */
+/* Date: 2026-12-22 */
+/* Shared page: a Spotlight opening, then one full-screen chapter per category. */
+
+html:has(.spotlight) { scroll-snap-type: y proximity; }
+main:has(.spotlight) { padding-bottom: 0; }
+
+/* The banners run under the top bar, so it only shows its buttons. */
+body:has(.spotlight) .topbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  background: none;
+  backdrop-filter: none;
+  pointer-events: none;
+}
+body:has(.spotlight) .topbar > * { pointer-events: auto; }
+
+.stage {
+  --gutter: clamp(16px, 5vw, 80px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 100vh;
+  min-height: 100svh;
+  scroll-snap-align: start;
+}
+
+/* Banner */
+.backdrop, .stage-fade { position: absolute; inset: 0; z-index: -1; }
+.backdrop-image {
+  position: absolute;
+  /* Past the edges, so the blur doesn't fade in from them. */
+  inset: -40px;
+  width: calc(100% + 80px);
+  height: calc(100% + 80px);
+  object-fit: cover;
+  filter: blur(14px);
+  opacity: 0;
+  transition: opacity 1.4s ease;
+}
+/* Low enough that the text stays readable over pure black or white artwork in either theme. */
+.backdrop-image.is-on { opacity: 0.45; }
+.spotlight .stage-fade {
+  background:
+    linear-gradient(90deg, var(--bg) 10%, transparent 90%),
+    linear-gradient(0deg, var(--bg), transparent 40%);
+}
+.chapter .stage-fade { background: linear-gradient(0deg, var(--bg) 20%, transparent 100%); }
+
+/* Opening */
+.spotlight {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  gap: 20px;
+  --see-more: clamp(84px, 14svh, 124px);
+  padding: 64px var(--gutter) calc(var(--see-more) + 8px);
+}
+.spotlight-title {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(40px, min(7.5vw, 11svh), 150px);
+  line-height: 0.95;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+.spotlight-title[data-size="medium"] { font-size: clamp(34px, min(6vw, 9svh), 104px); }
+.spotlight-title[data-size="long"] { font-size: clamp(28px, min(5vw, 7svh), 72px); }
+.spotlight-intro { margin: 16px 0 0; font-size: clamp(18px, 2vw, 26px); line-height: 1.4; overflow-wrap: anywhere; }
+.spotlight-lead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 14px; margin-bottom: 14px; }
+.spotlight-lead-title { margin: 0; font-weight: 700; font-size: clamp(20px, 2.4vw, 32px); line-height: 1.2; color: var(--accent); }
+.spotlight-lead-sub { margin: 0; font-size: clamp(14px, 1.4vw, 18px); }
+/* Every item is --unit wide and the focused one --grow times that, so the row's total width never changes. */
+.spotlight-picks {
+  --gap: clamp(8px, 2vw, 28px);
+  --grow: 1.7;
+  --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / (var(--count) - 1 + var(--grow)), 14.5svh);
+  --caption: 88px;
+  display: flex;
+  align-items: flex-end;
+  gap: var(--gap);
+  min-height: calc(var(--unit) * var(--grow) * var(--tallest) + var(--caption));
+}
+.spotlight-pick {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  width: var(--unit);
+  padding: 0 0 var(--caption);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: width 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.spotlight-pick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius); }
+.spotlight-pick.is-on { width: calc(var(--unit) * var(--grow)); }
+.spotlight-pick .art { border-radius: var(--radius); text-align: left; opacity: 0.7; transition: opacity 0.7s ease; }
+.spotlight-pick.is-on .art { opacity: 1; box-shadow: 0 16px 40px rgba(10, 20, 14, 0.35); }
+.spotlight-kind { position: absolute; left: 0; right: 0; bottom: calc(var(--caption) - 44px); margin: 0; font-weight: 600; font-size: clamp(12px, 1.5vw, 18px); line-height: 24px; }
+.is-on .spotlight-kind { color: var(--accent); }
+/* Full width from the start, so the name doesn't rewrap while its item grows. */
+.spotlight-name {
+  position: absolute;
+  top: calc(100% - var(--caption) + 46px);
+  left: 50%;
+  width: calc(var(--unit) * var(--grow));
+  margin: 0;
+  transform: translateX(-50%);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-weight: 700;
+  font-size: clamp(14px, 1.5vw, 18px);
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.is-on .spotlight-name { opacity: 1; transition-delay: 0.3s; }
+
+/* The large view above the row, on phones only. */
+.spotlight-features { display: none; }
+
+/* Under the focused item only, filling while it has time left. */
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% - var(--caption) + 10px);
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 22%, transparent);
+}
+.spotlight-pick:not(.is-on) .progress { visibility: hidden; }
+.progress-fill { height: 100%; background: var(--accent); transform-origin: left; animation: progress-fill var(--step) linear both paused; }
+.is-running .progress-fill { animation-play-state: running; }
+@keyframes progress-fill { from { transform: scaleX(0); } }
+
+/* The next category's name shows its top half here, and fades once that category takes over. */
+.see-more {
+  position: absolute;
+  left: var(--gutter);
+  bottom: 0;
+  height: var(--see-more);
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.is-current .see-more, .see-more:focus-visible { opacity: 1; }
+.see-more:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.see-more-prompt { display: block; font-weight: 600; font-size: 18px; line-height: 28px; }
+.see-more-arrow { display: inline-block; color: var(--accent); animation: see-more-bob 1.6s ease-in-out infinite paused; }
+.is-running .see-more-arrow { animation-play-state: running; }
+@keyframes see-more-bob { 50% { transform: translateY(6px); } }
+.see-more-peek {
+  display: block;
+  font-weight: 700;
+  font-size: calc((var(--see-more) - 28px) * 1.7);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--text) 55%, transparent);
+  transition: color 0.2s ease;
+}
+.see-more:hover .see-more-peek { color: var(--accent); }
+
+/* Section bars, down the left edge */
+.section-bars {
+  position: fixed;
+  left: 0;
+  top: 50%;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+.section-bar { position: relative; width: 16px; height: clamp(36px, 9svh, 72px); padding: 0; border: 0; background: none; cursor: pointer; }
+.section-bar::before, .section-bar::after {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  bottom: 3px;
+  width: 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--text) 28%, transparent);
+}
+.section-bar::after { background: var(--accent); clip-path: inset(0 0 calc(100% - var(--seen, 0) * 100%) 0 round 5px); }
+.section-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: -1px; border-radius: 4px; }
+.section-bar-label {
+  position: absolute;
+  left: 18px;
+  top: 50%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font: 600 14px/1.4 var(--font);
+  white-space: nowrap;
+  transform: translateY(-50%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.section-bar:hover .section-bar-label, .section-bar:focus-visible .section-bar-label { opacity: 1; }
+@media (min-width: 900px) {
+  .section-bar { width: 32px; }
+  .section-bar::before, .section-bar::after { left: 13px; }
+  .section-bar-label { left: 34px; }
+}
+
+/* Categories */
+.chapter { display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-top: 88px; }
+.chapter-title {
+  margin: 0 var(--gutter);
+  font-weight: 700;
+  font-size: clamp(72px, 19vw, 280px);
+  line-height: 0.95;
+  letter-spacing: -0.04em;
+}
+/* The highlighted item's note starts right after the last cover. Covers that need more than their share scroll. */
+.chapter-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.chapter-body.has-notes { grid-template-columns: fit-content(62.5%) minmax(280px, 1fr); }
+.chapter-body:not(.has-notes) .chapter-notes { display: none; }
+/* Covers fade out before the note instead of being cut off. */
+@media (min-width: 721px) {
+  .has-notes .chapter-row { padding-right: 24px; mask-image: linear-gradient(90deg, #000 calc(100% - 24px), transparent); }
+}
+/* Notes share one cell, so the box is as tall as the longest and nothing moves when they change. */
+.chapter-notes { display: grid; padding: 4px var(--gutter) 128px 8px; }
+.chapter-note { grid-area: 1 / 1; max-width: 640px; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
+.chapter-note.is-active { opacity: 1; visibility: visible; }
+.chapter-note p { margin: 0; overflow-wrap: anywhere; }
+.chapter-note .chapter-note-title { font-weight: 700; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; color: var(--accent); }
+.chapter-note .chapter-note-sub { margin-top: 4px; font-size: 15px; }
+.chapter-note .chapter-note-text { margin-top: 12px; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.5; white-space: pre-line; }
+.chapter-row {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scroll-padding: 0 var(--gutter);
+  scrollbar-width: thin;
+  /* The bottom space keeps cards clear of the logo. */
+  padding: 4px var(--gutter) 128px;
+}
+.chapter-row .card.is-active { border-color: var(--accent); }
+/* Spotify lays its player out by height: 352px is the tall one and 152px the short one. */
+.chapter-row .card-song { position: relative; width: 300px; }
+/* Matching the colour scheme of Spotify's page keeps the frame see-through at its rounded corners. */
+.player { display: block; width: 100%; height: 352px; border: 0; color-scheme: light; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .chapter-title, .chapter-body {
+    opacity: 0;
+    transform: translateY(80px);
+    transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .chapter-body { transition-delay: 0.18s; }
+  .chapter.is-in .chapter-title, .chapter.is-in .chapter-body { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name, .spotlight-feature, .see-more, .chapter-note { transition: none; }
+}
+
+/* Phones: a feature cover over a strip of thumbnails, then a row of covers to swipe per category, with the middle one's note below. */
+@media (max-width: 720px) {
+  /* Each swipe up or down lands on the next category. One taller than the screen still scrolls freely inside. */
+  html:has(.spotlight) { scroll-snap-type: y mandatory; }
+  .stage { scroll-snap-stop: always; }
+  .spotlight { justify-content: flex-start; padding-top: 84px; }
+  .spotlight-highlights, .spotlight:not(:has(.spotlight-highlights)) .spotlight-text { margin-block: auto; }
+  .spotlight-features { display: grid; margin-bottom: 20px; }
+  .spotlight-feature {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: clamp(96px, 45svh - 188px, 48vw) minmax(0, 1fr);
+    align-items: end;
+    gap: 16px;
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0.6s;
+  }
+  .spotlight-feature.is-on { opacity: 1; visibility: visible; }
+  .spotlight-feature .art { border-radius: var(--radius); box-shadow: 0 16px 40px rgba(10, 20, 14, 0.35); }
+  .spotlight-feature-text { display: flex; flex-direction: column; gap: 4px; }
+  .spotlight-feature-kind { font-weight: 600; font-size: 16px; color: var(--accent); }
+  .spotlight-feature-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+  }
+  .spotlight-feature-sub { font-size: 15px; overflow-wrap: anywhere; }
+  .spotlight-feature .progress { position: static; margin-top: 10px; }
+
+  .spotlight-picks { --grow: 1; --unit: min((100vw - 2 * var(--gutter) - (var(--count) - 1) * var(--gap)) / var(--count), 9svh); --caption: 0px; }
+  .spotlight-pick .art { border-radius: 8px; }
+  .spotlight-pick.is-on .art { box-shadow: 0 0 0 2px var(--accent); }
+  .spotlight-pick .progress, .spotlight-kind, .spotlight-name, .spotlight-pick:only-child { display: none; }
+
+  /* A long note can make a category taller than the screen, so its banner covers the first screen instead of stretching. */
+  .chapter .backdrop, .chapter .stage-fade { bottom: auto; height: 100svh; overflow: hidden; }
+  .chapter { justify-content: flex-start; gap: 20px; padding-top: 84px; }
+  .chapter-body.has-notes { grid-template-columns: minmax(0, 1fr); }
+  .chapter-body:not(.has-notes) .chapter-notes { display: grid; }
+  .chapter-notes { padding: 16px var(--gutter) 104px; }
+  /* The side padding lets the first and last cards reach the middle. */
+  .chapter-row {
+    --card: min(56vw, 30svh);
+    gap: 14px;
+    padding: 4px calc((100% - var(--card)) / 2);
+    scroll-padding: 0;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .chapter-row:has(.card-song) { --card: 78vw; }
+  .chapter-row .card { flex: none; width: var(--card); scroll-snap-align: center; opacity: 0.55; transition: opacity 0.3s ease; }
+  .chapter-row .card.is-active { opacity: 1; }
+  /* The note below repeats the title, so only screen readers get it from the card. */
+  .chapter-row .card-body { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+  .player { height: 152px; }
+}
+
+/* Keeps the top buttons on one line on the narrowest phones. */
+@media (max-width: 360px) {
+  body:has(.spotlight) .topbar .button { padding: 8px 10px; font-size: 13px; }
+}
+
+/* Sits in the space the last row leaves above the logo. */
+.chapter .credit { position: absolute; left: var(--gutter); bottom: 24px; margin: 0; }

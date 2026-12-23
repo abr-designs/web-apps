@@ -1,0 +1,48 @@
+<!doctype html>
+<!-- Created by Claude (claude-opus-5-5) -->
+<!-- Date: 2026-12-21 -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Some image hosts refuse requests from other sites; sending no referrer lets them load. -->
+  <meta name="referrer" content="no-referrer">
+  <title>Favourite Things</title>
+  <meta name="description" content="Favourite songs, movies, shows, games and books of the year, all in one link.">
+  <!-- Preview card in chat apps. Leave out og:url: apps may link to it instead, which would drop the list after the #. -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Favourite Things">
+  <meta property="og:description" content="Favourite songs, movies, shows, games and books of the year, all in one link.">
+  <!-- Chat apps need a full address here, so every copy of the page uses the live site's image. -->
+  <meta property="og:image" content="https://abr-designs.github.io/web-apps/favourite-things/preview-card.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Favourite Things, beside covers for a book, a movie and a song">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="logo/logo.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/viewer.css">
+  <link rel="stylesheet" href="css/widget.css">
+  <script>
+    // Set the theme before first paint so the page doesn't flash. A link for another site's frame (js/widget.mjs) names its own.
+    const embed = new URLSearchParams(location.search).get('embed');
+    if (embed !== null) {
+      document.documentElement.dataset.embed = '';
+      if (embed === 'light' || embed === 'dark') document.documentElement.dataset.theme = embed;
+    } else try { const t = localStorage.getItem('favourite-things:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+  </script>
+  <script type="module" src="js/main.mjs"></script>
+</head>
+<body>
+  <img class="app-logo" src="logo/senor_claude.png" alt="">
+  <header class="topbar">
+    <button type="button" class="icon-button" id="theme-toggle" aria-label="Switch to dark theme"></button>
+    <div class="topbar-actions" id="actions"></div>
+  </header>
+  <main id="app"></main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
