@@ -4,7 +4,7 @@
 // The Picture dialog: pick colours, see the picture, then share or download it.
 
 import { drawPicture, loadPictureCovers } from './picture.mjs';
-import { colourPicker } from './colourPicker.mjs';
+import { choicePicker } from './choicePicker.mjs';
 import { headerTitle } from './items.mjs';
 import { el } from './cards.mjs';
 import { onOutsideClick } from './outsideClick.mjs';
@@ -109,7 +109,7 @@ export async function openPictureDialog(list, url, note = '', { loadCovers = loa
     dialog.remove();
   });
   onOutsideClick(dialog, () => dialog.close());
-  form.append(heading, colourPicker(['light', 'dark'], (name) => { colourName = name; update(); }), frame, hint, status, buttons);
+  form.append(heading, choicePicker('Colours', 'picture-colours', { light: 'Light', dark: 'Dark' }, (name) => { colourName = name; update(); }), frame, hint, status, buttons);
   dialog.append(form);
   document.body.append(dialog);
   dialog.showModal();

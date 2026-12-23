@@ -30,11 +30,12 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
 | `js/editDialog.mjs` | Full-screen window for editing one item on a phone |
+| `js/widget.mjs` | Compact view for another site's frame, and its address |
 | `js/embed.mjs` | The HTML banner for other sites: its covers, colours and markup |
-| `js/embedDialog.mjs` | Embed dialog: colour choice, preview and copy |
+| `js/embedDialog.mjs` | Embed dialog: HTML or Notion, colour choice, preview and copy |
 | `js/picture.mjs` | Draws the square picture for chat apps |
 | `js/pictureDialog.mjs` | Picture dialog: colour choice, share and download |
-| `js/colourPicker.mjs` | Colour choice in the Embed and Picture dialogs |
+| `js/choicePicker.mjs` | Row of radio buttons in the Embed and Picture dialogs |
 | `js/dragCards.mjs` | Drag and drop within a row or list of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
@@ -46,6 +47,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/theme.mjs` | Light and dark toggle |
 | `css/style.css` | Colour tokens, and styles for the editor, cards and message pages |
 | `css/viewer.css` | Shared page layout and motion |
+| `css/widget.css` | Compact view, and hiding the rest of the page around it |
 
 ## List shape
 
@@ -72,13 +74,20 @@ A share link can be written by anyone. Three rules keep it safe:
 
 ## Embed
 
-The Embed dialog writes a banner to paste into another site: the title, the intro, a link to the shared page, and the first cover of each category (`spotlightItems()`).
+The Embed dialog offers two forms. **HTML** writes a banner to paste into another site: the title, the intro, a link to the shared page, and the first cover of each category (`spotlightItems()`).
 
 - Its HTML can use only inline styles, because many sites strip scripts, iframes and stylesheets. It is one line, because some editors turn line breaks into gaps.
 - Images can't fall back once pasted, so `findCovers()` tests them first and writes in one that loads. An item without one gets a tile with its title.
 - `embedHtml()` builds a string, so every value from the list goes through `escapeHtml()`.
 - `EMBED_COLOURS` repeats the light and dark tokens from `css/style.css`, so change both. "Blend in" takes its text colour from the page around it.
 - A banner is a snapshot: its link holds the list as it was when copied, and the rules in `docs/share-links.md` keep it opening.
+
+**Notion** gives an address instead, because Notion's embed block takes a link and shows that page in a frame. It is the share link with `?embed=light`, `dark` or `device` before the `#` (`widgetUrl()`), and `bootWidget()` answers it with the compact view: one top pick at a time with its note.
+
+- The inline script in `index.html` sets `data-embed` on the root element, plus the theme. "Device" sets no theme, so it follows the viewer's system. The saved theme isn't used.
+- The compact view leaves out the logo, as the owner decided, because it would cover the content of a small frame.
+- It never falls back to the editor. A link that lost its `#` part shows a message.
+- Addresses already pasted can't be updated, so keep `?embed=` and its three values working.
 
 ## Picture
 

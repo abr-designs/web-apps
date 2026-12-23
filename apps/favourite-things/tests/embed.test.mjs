@@ -62,7 +62,7 @@ test('the dialog copies the HTML in the chosen colours', async () => {
   copy.click();
   await settle();
   assert.match(copied, /background:#FFFFFF/);
-  dialog.querySelectorAll('input')[1].fire('change');
+  dialog.querySelectorAll('input')[3].fire('change');
   copy.click();
   await settle();
   assert.match(copied, /background:#1A261F/);
@@ -87,4 +87,19 @@ test('copying waits for the covers, and a refused copy says so', async () => {
 test('a title tile that blends in takes the page text colour, not its link colour', () => {
   const html = embedHtml(listOf(game), URL, [{ item: game, src: '' }], 'blend');
   assert.match(html, /<a [^>]*color:inherit;text-decoration:none"><span/);
+});
+
+test('choosing Notion copies a link to the compact view, without waiting for covers', async () => {
+  const { body } = installFakeDom({ loads: () => new Promise(() => {}) });
+  let copied = '';
+  navigator.clipboard.writeText = async (text) => { copied = text; };
+  openEmbedDialog(listOf(song), URL);
+  const dialog = body.querySelector('dialog');
+  const radios = dialog.querySelectorAll('input');
+  radios[1].fire('change');
+  radios.at(-1).fire('change');
+  dialog.querySelector('.button-primary').click();
+  await settle();
+  assert.equal(copied, 'https://example.com/favourite-things/?embed=device#v1=abc');
+  assert.equal(dialog.querySelectorAll('iframe')[1].src, copied);
 });

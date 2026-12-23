@@ -6,6 +6,11 @@
 /** How long each item stays, in milliseconds. */
 export const STEP_MS = 5000;
 
+/** Gives an item long enough on screen to read its note. @created Claude (claude-opus-5-6) — 2026-12-23 */
+export function readingTime(item) {
+  return Math.max(STEP_MS, 2000 + (item.note || '').length * 60);
+}
+
 /**
  * Calls show(index) for each step, wrapping at count. With one item, start() does nothing.
  * stop() keeps the time the current item has left, and goTo() gives an item its full time, msFor(index).

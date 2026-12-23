@@ -1,10 +1,11 @@
 // Created by Claude (claude-opus-5-6)
 // Date: 2026-12-23
 
-// The Embed dialog: pick colours, see the banner, and copy its HTML.
+// The Embed dialog: a banner as HTML, or a link to the compact view for Notion. Pick colours, see it, and copy it.
 
 import { EMBED_COLOURS, embedHtml, findCovers } from './embed.mjs';
-import { colourPicker } from './colourPicker.mjs';
+import { widgetUrl } from './widget.mjs';
+import { choicePicker } from './choicePicker.mjs';
 import { el } from './cards.mjs';
 import { onOutsideClick } from './outsideClick.mjs';
 
@@ -30,62 +31,90 @@ export async function openEmbedDialog(list, url, note = '') {
   heading.id = 'embed-dialog-title';
   dialog.setAttribute('aria-labelledby', heading.id);
 
-  const preview = buildPreview();
+  const banner = buildPreview();
+  const widget = el('iframe', 'embed-preview is-widget');
+  widget.title = 'Embed preview';
   const label = el('label', 'field');
+  const codeName = el('span', 'field-label');
   const code = el('textarea');
   code.readOnly = true;
   code.rows = 4;
   code.spellcheck = false;
-  label.append(el('span', 'field-label', 'HTML'), code);
-  const status = el('p', 'add-status', 'Checking covers…');
+  label.append(codeName, code);
+  const status = el('p', 'add-status');
   status.setAttribute('role', 'status');
-  const hint = el('p', 'field-label image-hint', `Paste this into a page that accepts HTML. If you change your list later, copy it again.${note}`);
+  const hint = el('p', 'field-label image-hint');
+  const copy = el('button', 'button button-primary');
+  copy.type = 'button';
 
   let covers = null;
-  let colourName = 'light';
-  const update = () => {
-    if (!covers) return;
-    const html = embedHtml(list, url, covers, colourName);
-    code.value = html;
+  let target = 'html';
+  const picked = { html: 'light', notion: 'light' };
+
+  const showBanner = () => {
+    codeName.textContent = 'HTML';
+    copy.textContent = 'Copy HTML';
+    hint.textContent = `Paste this into a page that accepts HTML. If you change your list later, copy it again.${note}`;
+    copy.disabled = !covers;
+    status.textContent = covers ? '' : 'Checking covers…';
+    code.value = covers ? embedHtml(list, url, covers, picked.html) : '';
     // Stands in for the page around the banner, which "Blend in" takes its colours from.
     const page = getComputedStyle(dialog);
-    preview.srcdoc = `<body style="margin:0;font-family:system-ui,sans-serif;background:${page.backgroundColor};color:${page.color}">${html}</body>`;
+    banner.srcdoc = `<body style="margin:0;font-family:system-ui,sans-serif;background:${page.backgroundColor};color:${page.color}">${code.value}</body>`;
+  };
+  const showWidget = () => {
+    codeName.textContent = 'Link';
+    copy.textContent = 'Copy link';
+    hint.textContent = `In Notion, type /embed and paste this link, then drag the block's edges to resize it. If you change your list later, paste a new link.${note}`;
+    copy.disabled = false;
+    status.textContent = '';
+    code.value = widgetUrl(url, picked.notion);
+    widget.src = code.value;
+  };
+  const update = () => {
+    const html = target === 'html';
+    [bannerColours.hidden, banner.hidden] = [!html, !html];
+    [widgetColours.hidden, widget.hidden] = [html, html];
+    if (html) showBanner();
+    else showWidget();
+  };
+  const pickColours = (name) => {
+    picked[target] = name;
+    update();
   };
 
-  const colours = colourPicker(Object.keys(EMBED_COLOURS), (name) => {
-    colourName = name;
-    status.textContent = '';
+  const targets = choicePicker('For', 'embed-target', { html: 'HTML', notion: 'Notion' }, (name) => {
+    target = name;
     update();
   });
+  const bannerLabels = Object.fromEntries(Object.entries(EMBED_COLOURS).map(([name, colours]) => [name, colours.label]));
+  const bannerColours = choicePicker('Colours', 'embed-colours', bannerLabels, pickColours);
+  const widgetColours = choicePicker('Colours', 'widget-colours', { light: 'Light', dark: 'Dark', device: "Match each viewer's device" }, pickColours);
 
   const buttons = el('div', 'add-buttons');
   const close = el('button', 'button', 'Close');
   close.type = 'button';
   close.addEventListener('click', () => dialog.close());
-  const copy = el('button', 'button button-primary', 'Copy HTML');
-  copy.type = 'button';
-  copy.disabled = true;
   copy.addEventListener('click', async () => {
     try {
       await navigator.clipboard.writeText(code.value);
-      status.textContent = 'HTML copied.';
+      status.textContent = target === 'html' ? 'HTML copied.' : 'Link copied.';
     } catch {
       code.focus();
       code.select();
-      status.textContent = "Couldn't copy it for you. The HTML is selected, so you can copy it yourself.";
+      status.textContent = "Couldn't copy it for you. It is selected, so you can copy it yourself.";
     }
   });
   buttons.append(close, copy);
 
   dialog.addEventListener('close', () => dialog.remove());
   onOutsideClick(dialog, () => dialog.close());
-  form.append(heading, colours, preview, label, hint, status, buttons);
+  form.append(heading, targets, bannerColours, widgetColours, banner, widget, label, hint, status, buttons);
   dialog.append(form);
   document.body.append(dialog);
   dialog.showModal();
+  update();
 
   covers = await findCovers(list);
-  status.textContent = '';
-  copy.disabled = false;
-  update();
+  if (target === 'html') showBanner();
 }

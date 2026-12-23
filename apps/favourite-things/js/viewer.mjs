@@ -6,7 +6,7 @@
 import { shelvesFor, headerTitle, spotlightItems, titleSize, backdropsFor } from './items.mjs';
 import { el, renderArt, renderCard, renderCredit, renderSongCard } from './cards.mjs';
 import { createBackdrop } from './backdrop.mjs';
-import { createRotator, STEP_MS } from './rotator.mjs';
+import { createRotator, readingTime, STEP_MS } from './rotator.mjs';
 
 const BEST = 'The best of the best';
 const PHONE = '(max-width: 720px)';
@@ -131,11 +131,6 @@ function buildSpotlight(list, chapters) {
     highlights?.focus(index);
   });
   return { node, label: highlights ? BEST : 'Start', rotator, cards: highlights?.picks ?? [], count: items.length };
-}
-
-/** Gives an item long enough on screen to read its note. @created Claude (claude-opus-5-6) — 2026-12-23 */
-function readingTime(item) {
-  return Math.max(STEP_MS, 2000 + (item.note || '').length * 60);
 }
 
 /** Builds the text shown beside or below a category's cards while one item is highlighted. @created Claude (claude-opus-5-6) — 2026-12-23 */

@@ -25,9 +25,14 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/viewer.css">
+  <link rel="stylesheet" href="css/widget.css">
   <script>
-    // Apply a saved theme before first paint so the page doesn't flash.
-    try { const t = localStorage.getItem('favourite-things:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
+    // Set the theme before first paint so the page doesn't flash. A link for another site's frame (js/widget.mjs) names its own.
+    const embed = new URLSearchParams(location.search).get('embed');
+    if (embed !== null) {
+      document.documentElement.dataset.embed = '';
+      if (embed === 'light' || embed === 'dark') document.documentElement.dataset.theme = embed;
+    } else try { const t = localStorage.getItem('favourite-things:theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch {}
   </script>
   <script type="module" src="js/main.mjs"></script>
 </head>
