@@ -8,18 +8,19 @@ export const STEP_MS = 5000;
 
 /**
  * Calls show(index) for each step, wrapping at count. With one item, start() does nothing.
- * stop() keeps the time the current item has left, and goTo() gives an item its full time.
+ * stop() keeps the time the current item has left, and goTo() gives an item its full time, msFor(index).
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 export function createRotator(count, show, {
   intervalMs = STEP_MS,
+  msFor = () => intervalMs,
   setTimer = (fn, ms) => setTimeout(fn, ms),
   clearTimer = (id) => clearTimeout(id),
   now = () => performance.now(),
 } = {}) {
   let index = 0;
   let timer = null;
-  let left = intervalMs;
+  let left = msFor(0);
   let startedAt = 0;
   const run = () => {
     startedAt = now();
@@ -29,7 +30,7 @@ export function createRotator(count, show, {
     const running = timer !== null;
     if (running) clearTimer(timer);
     index = next;
-    left = intervalMs;
+    left = msFor(index);
     show(index);
     if (running) run();
   };

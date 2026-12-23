@@ -68,6 +68,11 @@ class FakeNode {
   /** Lays siblings out in a row of equal cards. */
   get offsetLeft() { return (this.parent?.children.indexOf(this) ?? 0) * CARD_STEP; }
   setPointerCapture() {}
+  contains(node) { return node === this || Boolean(node?.parent && this.contains(node.parent)); }
+  get offsetWidth() { return CARD_STEP; }
+  get clientWidth() { return CARD_STEP; }
+  get scrollWidth() { return CARD_STEP * this.children.length; }
+  scrollTo({ left }) { this.scrollLeft = left; this.glides = (this.glides ?? 0) + 1; }
   scrollIntoView() { this.scrolledTo = true; }
   removeEventListener(type, run) { this.listeners[type] = (this.listeners[type] ?? []).filter((other) => other !== run); }
   getBoundingClientRect() { return BOX; }
@@ -78,13 +83,13 @@ class FakeNode {
 }
 
 /** Installs a fresh fake browser. `loads(url)` says, or promises, whether an image opens. @created Claude (claude-opus-5-6) — 2026-12-22 */
-export function installFakeDom({ loads = () => true, fetchImpl, draft = null, reducedMotion = false } = {}) {
+export function installFakeDom({ loads = () => true, fetchImpl, draft = null, reducedMotion = false, phone = false } = {}) {
   const body = new FakeNode('body');
   const toast = new FakeNode('div');
   body.append(toast);
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
-  globalThis.matchMedia = () => ({ matches: reducedMotion });
+  globalThis.matchMedia = (query) => ({ matches: query.includes('max-width') ? phone : reducedMotion });
   let watched = () => {};
   globalThis.IntersectionObserver = class {
     constructor(callback) { watched = callback; }

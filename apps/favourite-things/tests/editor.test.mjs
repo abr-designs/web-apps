@@ -200,3 +200,38 @@ test('Share says when stills are still loading, and stops once they are found', 
   for (let i = 0; i < 50 && !toast.textContent; i += 1) await settle();
   assert.equal(toast.textContent, 'Link copied.');
 });
+
+/** Shares a draft and returns what reached the clipboard. @created Claude (claude-opus-5-6) — 2026-12-23 */
+async function shareWith(list, { richCopy = true } = {}) {
+  const page = start({ draft: list });
+  const copied = {};
+  globalThis.ClipboardItem = class { constructor(parts) { this.parts = parts; } };
+  navigator.clipboard.writeText = async (text) => { copied.plainOnly = text; };
+  navigator.clipboard.write = async ([item]) => {
+    if (!richCopy) throw new TypeError('not supported');
+    for (const [type, blob] of Object.entries(item.parts)) copied[type] = await blob.text();
+  };
+  page.actions.querySelector('.button-primary').click();
+  for (let i = 0; i < 50 && !page.toast.textContent; i += 1) await settle();
+  delete globalThis.ClipboardItem;
+  assert.match(page.toast.textContent, /^Link copied/);
+  return copied;
+}
+
+test('Share copies a link named after the list, with the plain address beside it', async () => {
+  const copied = await shareWith({ ...draft(song), name: 'Alex' });
+  const url = copied['text/plain'];
+  assert.match(url, /^https:\/\/example\.com\/#v1=[\w-]+$/);
+  assert.equal(copied['text/html'], `<a href="${url}">Alex's Favourites of 2026</a>`);
+  assert.equal(copied.plainOnly, undefined);
+});
+
+test('a list title cannot add HTML to the copied link', async () => {
+  const copied = await shareWith({ ...draft(song), title: 'Me & <b>you</b>' });
+  assert.match(copied['text/html'], />Me &amp; &lt;b>you&lt;\/b><\/a>$/);
+});
+
+test('Share copies the plain address when the browser refuses a named link', async () => {
+  const copied = await shareWith(draft(song), { richCopy: false });
+  assert.match(copied.plainOnly, /^https:\/\/example\.com\/#v1=/);
+});

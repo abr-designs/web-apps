@@ -9,6 +9,7 @@ import { createBackdrop } from './backdrop.mjs';
 import { createRotator, STEP_MS } from './rotator.mjs';
 
 const BEST = 'The best of the best';
+const PHONE = '(max-width: 720px)';
 
 /** @created Claude (claude-opus-5-5) — 2026-12-21 */
 function createOwnLink() {
@@ -132,8 +133,63 @@ function buildSpotlight(list, chapters) {
   return { node, label: highlights ? BEST : 'Start', rotator, cards: highlights?.picks ?? [], count: items.length };
 }
 
+/** Gives an item long enough on screen to read its note. @created Claude (claude-opus-5-6) — 2026-12-23 */
+function readingTime(item) {
+  return Math.max(STEP_MS, 2000 + (item.note || '').length * 60);
+}
+
+/** Builds the text shown beside or below a category's cards while one item is highlighted. @created Claude (claude-opus-5-6) — 2026-12-23 */
+function buildNote(item, rank) {
+  const note = el('div', 'chapter-note');
+  note.append(el('p', 'chapter-note-title', `${rank > 0 ? `#${rank} ` : ''}${item.title || 'Untitled'}`));
+  if (item.sub) note.append(el('p', 'chapter-note-sub', item.sub));
+  if (item.note) {
+    const text = el('p', 'chapter-note-text', item.note);
+    text.id = `note-${item.kind}-${rank || item.id}`;
+    note.append(text);
+  }
+  return note;
+}
+
 /**
- * Builds one category's section: its name over a banner that steps through its items, with the cards below.
+ * Lets a row of cards glide to one of them. onSwipe(index) reports when the visitor scrolls the row instead, with
+ * the card nearest the middle.
+ * @created Claude (claude-opus-5-6) — 2026-12-23
+ */
+function createGlide(row, cards, onSwipe) {
+  const middle = (card) => card.offsetLeft + card.offsetWidth / 2;
+  const nearest = () => {
+    const centre = row.scrollLeft + row.clientWidth / 2;
+    const gaps = cards.map((card) => Math.abs(middle(card) - centre));
+    return gaps.indexOf(Math.min(...gaps));
+  };
+  // Where the page itself is scrolling the row to, or null. Scroll events don't say who caused them, and the first
+  // one can come long after the call, so this holds until the row has moved and then stopped.
+  let target = null;
+  let quiet = null;
+  row.addEventListener('scroll', () => {
+    if (target === null) {
+      onSwipe(nearest());
+      return;
+    }
+    clearTimeout(quiet);
+    quiet = setTimeout(() => {
+      const arrived = Math.abs(row.scrollLeft - target) < 2;
+      target = null;
+      if (!arrived) onSwipe(nearest());
+    }, 150);
+  }, { passive: true });
+  return (index) => {
+    const left = Math.min(Math.max(0, middle(cards[index]) - row.clientWidth / 2), row.scrollWidth - row.clientWidth);
+    clearTimeout(quiet);
+    target = Math.abs(row.scrollLeft - left) < 2 ? null : left;
+    if (target !== null) row.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+}
+
+/**
+ * Builds one category's section: its name over a banner that steps through its items, with the cards below and the
+ * highlighted item's note next to them. swipe(index) runs when the visitor scrolls the row of cards.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 function buildChapter(shelf, ranked) {
@@ -143,32 +199,54 @@ function buildChapter(shelf, ranked) {
   const cards = shelf.items.map((item, i) => render(item, ranked ? i + 1 : 0));
   const row = el('div', 'chapter-row');
   row.append(...cards);
-  node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), row);
-  const rotator = createRotator(cards.length, (index) => {
-    backdrop.show(backdropsFor(shelf.items[index]));
-    cards.forEach((card, i) => card.classList.toggle('is-active', i === index));
+  const notes = shelf.items.map((item, i) => buildNote(item, ranked ? i + 1 : 0));
+  notes.forEach((note, i) => {
+    const text = note.querySelector('.chapter-note-text');
+    if (text) (cards[i].querySelector('iframe') ?? cards[i]).setAttribute('aria-describedby', text.id);
   });
-  return { node, label: shelf.label, rotator, cards, count: cards.length };
+  const noteBox = el('div', 'chapter-notes');
+  noteBox.append(...notes);
+  const body = el('div', 'chapter-body');
+  body.classList.toggle('has-notes', shelf.items.some((item) => item.note));
+  body.append(row, noteBox);
+  node.append(backdrop.node, el('div', 'stage-fade'), el('h2', 'chapter-title', shelf.label), body);
+
+  const section = { node, label: shelf.label, cards, count: cards.length, row, swipe: () => {} };
+  section.glideTo = createGlide(row, cards, (index) => section.swipe(index));
+  section.rotator = createRotator(cards.length, (index) => {
+    backdrop.show(backdropsFor(shelf.items[index]));
+    for (const nodes of [cards, notes]) nodes.forEach((other, i) => other.classList.toggle('is-active', i === index));
+    // Moving the row under a pointer, or against a visitor's own swipe, would take the card away from them.
+    if (!row.classList.contains('is-held') && !row.classList.contains('is-swiped')) section.glideTo(index);
+  }, { msFor: (index) => readingTime(shelf.items[index]) });
+  return section;
 }
 
 /**
  * Runs each section's rotation while it is on screen, the tab is visible, motion isn't paused and no card in it
- * is hovered or focused. Returns the pause button, or null when nothing rotates, and a function that stops it all.
+ * is hovered or focused. Scrolling a row of cards, or using a player in it, stops that section's rotation until the
+ * visitor presses Play motion. Returns the pause button, or null when nothing rotates, and a function that stops it all.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 function startMotion(sections) {
-  const states = sections.map((section) => ({ ...section, onScreen: false, hovered: false, focused: false }));
+  const states = sections.map((section) => ({ ...section, section, onScreen: false, hovered: false, focused: false, swiped: false }));
   const listeners = new AbortController();
   const { signal } = listeners;
   let paused = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const phone = matchMedia(PHONE);
 
   const sync = (state) => {
-    const run = state.onScreen && !state.hovered && !state.focused && !paused && !document.hidden;
+    const run = state.onScreen && !state.hovered && !state.focused && !state.swiped && !paused && !document.hidden;
     if (run) state.rotator.start();
     else state.rotator.stop();
     state.node.classList.toggle('is-running', run);
   };
   const syncAll = () => states.forEach(sync);
+  const setSwiped = (state, on) => {
+    state.swiped = on;
+    state.row.classList.toggle('is-swiped', on);
+    sync(state);
+  };
 
   const observer = new IntersectionObserver((entries) => {
     for (const entry of entries) {
@@ -185,20 +263,43 @@ function startMotion(sections) {
 
   for (const state of states) {
     observer.observe(state.node);
+    if (state.row) {
+      state.section.swipe = (index) => {
+        setSwiped(state, true);
+        // Wider screens show several cards at once, so the middle one has no special meaning there.
+        if (phone.matches && !state.cards[index].classList.contains('is-active')) state.rotator.goTo(index);
+      };
+    }
     state.cards.forEach((card, index) => {
       const hold = (key, on) => {
         state[key] = on;
+        state.row?.classList.toggle('is-held', state.hovered || state.focused);
         if (on) state.rotator.goTo(index);
         sync(state);
       };
-      card.addEventListener('pointerenter', () => hold('hovered', true), { signal });
+      // In a row of cards a touch is a swipe or a tap, handled below.
+      card.addEventListener('pointerenter', (event) => { if (!state.row || event.pointerType !== 'touch') hold('hovered', true); }, { signal });
       card.addEventListener('pointerleave', () => hold('hovered', false), { signal });
       // A mouse click also focuses the card; only keyboard focus should keep holding it.
       card.addEventListener('focus', () => { if (card.matches(':focus-visible')) hold('focused', true); }, { signal });
       card.addEventListener('blur', () => hold('focused', false), { signal });
+      if (!state.row) return;
+      // Touch has no hover, so the first tap brings up the card's note and the next opens its link.
+      card.addEventListener('click', (event) => {
+        if (event.pointerType !== 'touch' || card.classList.contains('is-active')) return;
+        event.preventDefault();
+        setSwiped(state, true);
+        state.rotator.goTo(index);
+        if (phone.matches) state.glideTo(index);
+      }, { signal });
     });
   }
   document.addEventListener('visibilitychange', syncAll, { signal });
+  // Clicks inside a player only show here as the page losing focus to it.
+  window.addEventListener('blur', () => {
+    const state = states.find(({ row }) => row?.contains(document.activeElement));
+    if (state) setSwiped(state, true);
+  }, { signal });
 
   const stop = () => {
     listeners.abort();
@@ -213,6 +314,7 @@ function startMotion(sections) {
   button.addEventListener('click', () => {
     paused = !paused;
     label();
+    if (!paused) states.filter((state) => state.row).forEach((state) => setSwiped(state, false));
     syncAll();
   }, { signal });
   label();

@@ -33,6 +33,8 @@ Empty strings and an off `ranked` are left out.
 ## How it works
 
 - **Write:** `shareHash()` builds the fragment, always in the version set by `LINK_VERSION`.
+- **Copy:** `copyLink()` in `js/editor.mjs` puts two versions on the clipboard: a link named after the list (`headerTitle()`) for apps that accept formatted text, and the plain address for the rest. If the browser refuses, only the address is copied.
+- **Preview card:** the `og:` tags in `index.html` give chat apps a card. It is the same for every list, because the fragment never reaches the server. Leave out `og:url`: apps may link to it instead, which would drop the list. The image, `preview-card.png` (1200 x 630), is loaded from the live site, so a change to it shows only after merging to `main`.
 - **Read:** `modeFor()` splits the version from the payload, and `decodeList(payload, version)` picks that version's decoder from `DECODERS`.
 - Every decoder returns the current list shape (`docs/architecture.md`), so the rest of the app never sees a version.
 

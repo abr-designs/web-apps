@@ -20,7 +20,7 @@ function show(items, { ranked = true, ...options } = {}) {
   const opening = root.querySelector('.spotlight');
   scrollTo(opening);
   const picks = opening.querySelectorAll('.spotlight-pick');
-  return { root, opening, picks, focused: () => picks.map((pick) => (pick.classList.contains('is-on') ? 1 : 0)).join('') };
+  return { root, scrollTo, opening, picks, focused: () => picks.map((pick) => (pick.classList.contains('is-on') ? 1 : 0)).join('') };
 }
 
 test('the opening shows the first item of every category with its singular category name', () => {
@@ -125,16 +125,88 @@ test('the large view follows the focused item and leads to its category', () => 
   resetViewer();
 });
 
-test('songs show a Spotify player that may not autoplay, with their note, and other kinds stay links', () => {
-  const { root } = show([{ ...item('song', 'track:aaaaaaaaaaaa', 'Time'), note: 'On repeat' }, item('movie', '1', 'Dune')]);
+test('songs show a Spotify player that may not autoplay, and other kinds stay links', () => {
+  const { root } = show([item('song', 'track:aaaaaaaaaaaa', 'Time'), item('movie', '1', 'Dune')]);
   const [songs, movies] = root.querySelectorAll('.chapter');
   const player = songs.querySelector('iframe');
   assert.equal(player.src, 'https://open.spotify.com/embed/track/aaaaaaaaaaaa');
   assert.equal(player.title, 'Spotify player: Time');
   assert.equal(player.loading, 'lazy');
   assert.doesNotMatch(player.allow, /autoplay/);
-  assert.equal(songs.querySelector('.card-note').textContent, 'On repeat');
   assert.equal(movies.querySelector('iframe'), null);
   assert.ok(movies.querySelector('.card').href);
+  resetViewer();
+});
+
+const noted = [{ ...item('movie', '1', 'Dune'), sub: '2021', note: 'Sand' }, item('movie', '2', 'Heat'), { ...item('movie', '3', 'Ran'), note: 'a'.repeat(200) }];
+
+/** Shows `noted` and finds the parts of its movies section. @created Claude (claude-opus-5-6) — 2026-12-23 */
+function showNotes(options) {
+  const { root, scrollTo } = show(noted, options);
+  const chapter = root.querySelector('.chapter');
+  const row = chapter.querySelector('.chapter-row');
+  const notes = chapter.querySelectorAll('.chapter-note');
+  return { chapter, row, notes, enter: () => scrollTo(chapter), cards: row.children, active: () => notes.findIndex((note) => note.classList.contains('is-active')) };
+}
+
+test('notes sit beside the cards and describe them', () => {
+  const { chapter, row, notes, cards } = showNotes();
+  assert.deepEqual(notes.map((note) => note.textContent), ['#1 Dune2021Sand', '#2 Heat', `#3 Ran${'a'.repeat(200)}`]);
+  assert.doesNotMatch(row.textContent, /Sand/);
+  assert.equal(cards[0].getAttribute('aria-describedby'), notes[0].querySelector('.chapter-note-text').id);
+  assert.equal(cards[1].getAttribute('aria-describedby'), null);
+  assert.ok(chapter.querySelector('.chapter-body').classList.contains('has-notes'));
+  resetViewer();
+  assert.equal(show(all).root.querySelector('.has-notes'), null);
+  resetViewer();
+});
+
+test('pointing at a card shows its note without moving the row', () => {
+  const { row, cards, active } = showNotes();
+  cards[2].fire('pointerenter', { pointerType: 'mouse' });
+  assert.equal(active(), 2);
+  assert.equal(row.glides, undefined);
+  resetViewer();
+});
+
+test('swiping the row on a phone shows the note of the middle card', () => {
+  const { row, active } = showNotes({ phone: true });
+  row.scrollLeft = 240;
+  row.fire('scroll');
+  assert.equal(active(), 1);
+  assert.ok(row.classList.contains('is-swiped'));
+  assert.equal(row.glides, undefined);
+  resetViewer();
+});
+
+test('a first tap brings up the note and a second opens the link', () => {
+  const { cards, active } = showNotes({ phone: true });
+  let opened = 2;
+  const tap = () => cards[1].click({ pointerType: 'touch', preventDefault: () => { opened -= 1; } });
+  tap();
+  assert.equal(active(), 1);
+  tap();
+  assert.equal(opened, 1);
+  resetViewer();
+});
+
+test('the row gliding by itself is not taken for a swipe, however late its scroll events come', () => {
+  const { row, active, enter } = showNotes({ phone: true });
+  enter();
+  mock.timers.tick(STEP_MS);
+  assert.equal(active(), 1);
+  assert.equal(row.glides, 1);
+  mock.timers.tick(1600);
+  row.fire('scroll');
+  mock.timers.tick(150);
+  assert.equal(row.classList.contains('is-swiped'), false);
+  mock.timers.tick(STEP_MS);
+  assert.equal(active(), 2);
+  // The visitor catches this glide and pulls the row back.
+  row.scrollLeft = 0;
+  row.fire('scroll');
+  mock.timers.tick(150);
+  assert.equal(active(), 0);
+  assert.ok(row.classList.contains('is-swiped'));
   resetViewer();
 });

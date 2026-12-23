@@ -65,3 +65,13 @@ test('stopping keeps the time left, and picking an item starts its time again', 
   assert.deepEqual(waits, [5000, 3000, 5000]);
   assert.equal(timers.size, 1);
 });
+
+test('each item stays for its own time', () => {
+  const waits = [];
+  let fire;
+  const rotator = createRotator(2, () => {}, { msFor: (i) => [5000, 9000][i], now: () => 0, setTimer: (fn, ms) => { fire = fn; waits.push(ms); return 1; }, clearTimer: () => {} });
+  rotator.start();
+  fire();
+  fire();
+  assert.deepEqual(waits, [5000, 9000, 5000]);
+});

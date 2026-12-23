@@ -59,6 +59,20 @@ function textField(labelText, { value, max, placeholder = '', multiline = false,
   return { label, input };
 }
 
+/** Copies a link that pastes as its name where formatted text is accepted, and as the address elsewhere. @created Claude (claude-opus-5-6) — 2026-12-23 */
+async function copyLink(url, name) {
+  const label = name.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  try {
+    await navigator.clipboard.write([new ClipboardItem({
+      'text/html': new Blob([`<a href="${url}">${label}</a>`], { type: 'text/html' }),
+      'text/plain': new Blob([url], { type: 'text/plain' }),
+    })]);
+    return true;
+  } catch {
+    return copyText(url);
+  }
+}
+
 /** Copies text to the clipboard, falling back to a selectable field. @created Claude (claude-opus-5-5) — 2026-12-21 */
 async function copyText(text) {
   try {
@@ -105,7 +119,7 @@ export function renderEditor(root, actions) {
       return;
     }
     const url = await shareUrl();
-    const copied = await copyText(url);
+    const copied = await copyLink(url, headerTitle(list));
     const long = url.length > LONG_LINK ? ' This link is long. Some chat apps cut long links, so try it before sending.' : '';
     const extra = `${stillLookups > 0 ? STILLS_PENDING : ''}${long}`;
     if (copied) showToast(`Link copied.${extra}`, { duration: extra ? 6000 : 3000, beside: share });

@@ -231,7 +231,22 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   line-height: 0.95;
   letter-spacing: -0.04em;
 }
+/* The covers scroll within the left side while the highlighted item's note stays on the right. */
+.chapter-body { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.chapter-body.has-notes { grid-template-columns: minmax(0, 5fr) minmax(280px, 3fr); }
+.chapter-body:not(.has-notes) .chapter-notes { display: none; }
+/* Covers fade out before the note instead of being cut off. */
+.has-notes .chapter-row { mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+/* Notes share one cell, so the box is as tall as the longest and nothing moves when they change. */
+.chapter-notes { display: grid; padding: 4px var(--gutter) 128px clamp(16px, 3vw, 48px); }
+.chapter-note { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 0.4s ease, visibility 0.4s; }
+.chapter-note.is-active { opacity: 1; visibility: visible; }
+.chapter-note p { margin: 0; overflow-wrap: anywhere; }
+.chapter-note .chapter-note-title { font-weight: 700; font-size: clamp(20px, 2vw, 30px); line-height: 1.2; color: var(--accent); }
+.chapter-note .chapter-note-sub { margin-top: 4px; font-size: 15px; }
+.chapter-note .chapter-note-text { margin-top: 12px; font-size: clamp(16px, 1.4vw, 21px); line-height: 1.5; white-space: pre-line; }
 .chapter-row {
+  position: relative;
   display: flex;
   align-items: flex-start;
   gap: 16px;
@@ -247,23 +262,22 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
 .chapter-row .card-song { position: relative; width: 300px; }
 /* Matching the colour scheme of Spotify's page keeps the frame see-through at its rounded corners. */
 .player { display: block; width: 100%; height: 352px; border: 0; color-scheme: light; }
-.chapter-row .card-song .card-note { margin-top: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .chapter-title, .chapter-row {
+  .chapter-title, .chapter-body {
     opacity: 0;
     transform: translateY(80px);
     transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
   }
-  .chapter-row { transition-delay: 0.18s; }
-  .chapter.is-in .chapter-title, .chapter.is-in .chapter-row { opacity: 1; transform: none; }
+  .chapter-body { transition-delay: 0.18s; }
+  .chapter.is-in .chapter-title, .chapter.is-in .chapter-body { opacity: 1; transform: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name, .spotlight-feature, .see-more { transition: none; }
+  .backdrop-image, .spotlight-pick, .spotlight-pick .art, .spotlight-name, .spotlight-feature, .see-more, .chapter-note { transition: none; }
 }
 
-/* Phones: a feature cover over a strip of thumbnails, then a two-column grid per category. */
+/* Phones: a feature cover over a strip of thumbnails, then a row of covers to swipe per category, with the middle one's note below. */
 @media (max-width: 720px) {
   .spotlight { justify-content: flex-start; padding-top: 84px; }
   .spotlight-highlights, .spotlight:not(:has(.spotlight-highlights)) .spotlight-text { margin-block: auto; }
@@ -301,12 +315,27 @@ body:has(.spotlight) .topbar > * { pointer-events: auto; }
   .spotlight-pick.is-on .art { box-shadow: 0 0 0 2px var(--accent); }
   .spotlight-pick .progress, .spotlight-kind, .spotlight-name, .spotlight-pick:only-child { display: none; }
 
-  /* A category can be many screens tall, so its banner covers the first screen instead of stretching. */
+  /* A long note can make a category taller than the screen, so its banner covers the first screen instead of stretching. */
   .chapter .backdrop, .chapter .stage-fade { bottom: auto; height: 100svh; overflow: hidden; }
   .chapter { justify-content: flex-start; gap: 20px; padding-top: 84px; }
-  .chapter-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 14px; overflow: visible; }
-  .chapter-row .card { width: auto; }
-  .chapter-row .card-song { grid-column: 1 / -1; }
+  .chapter-body.has-notes { grid-template-columns: minmax(0, 1fr); }
+  .chapter-body:not(.has-notes) .chapter-notes { display: grid; }
+  .chapter-notes { padding: 16px var(--gutter) 104px; }
+  .has-notes .chapter-row { mask-image: none; }
+  /* The side padding lets the first and last cards reach the middle. */
+  .chapter-row {
+    --card: min(56vw, 30svh);
+    gap: 14px;
+    padding: 4px calc((100% - var(--card)) / 2);
+    scroll-padding: 0;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .chapter-row:has(.card-song) { --card: 78vw; }
+  .chapter-row .card { flex: none; width: var(--card); scroll-snap-align: center; opacity: 0.55; transition: opacity 0.3s ease; }
+  .chapter-row .card.is-active { opacity: 1; }
+  /* The note below repeats the title, so only screen readers get it from the card. */
+  .chapter-row .card-body { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   .player { height: 152px; }
 }
 

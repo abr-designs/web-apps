@@ -33,7 +33,7 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
 | `js/providers.mjs` | Spotify, Steam, Wikipedia and Open Library lookups (`docs/items-and-providers.md`) |
-| `js/viewer.mjs` | Shared page (Spotlight opening with the title, "The best of the best" row on ranked lists and See more prompt, one chapter per category, section bars down the left edge), when its motion runs, and the message pages |
+| `js/viewer.mjs` | Shared page (Spotlight opening with the title, "The best of the best" row on ranked lists and See more prompt, one chapter per category with the highlighted item's note next to its cards, section bars down the left edge), when its motion runs, and the message pages |
 | `js/rotator.mjs` | Steps through items on a timer, with no DOM code |
 | `js/backdrop.mjs` | Cross-fading banner behind each shared page section |
 | `js/cards.mjs` | `el()` helper, artwork, rank badge, read-only card, song card with Spotify's player |
@@ -75,7 +75,8 @@ A share link can be written by anyone. Three rules keep it safe:
 
 - Colours are tokens at the top of `css/style.css`. Light tokens are in `:root`. Dark tokens appear **twice**: in `:root[data-theme="dark"]` and in the `prefers-color-scheme: dark` block. Edit both.
 - An inline script in `index.html` applies the saved theme before first paint. It repeats the storage key from `js/theme.mjs`.
-- At 720px and narrower the shared page switches to its phone layout: a ranked list's opening shows the focused item large (`.spotlight-features`) over a strip of thumbnails, and each category is a two-column grid, with songs one per row in Spotify's short player. Wider screens hide the large view.
+- At 720px and narrower the shared page switches to its phone layout: a ranked list's opening shows the focused item large (`.spotlight-features`) over a strip of thumbnails, and each category is a row of covers to swipe, with the middle one's note below and songs in Spotify's short player. Wider screens hide the large view and put the note to the right of the cards; a category without any notes gives its cards the full width. `PHONE` in `js/viewer.mjs` repeats the 720px, so change both.
+- A category's highlight moves on by itself, waiting longer on longer notes (`readingTime()`). Swiping the row or using a player in it stops that until the visitor presses Play motion.
 - The font is Outfit, set by the Google Fonts link in `index.html` and the `--font` token.
 
 ## Run and test

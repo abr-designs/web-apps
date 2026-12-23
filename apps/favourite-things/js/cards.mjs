@@ -84,7 +84,7 @@ export function renderRank(rank) {
   return badge;
 }
 
-/** Builds the read-only card: a link to the item's source with art, title, subtitle and note, and a rank badge when rank > 0. @created Claude (claude-opus-5-5) — 2026-12-21 */
+/** Builds the read-only card: a link to the item's source with art, title and subtitle, and a rank badge when rank > 0. @created Claude (claude-opus-5-5) — 2026-12-21 */
 export function renderCard(item, rank = 0) {
   const card = el('a', `card card-${item.kind}`);
   card.href = linkFor(item);
@@ -96,14 +96,12 @@ export function renderCard(item, rank = 0) {
   const body = el('div', 'card-body');
   body.append(el('h3', 'card-title', item.title || 'Untitled'));
   if (item.sub) body.append(el('p', 'card-sub', item.sub));
-  if (item.note) body.append(el('p', 'card-note', item.note));
   card.append(body);
   return card;
 }
 
 /**
- * Builds a song's read-only card: Spotify's player, which shows the cover, title and artist itself, with the note
- * below. The player isn't allowed to autoplay, so it only starts from a click inside it.
+ * Builds a song's read-only card: Spotify's player, which shows the cover, title and artist itself. The player isn't allowed to autoplay, so it only starts from a click inside it.
  * @created Claude (claude-opus-5-6) — 2026-12-22
  */
 export function renderSongCard(item, rank = 0) {
@@ -116,10 +114,5 @@ export function renderSongCard(item, rank = 0) {
   player.src = playerFor(item);
   card.append(player);
   if (rank > 0) card.append(renderRank(rank));
-  if (item.note) {
-    const body = el('div', 'card-body');
-    body.append(el('p', 'card-note', item.note));
-    card.append(body);
-  }
   return card;
 }
