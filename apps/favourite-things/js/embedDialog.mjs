@@ -4,6 +4,7 @@
 // The Embed dialog: pick colours, see the banner, and copy its HTML.
 
 import { EMBED_COLOURS, embedHtml, findCovers } from './embed.mjs';
+import { colourPicker } from './colourPicker.mjs';
 import { el } from './cards.mjs';
 import { onOutsideClick } from './outsideClick.mjs';
 
@@ -51,21 +52,11 @@ export async function openEmbedDialog(list, url, note = '') {
     preview.srcdoc = `<body style="margin:0;font-family:system-ui,sans-serif;background:${page.backgroundColor};color:${page.color}">${html}</body>`;
   };
 
-  const colours = el('fieldset', 'embed-colours');
-  colours.append(el('legend', 'field-label', 'Colours'), ...Object.entries(EMBED_COLOURS).map(([name, { label: text }]) => {
-    const option = el('label', 'toggle');
-    const radio = el('input');
-    radio.type = 'radio';
-    radio.name = 'embed-colours';
-    radio.checked = name === colourName;
-    radio.addEventListener('change', () => {
-      colourName = name;
-      status.textContent = '';
-      update();
-    });
-    option.append(radio, el('span', '', text));
-    return option;
-  }));
+  const colours = colourPicker(Object.keys(EMBED_COLOURS), (name) => {
+    colourName = name;
+    status.textContent = '';
+    update();
+  });
 
   const buttons = el('div', 'add-buttons');
   const close = el('button', 'button', 'Close');

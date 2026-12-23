@@ -9,9 +9,9 @@ import { imageLoads } from './artwork.mjs';
 
 // The first two repeat the colours in css/style.css, which a page elsewhere can't read.
 export const EMBED_COLOURS = {
-  light: { label: 'Light', surface: '#FFFFFF', text: '#1E2B24', muted: 'color:#66756C', link: '#2E7D5B', border: '#D9DDDA', tile: '#DCE7DF' },
-  dark: { label: 'Dark', surface: '#1A261F', text: '#E7EFE9', muted: 'color:#93A399', link: '#5CC092', border: '#33403A', tile: '#24352B' },
-  blend: { label: 'Blend in', surface: 'transparent', text: 'inherit', muted: 'color:inherit;opacity:.75', link: 'inherit', border: 'rgba(128,128,128,.4)', tile: 'rgba(128,128,128,.25)' },
+  light: { label: 'Light', surface: '#FFFFFF', text: '#1E2B24', muted: '#66756C', link: '#2E7D5B', border: '#D9DDDA', tile: '#DCE7DF' },
+  dark: { label: 'Dark', surface: '#1A261F', text: '#E7EFE9', muted: '#93A399', link: '#5CC092', border: '#33403A', tile: '#24352B' },
+  blend: { label: 'Blend in', surface: 'transparent', text: 'inherit', muted: 'inherit;opacity:.75', link: 'inherit', border: 'rgba(128,128,128,.4)', tile: 'rgba(128,128,128,.25)' },
 };
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -19,6 +19,11 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 /** @created Claude (claude-opus-5-6) — 2026-12-23 */
 function escapeHtml(text) {
   return text.replace(/[&<>"']/g, (char) => ESCAPES[char]);
+}
+
+/** True for images that need TVmaze's credit. @created Claude (claude-opus-5-6) — 2026-12-23 */
+export function isTvmazeImage(src) {
+  return src.startsWith('https://static.tvmaze.com/');
 }
 
 /**
@@ -47,8 +52,8 @@ function coverHtml({ item, src }, colours) {
 export function embedHtml(list, url, covers, colourName) {
   const colours = EMBED_COLOURS[colourName];
   const link = `href="${escapeHtml(url)}" target="_blank" rel="noopener"`;
-  const small = `margin-top:4px;font-size:14px;${colours.muted}`;
-  const fromTvmaze = covers.some(({ src }) => src.startsWith('https://static.tvmaze.com/'));
+  const small = `margin-top:4px;font-size:14px;color:${colours.muted}`;
+  const fromTvmaze = covers.some(({ src }) => isTvmazeImage(src));
   return [
     `<div style="box-sizing:border-box;max-width:600px;display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px;border:1px solid ${colours.border};border-radius:12px;background:${colours.surface};color:${colours.text};font-family:inherit;line-height:1.4;text-align:left">`,
     '<div style="flex:1 1 200px;min-width:0;overflow-wrap:anywhere">',
@@ -56,7 +61,7 @@ export function embedHtml(list, url, covers, colourName) {
     list.intro ? `<div style="${small}">${escapeHtml(list.intro)}</div>` : '',
     `<div style="margin-top:10px;font-size:14px;font-weight:600"><a ${link} style="color:${colours.link};text-decoration:underline">See the full list</a></div>`,
     // TVmaze's licence asks for this wherever its images are used.
-    fromTvmaze ? `<div style="margin-top:8px;font-size:11px;${colours.muted}">Show image from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">TVmaze</a></div>` : '',
+    fromTvmaze ? `<div style="margin-top:8px;font-size:11px;color:${colours.muted}">Show image from <a href="https://www.tvmaze.com/" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline">TVmaze</a></div>` : '',
     '</div>',
     `<a ${link} style="display:flex;flex:0 1 auto;min-width:0;align-items:center;gap:6px;color:inherit;text-decoration:none">`,
     ...covers.map((cover) => coverHtml(cover, colours)),

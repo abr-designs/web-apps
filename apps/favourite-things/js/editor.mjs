@@ -2,7 +2,7 @@
 // Date: 2026-12-21
 
 // The editor: header fields, a shelf per category with editable cards, autosave,
-// and the Share, Preview and Embed actions.
+// and the Share, Preview, Picture and Embed actions.
 
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle, moveWithinKind } from './items.mjs';
@@ -12,6 +12,7 @@ import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
 import { openEditDialog } from './editDialog.mjs';
 import { openEmbedDialog } from './embedDialog.mjs';
+import { openPictureDialog } from './pictureDialog.mjs';
 import { fillImage, findStills } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
@@ -142,17 +143,23 @@ export function renderEditor(root, actions) {
     if (stillLookups > 0) showToast('Some backgrounds are still loading. Preview again in a moment to see them.', { duration: 6000, beside: preview });
     window.open(await shareUrl(), '_blank', 'noopener');
   });
-  const embed = el('button', 'button', 'Embed');
-  embed.type = 'button';
-  embed.addEventListener('click', async () => {
-    if (list.items.length === 0) {
-      showToast('Add something first, then you can embed your list.', { beside: embed });
-      return;
-    }
-    const note = stillLookups > 0 ? ' Some backgrounds are still loading. Open this window again in a moment to include them on the full page.' : '';
-    openEmbedDialog(list, await shareUrl(), note);
-  });
-  actions.replaceChildren(embed, preview, share);
+  /** Builds a button that opens a dialog with the list and its link. @created Claude (claude-opus-5-6) — 2026-12-23 */
+  const dialogButton = (text, emptyText, open) => {
+    const button = el('button', 'button', text);
+    button.type = 'button';
+    button.addEventListener('click', async () => {
+      if (list.items.length === 0) {
+        showToast(emptyText, { beside: button });
+        return;
+      }
+      const note = stillLookups > 0 ? ' Some backgrounds are still loading. Open this window again in a moment to include them on the full page.' : '';
+      open(list, await shareUrl(), note);
+    });
+    return button;
+  };
+  const embed = dialogButton('Embed', 'Add something first, then you can embed your list.', openEmbedDialog);
+  const picture = dialogButton('Picture', 'Add something first, then you can share a picture of your list.', openPictureDialog);
+  actions.replaceChildren(embed, picture, preview, share);
 
   // Header
   const hero = el('section', 'hero');

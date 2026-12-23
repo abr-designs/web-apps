@@ -26,12 +26,15 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/codec.mjs` | Share link format and versions (`docs/share-links.md`) |
 | `js/items.mjs` | Categories, cleaning of untrusted lists, item links and images, page heading, shelf grouping |
 | `js/draft.mjs` | Saved draft, `modeFor()` |
-| `js/editor.mjs` | Editor page, Share, Preview and Embed, reorder, remove and undo, toast |
+| `js/editor.mjs` | Editor page, Share, Preview, Picture and Embed, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
 | `js/editDialog.mjs` | Full-screen window for editing one item on a phone |
 | `js/embed.mjs` | The HTML banner for other sites: its covers, colours and markup |
 | `js/embedDialog.mjs` | Embed dialog: colour choice, preview and copy |
+| `js/picture.mjs` | Draws the square picture for chat apps |
+| `js/pictureDialog.mjs` | Picture dialog: colour choice, share and download |
+| `js/colourPicker.mjs` | Colour choice in the Embed and Picture dialogs |
 | `js/dragCards.mjs` | Drag and drop within a row or list of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
@@ -76,6 +79,14 @@ The Embed dialog writes a banner to paste into another site: the title, the intr
 - `embedHtml()` builds a string, so every value from the list goes through `escapeHtml()`.
 - `EMBED_COLOURS` repeats the light and dark tokens from `css/style.css`, so change both. "Blend in" takes its text colour from the page around it.
 - A banner is a snapshot: its link holds the list as it was when copied, and the rules in `docs/share-links.md` keep it opening.
+
+## Picture
+
+Chat apps don't show HTML, and they never see the part of a link after the `#`, so every list gets the same link preview. The Picture dialog draws a 1080 pixel square to send with the link instead.
+
+- It uses the same items and colours as the banner, without "Blend in". The first category sits in front and the others fan out behind it (`fanPlaces()`).
+- A canvas can only be saved when every image on it comes from a site that allows this (CORS). `loadBitmap()` fetches images itself, so one that isn't allowed fails there and gets a tile with the item's title. Spotify, Wikimedia, Steam, Open Library and TVmaze allowed it when checked on 2026-12-23.
+- Share opens the device's share menu with the picture and the link as text, and copies the link because some apps drop the text. Devices whose menu can't take pictures get Copy link and Download.
 
 ## Browser storage
 
