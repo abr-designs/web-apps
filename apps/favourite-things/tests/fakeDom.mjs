@@ -90,6 +90,7 @@ export function installFakeDom({ loads = () => true, fetchImpl, draft = null, re
   body.append(toast);
   globalThis.requestAnimationFrame = () => 0;
   globalThis.cancelAnimationFrame = () => {};
+  globalThis.getComputedStyle = () => ({ backgroundColor: 'white', color: 'black' });
   globalThis.matchMedia = (query) => ({ matches: query.includes('max-width') ? phone : reducedMotion, addEventListener() {} });
   let watched = () => {};
   globalThis.IntersectionObserver = class {

@@ -26,10 +26,12 @@ One page (`index.html`), plain ES modules, no build step and no server. Paths ar
 | `js/codec.mjs` | Share link format and versions (`docs/share-links.md`) |
 | `js/items.mjs` | Categories, cleaning of untrusted lists, item links and images, page heading, shelf grouping |
 | `js/draft.mjs` | Saved draft, `modeFor()` |
-| `js/editor.mjs` | Editor page, Share and Preview, reorder, remove and undo, toast |
+| `js/editor.mjs` | Editor page, Share, Preview and Embed, reorder, remove and undo, toast |
 | `js/addDialog.mjs` | Add dialog: paste a link or search |
 | `js/imageDialog.mjs` | Change image dialog: pick a found image or paste a link |
 | `js/editDialog.mjs` | Full-screen window for editing one item on a phone |
+| `js/embed.mjs` | The HTML banner for other sites: its covers, colours and markup |
+| `js/embedDialog.mjs` | Embed dialog: colour choice, preview and copy |
 | `js/dragCards.mjs` | Drag and drop within a row or list of cards |
 | `js/outsideClick.mjs` | Closes a dialog on a click outside it |
 | `js/artwork.mjs` | Finds images for items (`docs/items-and-providers.md`) |
@@ -64,6 +66,16 @@ A share link can be written by anyone. Three rules keep it safe:
 - Everything decoded passes through `sanitizeList()`, which drops items whose kind or ID is invalid and clears invalid image keys.
 - Links and image URLs are rebuilt from the kind, ID and image key. A URL from the payload is never used directly.
 - Item text reaches the page through `textContent` (`el()`), never `innerHTML`.
+
+## Embed
+
+The Embed dialog writes a banner to paste into another site: the title, the intro, a link to the shared page, and the first cover of each category (`spotlightItems()`).
+
+- Its HTML can use only inline styles, because many sites strip scripts, iframes and stylesheets. It is one line, because some editors turn line breaks into gaps.
+- Images can't fall back once pasted, so `findCovers()` tests them first and writes in one that loads. An item without one gets a tile with its title.
+- `embedHtml()` builds a string, so every value from the list goes through `escapeHtml()`.
+- `EMBED_COLOURS` repeats the light and dark tokens from `css/style.css`, so change both. "Blend in" takes its text colour from the page around it.
+- A banner is a snapshot: its link holds the list as it was when copied, and the rules in `docs/share-links.md` keep it opening.
 
 ## Browser storage
 

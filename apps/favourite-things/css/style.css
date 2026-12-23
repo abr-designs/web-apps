@@ -336,6 +336,10 @@ a.card:hover { transform: translateY(-2px); border-color: var(--accent); }
 }
 .add-dialog::backdrop { background: rgba(10, 20, 14, 0.55); }
 .add-form { display: flex; flex-direction: column; gap: 12px; }
+.embed-dialog { width: min(680px, calc(100vw - 32px)); }
+.embed-colours { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; padding: 0; border: 0; }
+.embed-colours input { width: auto; }
+.embed-preview { display: block; width: 100%; height: 130px; border: 0; }
 .add-title { margin: 0; font-weight: 700; font-size: 26px; }
 .add-status { margin: 0; min-height: 1.5em; font-size: 14px; color: var(--muted); }
 .add-status.is-error { color: var(--danger); }

@@ -2,7 +2,7 @@
 // Date: 2026-12-21
 
 // The editor: header fields, a shelf per category with editable cards, autosave,
-// and the Share and Preview actions.
+// and the Share, Preview and Embed actions.
 
 import { shareHash } from './codec.mjs';
 import { KINDS, KIND_LABELS, headerTitle, moveWithinKind } from './items.mjs';
@@ -11,6 +11,7 @@ import { el, renderArt, renderRank, renderCredit, titleCover } from './cards.mjs
 import { openAddDialog } from './addDialog.mjs';
 import { openImageDialog } from './imageDialog.mjs';
 import { openEditDialog } from './editDialog.mjs';
+import { openEmbedDialog } from './embedDialog.mjs';
 import { fillImage, findStills } from './artwork.mjs';
 import { enableDrag } from './dragCards.mjs';
 
@@ -141,7 +142,17 @@ export function renderEditor(root, actions) {
     if (stillLookups > 0) showToast('Some backgrounds are still loading. Preview again in a moment to see them.', { duration: 6000, beside: preview });
     window.open(await shareUrl(), '_blank', 'noopener');
   });
-  actions.replaceChildren(preview, share);
+  const embed = el('button', 'button', 'Embed');
+  embed.type = 'button';
+  embed.addEventListener('click', async () => {
+    if (list.items.length === 0) {
+      showToast('Add something first, then you can embed your list.', { beside: embed });
+      return;
+    }
+    const note = stillLookups > 0 ? ' Some backgrounds are still loading. Open this window again in a moment to include them on the full page.' : '';
+    openEmbedDialog(list, await shareUrl(), note);
+  });
+  actions.replaceChildren(embed, preview, share);
 
   // Header
   const hero = el('section', 'hero');
