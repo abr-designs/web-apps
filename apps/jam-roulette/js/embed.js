@@ -37,3 +37,9 @@ export function parseEmbedHash(hash, reelIds, isValid) {
   }
   return setup;
 }
+
+/** Address of the widget. `colours` is light, dark or device; `readOnly` locks every reel. @created Claude (claude-opus-5-6) 2026-12-29 */
+export function embedUrl(appUrl, reelIds, state, { colours, readOnly }) {
+  const locked = readOnly ? Object.fromEntries(reelIds.map((id) => [id, true])) : state.locked;
+  return `${appUrl}?embed=${colours}#${buildEmbedHash(reelIds, { ...state, locked })}`;
+}

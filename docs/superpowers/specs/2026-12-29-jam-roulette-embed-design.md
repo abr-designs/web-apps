@@ -11,6 +11,7 @@ A spinner-only version of Jam Roulette that can be placed in Notion or any ifram
 
 Success criteria:
 
+- The person making the embed can also make the whole widget read-only and pick its colours.
 - The widget shows only the reels, a Spin button and a "Spin yourself" link to the full app.
 - Locked reels show their value and a lock icon. Viewers cannot unlock or re-roll them.
 - Using a widget leaves the viewer's own Jam Roulette settings, and every other widget, unchanged.
@@ -26,8 +27,10 @@ Success criteria:
 
 ## Link format
 
-`https://<site>/jam-roulette/?embed#mechanic=<key>&input=<key>&palette=&lock=input&max=16`
+`https://<site>/jam-roulette/?embed=light#mechanic=<key>&input=<key>&palette=&lock=input&max=16`
 
+- `embed` is `light`, `dark` or `device`. Plain `?embed` is light.
+- A read-only widget is one whose `lock` lists every reel.
 - Reel keys are the same as in share links. A reel shows in the widget when its id is present. An empty or unknown value shows "?" until the first spin.
 - `lock` is a comma-separated list of reel ids. A lock applies only when that reel has a valid value.
 - `max` is the palette colour limit, 2 to 64, defaulting to 16.
@@ -40,11 +43,14 @@ Success criteria:
 - If every visible reel is locked, the Spin button is hidden.
 - The widget neither reads nor writes `localStorage`, and spinning leaves its URL alone. Reloading returns it to the state in its link.
 - "Spin yourself" opens the full app in a new tab with the widget's current result, all reels unlocked.
-- Reels and spacing are more compact so the widget fits narrow Notion columns.
+- The cards share the frame's height. Small cards drop the reference games first, then shrink the name. Very short frames scroll, with Spin always in view.
 
 ## Full app change
 
-A "Copy embed link" button beside Copy text copies a widget link built from the reels in play, their results, locks and max colours. It is disabled while the reels spin and when no reel is in play.
+- Reels are short cards, up to three a row and two in narrow windows. The palette is a full-width strip in the last row.
+- An "Embed" button beside Copy text opens a pop-up with what viewers can do (spin the unlocked reels, or only look), the colours (Light, Dark, Match each viewer's device), a live preview, the link and a copy button. It is disabled while the reels spin and when no reel is in play.
+- Read-only needs a result in every reel in play. Until then the pop-up names the empty reels and offers no link.
+- Dark is the "Ink blue" palette the user picked: background `#161a22`, card `#1f2530`, edge `#343d4d`, text `#e8ecf2`, quiet text `#9aa5b6`, Spin and lock edge `#d9b87c`, links `#e3c48d`. The full app stays light.
 
 ## Documentation
 
@@ -55,7 +61,7 @@ A "Copy embed link" button beside Copy text copies a widget link built from the 
 
 - Preventing someone from editing the link to change its locks.
 - Saving or sharing results between viewers.
-- Theme options for the widget.
+- A dark theme for the full app.
 
 ## Verification
 

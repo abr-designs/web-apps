@@ -11,7 +11,22 @@
   --fg: #3d342b;
   --muted: #6e6257;
   --link: #7a5c3a;
-  --reel-h: 9rem;
+  --on-accent: #3d342b;
+  --reel-h: 4.2rem;
+}
+
+/* Ink blue, for embeds only. */
+.dark {
+  color-scheme: dark;
+  --bg: #161a22;
+  --panel: #1f2530;
+  --panel-edge: #343d4d;
+  --accent: #d9b87c;
+  --accent-deep: #d9b87c;
+  --fg: #e8ecf2;
+  --muted: #9aa5b6;
+  --link: #e3c48d;
+  --on-accent: #2a221a;
 }
 
 * { box-sizing: border-box; }
@@ -64,18 +79,23 @@ a { color: var(--link); }
   color: var(--fg);
 }
 
+/* Three cards a row at most, two in narrow frames, and the last row stretches to fill. */
 .reels {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 .reel {
+  flex: 1 1 max(130px, 30%);
+  min-width: 0;
   background: var(--panel);
   border: 2px solid var(--panel-edge);
-  border-radius: 12px;
+  border-radius: 10px;
   overflow: hidden;
 }
+
+.reel--palette { flex-basis: 100%; --reel-h: 3.3rem; }
 
 .reel--locked { border-color: var(--accent-deep); }
 
@@ -83,13 +103,13 @@ a { color: var(--link); }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.4rem 0.6rem 0.4rem 0.9rem;
-  border-bottom: 1px solid var(--panel-edge);
+  min-height: 1.7rem;
+  padding: 0.1rem 0.5rem 0 0.75rem;
 }
 
 .reel__header h2 {
   margin: 0;
-  font-size: 0.8rem;
+  font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   color: var(--muted);
@@ -105,11 +125,14 @@ a { color: var(--link); }
 
 .reel__lock[aria-pressed="true"] { opacity: 1; }
 
+.reel__strip { height: 100%; }
+
 .reel__window {
   height: var(--reel-h);
+  container-type: size;
   overflow: hidden;
-  -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
-  mask-image: linear-gradient(transparent, #000 12%, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
+  mask-image: linear-gradient(transparent, #000 4%, #000 96%, transparent);
 }
 
 .visually-hidden {
@@ -122,29 +145,53 @@ a { color: var(--link); }
 }
 
 .item {
-  height: var(--reel-h);
+  height: 100%;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  gap: 0.35rem;
-  padding: 0.75rem 0.9rem;
-  text-align: center;
+  gap: 0.1rem;
+  padding: 0.1rem 0.75rem 0.4rem;
 }
 
 .item__name {
-  font-size: 1.2rem;
+  flex: none;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 1rem;
+  line-height: 1.2;
   font-weight: 700;
   color: var(--fg);
   text-decoration: none;
 }
 
-.item__name--empty { font-size: 2.5rem; color: var(--panel-edge); }
+.item__name--empty { font-size: 1.8rem; color: var(--panel-edge); }
 
-.item__refs { font-size: 0.85rem; color: var(--muted); }
+.item__refs {
+  flex: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.item__caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.item__caption .item__name { flex: 0 1 auto; -webkit-line-clamp: 1; }
+
+.item__caption .item__refs { flex: 0 2 auto; }
 
 .swatches {
   display: grid;
-  height: 2.4rem;
+  flex: 1;
+  min-height: 0;
+  margin-top: 0.2rem;
   border-radius: 4px;
   overflow: hidden;
 }
@@ -225,7 +272,7 @@ a { color: var(--link); }
   border: 0;
   border-radius: 10px;
   background: var(--accent);
-  color: var(--fg);
+  color: var(--on-accent);
   font: inherit;
   font-size: 1.2rem;
   font-weight: 800;
@@ -248,6 +295,84 @@ a { color: var(--link); }
 
 .secondary:disabled { opacity: 0.6; cursor: progress; }
 
+.secondary--main { border-color: var(--accent); background: var(--accent); color: var(--on-accent); font-weight: 700; }
+
+.dialog {
+  width: min(560px, calc(100vw - 1.5rem));
+  max-height: calc(100dvh - 1.5rem);
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--fg);
+}
+
+.dialog::backdrop { background: rgba(43, 34, 26, 0.55); }
+
+.dialog form { display: grid; gap: 0.75rem; padding: 1.1rem; }
+
+.dialog h2, .dialog p { margin: 0; }
+
+.dialog h2 { font-size: 1.25rem; }
+
+.dialog fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dialog legend { margin-bottom: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+
+.choice { position: relative; cursor: pointer; }
+
+.choice input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+
+.choice span {
+  display: block;
+  padding: 0.35rem 0.8rem;
+  border: 1px solid var(--accent-deep);
+  border-radius: 999px;
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.choice input:checked + span { background: var(--panel-edge); color: var(--fg); }
+
+.choice input:focus-visible + span { outline: 2px solid var(--accent-deep); outline-offset: 2px; }
+
+.dialog__preview:empty { display: none; }
+
+.dialog__preview iframe {
+  display: block;
+  width: 100%;
+  height: 300px;
+  border: 1px solid var(--panel-edge);
+  border-radius: 10px;
+}
+
+.dialog__link { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--muted); }
+
+.dialog__link input {
+  width: 100%;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid var(--panel-edge);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--fg);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.dialog__hint, .dialog__status { font-size: 0.85rem; color: var(--muted); }
+
+.dialog__status:empty { display: none; }
+
+.dialog__buttons { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
 .slider {
   display: flex;
   flex-direction: column;
@@ -266,28 +391,71 @@ a { color: var(--link); }
   color: var(--muted);
 }
 
-/* Embed mode (?embed): only the reels, Spin and the link to the full app. */
-.embed :is(.top, .toggles, .prompt, .foot, .slider, .app-logo, #copy) { display: none; }
+/* Names fit on one line here. */
+@media (min-width: 1000px) {
+  html:not(.embed) { --reel-h: 3rem; }
 
-.embed { --reel-h: 8rem; }
-
-.embed body { min-height: 0; padding: 0.5rem 0.5rem 0; }
-
-.embed .reels {
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 0.5rem;
+  html:not(.embed) .item__name { -webkit-line-clamp: 1; }
 }
 
-.embed .reel__header { min-height: 2.2rem; }
+/* Embed mode (?embed): only the reels, Spin and the link to the full app. The cards share the frame's height. */
+.embed :is(.top, .toggles, .prompt, .foot, .slider, .app-logo, #copy) { display: none; }
 
-.embed .item { padding: 0.5rem 0.6rem; }
+.embed body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  min-height: 0;
+  padding: 0.4rem 0.4rem 0;
+}
 
-.embed .item__name { font-size: 1rem; }
+.embed .reels {
+  flex: 1 0 auto;
+  width: 100%;
+  gap: 0.35rem;
+}
 
-.embed .item__name--empty { font-size: 2.5rem; }
+.embed .reel { display: flex; flex-direction: column; }
 
-.embed .item__refs { font-size: 0.75rem; }
+.embed .reel__header { flex: none; min-height: 1.4rem; }
 
-.embed .controls { margin-top: 0; padding: 0.5rem 0; }
+.embed .reel__window { flex: 1 0 2.2rem; height: auto; }
 
-.embed .spin { padding: 0.5rem 1.5rem; font-size: 1rem; }
+.embed .item { justify-content: center; }
+
+.embed .swatches { max-height: 3rem; }
+
+.embed .controls { flex: none; width: 100%; margin-top: 0; padding: 0.35rem 0; }
+
+.embed .spin { padding: 0.35rem 1.5rem; font-size: 1rem; }
+
+.embed .reel__badge { font-size: 0.75rem; line-height: 1; }
+
+/* Small cards drop the reference games first, then shrink the name. */
+@container (max-height: 5rem) and (max-width: 260px) {
+  .embed .item > .item__refs { display: none; }
+}
+
+@container (min-height: 3.7rem) and (max-width: 260px) {
+  .embed .item > .item__name { -webkit-line-clamp: 3; }
+}
+
+@container (max-height: 2.7rem) {
+  .embed .item > .item__refs { display: none; }
+
+  .embed .item { padding-block: 0; }
+
+  .embed .item__name { font-size: 0.8rem; line-height: 1.15; }
+
+  .embed .item__name--empty { font-size: 1.2rem; }
+
+  .embed .item__caption .item__refs { font-size: 0.7rem; }
+}
+
+@media (max-height: 300px) {
+  .embed .reel__header { min-height: 1rem; }
+
+  .embed .reel__header h2 { font-size: 0.6rem; }
+
+  .embed .reel__window { flex-basis: 1.9rem; }
+}

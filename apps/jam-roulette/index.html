@@ -9,7 +9,15 @@
   <title>Jam Roulette</title>
   <script>
     // Set before the first paint so an embed never flashes the full page.
-    if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+    const embed = new URLSearchParams(location.search).get("embed");
+    if (embed !== null) {
+      const root = document.documentElement;
+      const device = matchMedia("(prefers-color-scheme: dark)");
+      const paint = () => root.classList.toggle("dark", embed === "dark" || (embed === "device" && device.matches));
+      root.classList.add("embed");
+      device.addEventListener("change", paint);
+      paint();
+    }
   </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="logo/logo.css">
@@ -34,7 +42,7 @@
       </div>
       <div class="prompt__actions">
         <button id="copy-prompt" class="secondary" type="button">Copy text</button>
-        <button id="copy-embed" class="secondary" type="button">Copy embed link</button>
+        <button id="embed" class="secondary" type="button">Embed</button>
       </div>
     </div>
     <div id="prompt" class="prompt__text" role="region" aria-label="Rolled result as text"></div>
@@ -51,6 +59,31 @@
   </div>
 
   <footer class="foot">Palettes from <a href="https://lospec.com/palette-list" target="_blank" rel="noopener">Lospec</a>. Art style games open an image search; other games open their Steam or Wikipedia page.</footer>
+
+  <dialog id="embed-dialog" class="dialog" aria-labelledby="embed-title">
+    <form method="dialog">
+      <h2 id="embed-title">Embed this spinner</h2>
+      <fieldset>
+        <legend>Viewers can</legend>
+        <label class="choice"><input type="radio" name="viewers" value="spin" checked><span>Spin the unlocked reels</span></label>
+        <label class="choice"><input type="radio" name="viewers" value="look"><span>Only look (read-only)</span></label>
+      </fieldset>
+      <fieldset>
+        <legend>Colours</legend>
+        <label class="choice"><input type="radio" name="colours" value="light" checked><span>Light</span></label>
+        <label class="choice"><input type="radio" name="colours" value="dark"><span>Dark</span></label>
+        <label class="choice"><input type="radio" name="colours" value="device"><span>Match each viewer's device</span></label>
+      </fieldset>
+      <div id="embed-preview" class="dialog__preview"></div>
+      <label class="dialog__link">Link <input id="embed-link" type="text" readonly></label>
+      <p class="dialog__hint">In Notion, type /embed and paste this link.</p>
+      <p id="embed-status" class="dialog__status" role="status"></p>
+      <div class="dialog__buttons">
+        <button class="secondary">Close</button>
+        <button id="embed-copy" class="secondary secondary--main" type="button">Copy link</button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="js/main.js"></script>
 </body>

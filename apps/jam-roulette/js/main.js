@@ -4,7 +4,8 @@
 import { REELS } from "./reels.js";
 import { PALETTES } from "./palettes.js";
 import { LINKS } from "./links.js";
-import { buildEmbedHash, parseEmbedHash } from "./embed.js";
+import { parseEmbedHash } from "./embed.js";
+import { openEmbedDialog } from "./embedDialog.js";
 
 const STORE_KEY = "jam-roulette:v1";
 const EMBED = document.documentElement.classList.contains("embed");
@@ -23,7 +24,7 @@ const reelsEl = document.getElementById("reels");
 const togglesEl = document.getElementById("toggles");
 const spinButton = document.getElementById("spin");
 const copyButton = document.getElementById("copy");
-const copyEmbedButton = document.getElementById("copy-embed");
+const embedButton = document.getElementById("embed");
 const spinYourselfLink = document.getElementById("spin-yourself");
 const slider = document.getElementById("max-colors");
 const sliderOut = document.getElementById("max-colors-out");
@@ -89,7 +90,8 @@ function renderItem(reel, item) {
   }
   if (reel.palette) {
     const swatches = el("div", "swatches");
-    swatches.style.gridTemplateColumns = `repeat(${Math.min(item.colors.length, 16)}, 1fr)`;
+    const columns = item.colors.length > 32 ? Math.ceil(item.colors.length / 2) : item.colors.length;
+    swatches.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
     for (const hex of item.colors) {
       const swatch = el("span");
       swatch.style.background = `#${hex}`;
@@ -101,13 +103,18 @@ function renderItem(reel, item) {
     name.target = "_blank";
     name.rel = "noopener";
     const meta = `${item.colors.length} colors${item.author ? ` · by ${item.author}` : ""}`;
-    node.append(swatches, name, el("div", "item__refs", meta));
+    const caption = el("div", "item__caption");
+    caption.append(name, el("span", "item__refs", meta));
+    node.append(caption, swatches);
     return node;
   }
   const [name, ...refs] = item;
-  node.append(el("div", "item__name", name));
+  const title = el("div", "item__name", name);
+  title.title = name;
+  node.append(title);
   if (refs.length) {
     const line = el("div", "item__refs", "like ");
+    line.title = refs.join(", ");
     refs.forEach((game, i) => {
       if (i) line.append(", ");
       line.append(referenceLink(reel, game));
@@ -145,7 +152,8 @@ function spinReel(reel, order) {
   void strip.offsetHeight;
   const seconds = 1.1 + order * 0.35;
   strip.style.transition = `transform ${seconds}s cubic-bezier(0.15, 0.85, 0.25, 1.04)`;
-  strip.style.transform = `translateY(${(-100 * (items.length - 1)) / items.length}%)`;
+  // The strip and every item are as tall as the window, so the spin still lands right if a frame is resized.
+  strip.style.transform = `translateY(${-100 * (items.length - 1)}%)`;
 
   return new Promise((resolve) => {
     const done = (e) => {
@@ -290,7 +298,7 @@ async function spin() {
   spinning = true;
   spinButton.disabled = true;
   copyPromptButton.disabled = true;
-  copyEmbedButton.disabled = true;
+  embedButton.disabled = true;
   await Promise.all(targets.map((reel, i) => spinReel(reel, i)));
   spinning = false;
   spinButton.disabled = false;
@@ -314,7 +322,7 @@ function save() {
     spinYourselfLink.href = `${APP_URL}#${new URLSearchParams(shown)}`;
     return;
   }
-  copyEmbedButton.disabled = spinning || !reels.some((r) => state.active[r.id]);
+  embedButton.disabled = spinning || !reels.some((r) => state.active[r.id]);
   history.replaceState(null, "", params.size ? `#${params}` : location.pathname + location.search);
   renderText();
   try {
@@ -380,7 +388,7 @@ function build() {
     });
     togglesEl.append(toggle);
 
-    const section = el("section", "reel");
+    const section = el("section", reel.palette ? "reel reel--palette" : "reel");
     const header = el("header", "reel__header");
     header.append(el("h2", "", reel.label));
     let lock = null;
@@ -450,8 +458,7 @@ async function copyText(button, text) {
 }
 
 copyButton.addEventListener("click", () => copyText(copyButton, location.href));
-copyEmbedButton.addEventListener("click", () =>
-  copyText(copyEmbedButton, `${APP_URL}?embed#${buildEmbedHash(reels.map((r) => r.id), state)}`));
+embedButton.addEventListener("click", () => openEmbedDialog(APP_URL, reels, state));
 copyPromptButton.addEventListener("click", () =>
   copyText(copyPromptButton, state.view === "pitch" ? pitchText() : buildPrompt()));
 for (const [button, view] of [[viewPromptButton, "prompt"], [viewPitchButton, "pitch"]]) {
@@ -462,7 +469,7 @@ for (const [button, view] of [[viewPromptButton, "prompt"], [viewPitchButton, "p
 }
 addEventListener("hashchange", () => location.reload());
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && e.target === document.body) {
+  if (e.code === "Space" && e.target === document.body && !document.querySelector("dialog[open]")) {
     e.preventDefault();
     spin();
   }

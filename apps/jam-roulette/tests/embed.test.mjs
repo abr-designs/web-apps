@@ -3,7 +3,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildEmbedHash, parseEmbedHash } from "../js/embed.js";
+import { buildEmbedHash, embedUrl, parseEmbedHash } from "../js/embed.js";
 
 const IDS = ["mechanic", "input", "palette"];
 const parse = (hash, isValid = () => true) => parseEmbedHash(hash, IDS, isValid);
@@ -73,4 +73,17 @@ test("a link with no known reels shows them all, unlocked", () => {
 
 test("spaces in a hand-written lock list are ignored", () => {
   assert.equal(parse("input=a&palette=b&lock=input, palette").locked.palette, true);
+});
+
+test("an embed address carries the colours and the locks the user set", () => {
+  const state = { active: { mechanic: true, input: true }, locked: { input: true }, result: { mechanic: "dash", input: "one-button" }, maxColors: 16 };
+  assert.equal(embedUrl("https://x.test/jam/", IDS, state, { colours: "dark", readOnly: false }),
+    "https://x.test/jam/?embed=dark#mechanic=dash&input=one-button&lock=input&max=16");
+});
+
+test("a read-only address locks every reel in play and leaves the user's own locks alone", () => {
+  const state = { active: { mechanic: true, input: true }, locked: {}, result: { mechanic: "dash", input: "one-button" }, maxColors: 16 };
+  const url = new URL(embedUrl("https://x.test/jam/", IDS, state, { colours: "light", readOnly: true }));
+  assert.deepEqual(parse(url.hash).locked, { mechanic: true, input: true, palette: false });
+  assert.deepEqual(state.locked, {});
 });
