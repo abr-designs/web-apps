@@ -7,6 +7,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f9f8f6">
   <title>Jam Roulette</title>
+  <script>
+    // Set before the first paint so an embed never flashes the full page.
+    if (new URLSearchParams(location.search).has("embed")) document.documentElement.classList.add("embed");
+  </script>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="logo/logo.css">
 </head>
@@ -36,6 +40,8 @@
   <div class="controls">
     <button id="spin" class="spin" type="button">Spin</button>
     <button id="copy" class="secondary" type="button">Copy link</button>
+    <button id="copy-embed" class="secondary" type="button">Copy embed link</button>
+    <a id="spin-yourself" class="spin-yourself" target="_blank" rel="noopener" hidden>Spin yourself ↗</a>
     <label class="slider">
       <span>Max palette colors: <output id="max-colors-out"></output></span>
       <input id="max-colors" type="range" min="2" max="64" step="1">

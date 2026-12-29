@@ -20,6 +20,7 @@ npx --yes http-server . -p 8082 -c-1
 | `index.html` | Page shell: reel toggles, reel grid, prompt box, Spin, Copy link, colour slider |
 | `css/style.css` | Theme tokens on `:root` (Color Hunt palette) and all styles |
 | `js/main.js` | Spin animation, locks, toggles, prompt and description text (`buildPrompt()`, `buildPitch()`), share link, `localStorage` |
+| `js/embed.js` | Builds and reads embed links |
 | `js/reels.js` | Curated reel entries. Edit by hand |
 | `js/links.js` | Steam or Wikipedia page per reference game. Generated |
 | `js/palettes.js` | Lospec palettes. Generated |
@@ -27,6 +28,22 @@ npx --yes http-server . -p 8082 -c-1
 | `tools/fetch-palettes.mjs` | Builds `js/palettes.js` |
 
 `tools/` is not published.
+
+## Embed
+
+"Copy embed link" copies a link to a spinner-only view of the reels in play, for Notion or an iframe. Locked reels are read-only there, spins are not saved, and "Spin yourself" opens the current result in the full app. In Notion, type `/embed` and paste the link. Anywhere else:
+
+```html
+<iframe src="https://<site>/jam-roulette/?embed#mechanic=&input=one-button-only&palette=&lock=input&max=16" width="100%" height="420" title="Jam Roulette"></iframe>
+```
+
+| Part after `#` | Meaning |
+|---|---|
+| `<reel id>=<key>` | Shows the reel with that value. Leave the value empty to show "?" until the first spin. With no reel ids, every reel shows |
+| `lock` | Comma-separated reel ids to make read-only. Ignored for a reel without a known value |
+| `max` | Most colours a rolled palette can have, 2 to 64. Defaults to 16 |
+
+Anyone can edit the link, so locks only hold inside the widget.
 
 ## Edit entries
 

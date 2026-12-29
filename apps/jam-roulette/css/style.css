@@ -257,8 +257,36 @@ a { color: var(--link); }
 
 .slider input { width: 220px; accent-color: var(--accent-deep); }
 
+.spin-yourself { margin-left: auto; }
+
 .foot {
   margin-top: 2rem;
   font-size: 0.8rem;
   color: var(--muted);
 }
+
+/* Embed mode (?embed): only the reels, Spin and the link to the full app. */
+.embed :is(.top, .toggles, .prompt, .foot, .slider, .app-logo, #copy, #copy-embed) { display: none; }
+
+.embed { --reel-h: 8rem; }
+
+.embed body { min-height: 0; padding: 0.5rem 0.5rem 0; }
+
+.embed .reels {
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.5rem;
+}
+
+.embed .reel__header { min-height: 2.2rem; }
+
+.embed .item { padding: 0.5rem 0.6rem; }
+
+.embed .item__name { font-size: 1rem; }
+
+.embed .item__name--empty { font-size: 2.5rem; }
+
+.embed .item__refs { font-size: 0.75rem; }
+
+.embed .controls { margin-top: 0; padding: 0.5rem 0; }
+
+.embed .spin { padding: 0.5rem 1.5rem; font-size: 1rem; }
