@@ -4,8 +4,12 @@
 import { REELS } from "./reels.js";
 import { PALETTES } from "./palettes.js";
 import { LINKS } from "./links.js";
+import { parseEmbedHash } from "./embed.js";
+import { openEmbedDialog } from "./embedDialog.js";
 
 const STORE_KEY = "jam-roulette:v1";
+const EMBED = document.documentElement.classList.contains("embed");
+const APP_URL = location.origin + location.pathname;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
 const reels = [...REELS, { id: "palette", label: "Palette", palette: true }];
@@ -20,6 +24,8 @@ const reelsEl = document.getElementById("reels");
 const togglesEl = document.getElementById("toggles");
 const spinButton = document.getElementById("spin");
 const copyButton = document.getElementById("copy");
+const embedButton = document.getElementById("embed");
+const spinYourselfLink = document.getElementById("spin-yourself");
 const slider = document.getElementById("max-colors");
 const sliderOut = document.getElementById("max-colors-out");
 const statusEl = document.getElementById("status");
@@ -84,7 +90,8 @@ function renderItem(reel, item) {
   }
   if (reel.palette) {
     const swatches = el("div", "swatches");
-    swatches.style.gridTemplateColumns = `repeat(${Math.min(item.colors.length, 16)}, 1fr)`;
+    const columns = item.colors.length > 32 ? Math.ceil(item.colors.length / 2) : item.colors.length;
+    swatches.style.gridTemplateColumns = `repeat(${columns}, 1fr)`;
     for (const hex of item.colors) {
       const swatch = el("span");
       swatch.style.background = `#${hex}`;
@@ -96,13 +103,18 @@ function renderItem(reel, item) {
     name.target = "_blank";
     name.rel = "noopener";
     const meta = `${item.colors.length} colors${item.author ? ` · by ${item.author}` : ""}`;
-    node.append(swatches, name, el("div", "item__refs", meta));
+    const caption = el("div", "item__caption");
+    caption.append(name, el("span", "item__refs", meta));
+    node.append(caption, swatches);
     return node;
   }
   const [name, ...refs] = item;
-  node.append(el("div", "item__name", name));
+  const title = el("div", "item__name", name);
+  title.title = name;
+  node.append(title);
   if (refs.length) {
     const line = el("div", "item__refs", "like ");
+    line.title = refs.join(", ");
     refs.forEach((game, i) => {
       if (i) line.append(", ");
       line.append(referenceLink(reel, game));
@@ -140,7 +152,8 @@ function spinReel(reel, order) {
   void strip.offsetHeight;
   const seconds = 1.1 + order * 0.35;
   strip.style.transition = `transform ${seconds}s cubic-bezier(0.15, 0.85, 0.25, 1.04)`;
-  strip.style.transform = `translateY(${(-100 * (items.length - 1)) / items.length}%)`;
+  // The strip and every item are as tall as the window, so the spin still lands right if a frame is resized.
+  strip.style.transform = `translateY(${-100 * (items.length - 1)}%)`;
 
   return new Promise((resolve) => {
     const done = (e) => {
@@ -285,11 +298,12 @@ async function spin() {
   spinning = true;
   spinButton.disabled = true;
   copyPromptButton.disabled = true;
+  embedButton.disabled = true;
   await Promise.all(targets.map((reel, i) => spinReel(reel, i)));
   spinning = false;
   spinButton.disabled = false;
   copyPromptButton.disabled = false;
-  statusEl.textContent = reels.filter((r) => state.active[r.id]).map((r) => {
+  statusEl.textContent = reels.filter((r) => rolledItem(r.id)).map((r) => {
     const item = findItem(r, state.result[r.id]);
     return `${r.label}: ${r.palette ? item.name : item[0]}`;
   }).join(". ");
@@ -302,6 +316,13 @@ function save() {
   for (const reel of reels) {
     if (state.active[reel.id] && state.result[reel.id]) params.set(reel.id, state.result[reel.id]);
   }
+  if (EMBED) {
+    // Unrolled reels go in with an empty value so the full app shows them too.
+    const shown = reels.filter((r) => state.active[r.id]).map((r) => [r.id, state.result[r.id] || ""]);
+    spinYourselfLink.href = `${APP_URL}#${new URLSearchParams(shown)}`;
+    return;
+  }
+  embedButton.disabled = spinning || !reels.some((r) => state.active[r.id]);
   history.replaceState(null, "", params.size ? `#${params}` : location.pathname + location.search);
   renderText();
   try {
@@ -311,6 +332,11 @@ function save() {
 
 /** @created Claude (claude-opus-5-5) 2026-10-13 */
 function load() {
+  if (EMBED) {
+    const isValid = (id, key) => !!findItem(reels.find((r) => r.id === id), key);
+    Object.assign(state, parseEmbedHash(location.hash, reels.map((r) => r.id), isValid));
+    return;
+  }
   for (const reel of reels) state.active[reel.id] = true;
   try {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
@@ -324,13 +350,13 @@ function load() {
   } catch { /* ignore unreadable storage */ }
 
   const shared = new URLSearchParams(location.hash.slice(1));
-  const sharedReels = reels.filter((r) => shared.has(r.id) && findItem(r, shared.get(r.id)));
+  const sharedReels = reels.filter((r) => shared.has(r.id) && (!shared.get(r.id) || findItem(r, shared.get(r.id))));
   if (sharedReels.length) {
     storedSetup = { active: { ...state.active }, locked: { ...state.locked } };
     for (const reel of reels) {
       state.active[reel.id] = sharedReels.includes(reel);
       state.locked[reel.id] = false;
-      state.result[reel.id] = shared.get(reel.id) || state.result[reel.id];
+      if (shared.has(reel.id)) state.result[reel.id] = shared.get(reel.id);
     }
   }
   for (const reel of reels) {
@@ -343,9 +369,10 @@ function syncReel(reel) {
   const view = views[reel.id];
   view.section.hidden = !state.active[reel.id];
   view.toggle.setAttribute("aria-pressed", String(!!state.active[reel.id]));
+  view.section.classList.toggle("reel--locked", !!state.locked[reel.id]);
+  if (EMBED) return;
   view.lock.setAttribute("aria-pressed", String(!!state.locked[reel.id]));
   view.lock.textContent = state.locked[reel.id] ? "🔒" : "🔓";
-  view.section.classList.toggle("reel--locked", !!state.locked[reel.id]);
 }
 
 /** @created Claude (claude-opus-5-5) 2026-10-13 */
@@ -361,18 +388,27 @@ function build() {
     });
     togglesEl.append(toggle);
 
-    const section = el("section", "reel");
+    const section = el("section", reel.palette ? "reel reel--palette" : "reel");
     const header = el("header", "reel__header");
-    const lock = el("button", "reel__lock");
-    lock.type = "button";
-    lock.setAttribute("aria-label", `Lock ${reel.label}`);
-    lock.addEventListener("click", () => {
-      state.locked[reel.id] = !state.locked[reel.id];
-      storedSetup = null;
-      syncReel(reel);
-      save();
-    });
-    header.append(el("h2", "", reel.label), lock);
+    header.append(el("h2", "", reel.label));
+    let lock = null;
+    if (!EMBED) {
+      lock = el("button", "reel__lock");
+      lock.type = "button";
+      lock.setAttribute("aria-label", `Lock ${reel.label}`);
+      lock.addEventListener("click", () => {
+        state.locked[reel.id] = !state.locked[reel.id];
+        storedSetup = null;
+        syncReel(reel);
+        save();
+      });
+      header.append(lock);
+    } else if (state.locked[reel.id]) {
+      const badge = el("span", "reel__badge", "🔒");
+      badge.setAttribute("role", "img");
+      badge.setAttribute("aria-label", "Locked");
+      header.append(badge);
+    }
     const win = el("div", "reel__window");
     const strip = el("div", "reel__strip");
     win.append(strip);
@@ -396,6 +432,10 @@ load();
 build();
 syncSlider();
 save();
+if (EMBED) {
+  spinYourselfLink.hidden = false;
+  spinButton.hidden = reels.every((r) => !state.active[r.id] || state.locked[r.id]);
+}
 
 spinButton.addEventListener("click", spin);
 slider.addEventListener("input", () => {
@@ -418,6 +458,7 @@ async function copyText(button, text) {
 }
 
 copyButton.addEventListener("click", () => copyText(copyButton, location.href));
+embedButton.addEventListener("click", () => openEmbedDialog(APP_URL, reels, state));
 copyPromptButton.addEventListener("click", () =>
   copyText(copyPromptButton, state.view === "pitch" ? pitchText() : buildPrompt()));
 for (const [button, view] of [[viewPromptButton, "prompt"], [viewPitchButton, "pitch"]]) {
@@ -428,7 +469,7 @@ for (const [button, view] of [[viewPromptButton, "prompt"], [viewPitchButton, "p
 }
 addEventListener("hashchange", () => location.reload());
 document.addEventListener("keydown", (e) => {
-  if (e.code === "Space" && e.target === document.body) {
+  if (e.code === "Space" && e.target === document.body && !document.querySelector("dialog[open]")) {
     e.preventDefault();
     spin();
   }
