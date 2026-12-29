@@ -44,7 +44,7 @@ Success criteria:
 
 ## Full app change
 
-A "Copy embed link" button beside Copy link copies a widget link built from the reels in play, their results, locks and max colours. It is disabled while the reels spin and when no reel is in play.
+A "Copy embed link" button beside Copy text copies a widget link built from the reels in play, their results, locks and max colours. It is disabled while the reels spin and when no reel is in play.
 
 ## Documentation
 

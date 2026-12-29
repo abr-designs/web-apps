@@ -156,13 +156,14 @@ a { color: var(--link); }
 
 .prompt__header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
 }
 
-.view-tabs {
+.view-tabs, .prompt__actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
@@ -266,7 +267,7 @@ a { color: var(--link); }
 }
 
 /* Embed mode (?embed): only the reels, Spin and the link to the full app. */
-.embed :is(.top, .toggles, .prompt, .foot, .slider, .app-logo, #copy, #copy-embed) { display: none; }
+.embed :is(.top, .toggles, .prompt, .foot, .slider, .app-logo, #copy) { display: none; }
 
 .embed { --reel-h: 8rem; }
 

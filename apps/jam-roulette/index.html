@@ -32,7 +32,10 @@
         <button id="view-prompt" class="chip" type="button">See as prompt</button>
         <button id="view-pitch" class="chip" type="button">See as description</button>
       </div>
-      <button id="copy-prompt" class="secondary" type="button">Copy text</button>
+      <div class="prompt__actions">
+        <button id="copy-prompt" class="secondary" type="button">Copy text</button>
+        <button id="copy-embed" class="secondary" type="button">Copy embed link</button>
+      </div>
     </div>
     <div id="prompt" class="prompt__text" role="region" aria-label="Rolled result as text"></div>
   </section>
@@ -40,7 +43,6 @@
   <div class="controls">
     <button id="spin" class="spin" type="button">Spin</button>
     <button id="copy" class="secondary" type="button">Copy link</button>
-    <button id="copy-embed" class="secondary" type="button">Copy embed link</button>
     <a id="spin-yourself" class="spin-yourself" target="_blank" rel="noopener" hidden>Spin yourself ↗</a>
     <label class="slider">
       <span>Max palette colors: <output id="max-colors-out"></output></span>
